@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.26 - 2026-11-29
 
 - `ironflock-templates`: `board-route-tree.md` no longer asks a board for phones to have the same entity pages as the desktop board: the two boards are designed independently, and only where both have a page for the same entity does that page get the same route on both.
 
