@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.25 - 2026-11-29
 
 - `ironflock-templates`: the interview settles which boards an app gets (desktop, mobile or both), proposed as a conclusion and confirmed by the user, one board by default; the two boards are designed and changed independently, each for the people who use it (`board-mobile.md`, "Two boards, two kinds of use"). "Designing for a phone" names the phone patterns and the widget settings that make them: big job buttons (navbutton `fillTile`), a bottom bar (navbar `labels`, `indicator`), a drawer for rare pages (sidenav `presentation: drawer`), a list in place of a wide table (table `rendition`, `listRole`, `rowAction`), photos as a strip (image `multiImageLayout`, `enlargeOnTap`), and dialogs and menus that open as sheets on a phone.
 - `ironflock-widgets`: the host contract describes the screen a board is shown on, which is not always the window (`--re-screen-left`, `-top`, `-width`, `-height`): a drawer, a bottom sheet or a full-screen view places itself inside it and takes its width from it.
