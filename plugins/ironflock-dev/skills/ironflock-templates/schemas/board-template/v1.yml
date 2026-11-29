@@ -26,7 +26,10 @@ description: >
   The board (dashboard) an app installs into every project it is installed in:
   its widgets, how each widget is configured and bound to the app's data, the
   pages they sit on, and the board style. Usually written by the board editor in
-  the IronFlock studio; it can be edited by hand.
+  the IronFlock studio; it can be edited by hand. The same schema describes both
+  of an app's boards: board-template.yml, the desktop board, and
+  mobile-board-template.yml, an independent board for phones that differs only
+  in its default grid (see style.columns, style.rows and style.cell_size).
 type: object
 required: [name, widgets, layout]
 additionalProperties: false
@@ -486,6 +489,13 @@ $defs:
         description: Widget positions on this page, in grid cells of style.columns × style.rows.
         items:
           $ref: "#/$defs/position"
+      overflow:
+        type: boolean
+        description: >-
+          Whether this page scrolls (rows of style.cell_size pixels) or is
+          fitted onto the screen. Without it the board style's overflow
+          applies, and without that a page scrolls on a mobile board and is
+          fitted on a desktop board.
       subRoutes:
         type: object
         description: >-
@@ -550,6 +560,15 @@ $defs:
         type: number
         exclusiveMinimum: 0
         description: Height divided by width, kept when resizing (SCADA symbols).
+      pin:
+        enum: [top, bottom]
+        description: >-
+          Keeps the tile at this edge of the screen while the page scrolls. It
+          keeps its columns (x, w); its height is h × style.cell_size − grid_gap
+          pixels on any page, and y only orders the tiles pinned to the same
+          edge. A pinned tile across the full width reserves a band at its edge,
+          and the page lies between the bands; a narrower one floats over the
+          page. fixedWidth and fixedHeight have no effect on it.
 
   style:
     type: object
@@ -643,19 +662,25 @@ $defs:
         type: number
         minimum: 1
         maximum: 1000
-        description: Grid columns. Default 96.
+        description: Grid columns. Default 96; 48 on a mobile board.
       rows:
         type: number
         minimum: 1
         maximum: 1000
-        description: Grid rows. Default 64. Without overflow, the whole grid is scaled onto the screen.
+        description: >-
+          Grid rows. Default 64; 96 on a mobile board. Without overflow, the
+          whole grid is scaled onto the screen.
       cell_size:
         type: number
         exclusiveMinimum: 0
-        description: Cell size in pixels when overflow is on. Default 12.
+        description: Cell size in pixels when overflow is on. Default 12; 8 on a mobile board.
       overflow:
         type: boolean
-        description: Scroll instead of scaling the grid onto the screen. Default false.
+        description: >-
+          Scroll instead of scaling the grid onto the screen: the default for
+          the board's pages, each of which may set its own overflow. Default
+          false; on a mobile board, pages scroll unless this or the page says
+          false.
       overflowX:
         type: boolean
       scaleToFit:

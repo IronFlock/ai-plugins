@@ -1,0 +1,170 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A board for phones, added as mobile-board-template.yml next to the example
+# desktop board: every finding must name the mobile file, and the desktop board
+# stays clean. A mobile board is checked like a desktop board on its own
+# defaults: 48 columns x 96 rows, cells of 8 px, and pages that scroll unless
+# they (or the style) set overflow: false.
+# board: mobile
+# desktop: example
+#
+# The home page scrolls (the mobile default): columns bound it, rows do not,
+# it need not be filled, and its rows are 8 px already, so a fixed-height
+# widget needs enough rows but no fixedHeight.
+# expect: WARN  layout.gridLayout[2] :: reaches column 52 but the grid has 48
+# expect-none: layout.gridLayout[3]
+# expect-none: layout.gridLayout
+# expect-none: layout.gridLayout[0]
+# expect: WARN  layout.gridLayout[0].h :: which is h: 7 on a page that scrolls; h: 4 cuts it off
+# expect-none: layout.gridLayout[1]
+#
+# /report sets overflow: false (the schema takes it): it is fitted onto the
+# screen, so rows bound it, it must be filled, and fixed sizes need the flag.
+# expect-none: layout.subRoutes.report
+# expect: WARN  layout.subRoutes.report.gridLayout[4] :: reaches row 100 but the grid has 96
+# expect: WARN  layout.subRoutes.report.gridLayout :: (48x96 grid)
+# expect: WARN  layout.subRoutes.report.gridLayout[0].h :: which is h: 7 with fixedHeight; h: 4 cuts it off
+# expect-none: layout.subRoutes.report.gridLayout[1]
+# expect: WARN  layout.subRoutes.report.gridLayout[3] :: set fixedWidth: true and w: 24
+#
+# Pinned tiles: y only orders them, so no row bound and no missing flag; a
+# flag on one has no effect. The schema takes top and bottom, nothing else,
+# and refuses flexHeight.
+# expect-none: layout.subRoutes.report.gridLayout[5]
+# expect: WARN  layout.subRoutes.report.gridLayout[6].fixedHeight :: fixedHeight has no effect on a tile pinned to the bottom
+# expect: ERROR layout.subRoutes.report.gridLayout[7].pin :: 'middle' is not one of ['top', 'bottom']
+# expect: ERROR layout.subRoutes.report.gridLayout[2] :: 'flexHeight' was unexpected
+#
+# /lines is fitted and covered half by a tile, half by a band pinned to the
+# bottom: pinned tiles are not part of the grid, so half is empty.
+# expect: WARN  layout.subRoutes.lines.gridLayout :: widgets cover 50% of page /lines
+#
+# Routes resolve against this board's pages: /machines is a page of the
+# desktop board only. Parameters are checked here too.
+# expect: WARN  widgets[1].chartconfig.route :: route '/machines' matches no page
+# expect: ERROR widgets[5].chartconfig.data[0].value.valueRef.queryParams.filterAnd[0].value :: 'editor' is a URL parameter Studio keeps for itself
+name: machine-monitor
+widgets:
+    - layout_id: go-report
+      package_name: widget-navbutton
+      version: 1.0.20
+      chartconfig:
+          title: $str:Report a problem
+          route: $str:/report
+    - layout_id: go-machines
+      package_name: widget-navbutton
+      version: 1.0.20
+      chartconfig:
+          title: $str:Machines
+          route: $str:/machines
+    - layout_id: wide
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              ## Wide
+    - layout_id: far-down
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              ## Far down
+    - layout_id: back
+      package_name: widget-navbutton
+      version: 1.0.20
+      chartconfig:
+          title: $str:Home
+          route: $str:/
+    - layout_id: state
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              {{state}}
+          data:
+              - label: $str:state
+                value:
+                    valueRef:
+                        tablename: machine_status
+                        column: state_text
+                        queryParams:
+                            limit: 1
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: editor, dataType: string, useFilter: true}
+    - layout_id: list
+      package_name: widget-sidenav
+      version: 1.0.27
+      chartconfig:
+          title: $str:Machines
+          navItems:
+              - label: $str:Home
+                route: $str:/
+    - layout_id: half-list
+      package_name: widget-sidenav
+      version: 1.0.27
+      chartconfig:
+          title: $str:Lines
+          navItems:
+              - label: $str:Home
+                route: $str:/
+    - layout_id: side
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              ## Beside the lines
+    - layout_id: bar
+      package_name: widget-navbar
+      version: 1.0.27
+      chartconfig:
+          navItems:
+              - label: $str:Home
+                route: $str:/
+    - layout_id: fab
+      package_name: widget-navbutton
+      version: 1.0.20
+      chartconfig:
+          title: $str:New
+          route: $str:/report
+    - layout_id: odd
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              ## Pinned to the middle
+    - layout_id: top-half
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              ## Top half
+    - layout_id: band
+      package_name: widget-markdown
+      version: 1.1.2
+      chartconfig:
+          markdown: |
+              ## Pinned band
+layout:
+    gridLayout:
+        - {id: go-report, x: 0, y: 0, w: 48, h: 4}
+        - {id: go-machines, x: 0, y: 4, w: 48, h: 7}
+        - {id: wide, x: 0, y: 11, w: 52, h: 15}
+        - {id: far-down, x: 0, y: 90, w: 48, h: 10}
+    subRoutes:
+        report:
+            overflow: false
+            gridLayout:
+                - {id: back, x: 0, y: 0, w: 48, h: 4, fixedHeight: true}
+                - {id: list, x: 0, y: 4, w: 48, h: 40}
+                - {id: state, x: 0, y: 44, w: 48, h: 26, flexHeight: true}
+                - {id: half-list, x: 0, y: 70, w: 24, h: 20}
+                - {id: side, x: 24, y: 90, w: 24, h: 10}
+                - {id: bar, x: 0, y: 200, w: 48, h: 8, pin: bottom}
+                - {id: fab, x: 40, y: 0, w: 8, h: 7, pin: bottom, fixedHeight: true}
+                - {id: odd, x: 0, y: 0, w: 48, h: 8, pin: middle}
+        lines:
+            overflow: false
+            gridLayout:
+                - {id: top-half, x: 0, y: 0, w: 48, h: 48}
+                - {id: band, x: 0, y: 48, w: 48, h: 48, pin: bottom}
+style:
+    grid_gap: 8

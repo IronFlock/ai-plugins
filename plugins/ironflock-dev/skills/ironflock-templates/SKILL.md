@@ -26,6 +26,7 @@ files. Each file is optional and independent:
 |---|---|
 | `data-template.yml` | Creates the app's tables in the project's database. The app fills them through the SDK. |
 | `board-template.yml` | Installs the app's board (dashboard): widgets bound to those tables, laid out on pages. |
+| `mobile-board-template.yml` | Installs the app's board for phones, next to that board: pages, widgets and layout of its own on a finer grid ([references/board-mobile.md](references/board-mobile.md)). |
 | `env-template.yml` | Renders a parameters form per device or device group. Values reach the app as environment variables. |
 | `port-template.yml` | Lists the ports the app serves. A production install opens a remote-access tunnel for each. |
 | `ai-template.yml` | Registers the app's AI agents with the IronFlock assistant. |
@@ -121,6 +122,13 @@ in it is described.
    page, into `design/board.md`, and their short form into the board's comment
    header ("Designing a board" in
    [references/board-template.md](references/board-template.md) shows both).
+   The interview decides which boards the app gets: a desktop board, a
+   mobile board or both, confirmed by the user, one by default. A mobile
+   board has a brief and a route tree of its own for the jobs people do on a
+   phone, and the entity pages at the same routes:
+   [references/board-mobile.md](references/board-mobile.md). The two boards
+   are designed and changed independently, each for the people who use it
+   (board-mobile.md, "Two boards, two kinds of use").
    Every entity users manage gets the shape that
    [references/board-assets.md](references/board-assets.md) describes (read it
    before a board gets a list, a form or a detail page of one): its list (a
@@ -152,6 +160,7 @@ in it is described.
    | A SCADA page | "SCADA pages" in board-template.md, board-layout-style.md, board-bindings.md, board-navigation.md |
    | A filter dropdown or a date range | board-bindings.md for wiring, board-layout-style.md for placement and the tile background |
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
+   | Build or change the board for phones (`mobile-board-template.yml`) | board-mobile.md and [references/example-mobile-board.yml](references/example-mobile-board.yml), then the references of the task as for the desktop board, and board-look.md with a `mobile` page |
 
    All of them are in `references/`; "Which file to read" in board-template.md
    says what each one holds. Choose widgets with
@@ -168,7 +177,8 @@ in it is described.
 
    It checks every template against its schema, the rules the platform otherwise
    reports only at install time, and each board widget against the widget's
-   published schema. Each finding names the file, line and path. If it reports a
+   published schema. It checks both boards, the mobile one on its own grid.
+   Each finding names the file, line and path. If it reports a
    missing module, run it as `uv run ${CLAUDE_SKILL_DIR}/scripts/validate.py <app-dir>`,
    or install `pyyaml` and `jsonschema`. Warnings are judgment calls. Read each one
    and fix it unless it is deliberate. The validator has its own test suite, so a
@@ -177,7 +187,8 @@ in it is described.
    chose and why, which tables and widgets connect, which design documents you
    wrote or changed, and anything the app's code still has to do. Tell the user
    they can open the board in IronFlock's board editor to adjust it visually. The
-   editor reads and writes the same `board-template.yml`. For a new app, add how
+   editor reads and writes the same `board-template.yml`, and
+   `mobile-board-template.yml` for the board for phones. For a new app, add how
    to get it running: push it to the app's repository in IronFlock and run it on
    a device from the IDE. That development run gets a tunnel for each port. Its
    http(s) tunnels are private to its developers, who open them from the IDE's

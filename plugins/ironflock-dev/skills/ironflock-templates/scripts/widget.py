@@ -331,10 +331,22 @@ def main() -> int:
         for flag, size, key in (("fixedHeight", "height", "h"), ("fixedWidth", "width", "w")):
             block = schema.get("layout") if isinstance(schema.get("layout"), dict) else {}
             if block.get(flag) is True and isinstance(block.get(size), (int, float)):
+                cells = math.ceil((block[size] + 8) / 12)
+                # A mobile board has the same rule with its cells of 8 px, but its
+                # pages scroll by default, and on a page that scrolls (or a pinned
+                # tile) every row is cell_size pixels already (board-mobile.md).
+                small = math.ceil((block[size] + 8) / 8)
+                if key == "h":
+                    mobile = (
+                        f"On a page that scrolls (a mobile board's default) and on a pinned tile, rows are "
+                        f"cell_size pixels already: {key}: {small} on a mobile board, without the flag."
+                    )
+                else:
+                    mobile = f"On a mobile board {small}."
                 print(
                     f"Layout: keeps a fixed {size} of about {block[size]:g} px. Give its position "
                     f"{flag}: true and {key}: ceil(({size} + grid_gap) / cell_size), "
-                    f"{math.ceil((block[size] + 8) / 12)} on the default style."
+                    f"{cells} on the default style. {mobile}"
                 )
     print()
     when = dict(w.split("=", 1) for w in args.when if "=" in w)

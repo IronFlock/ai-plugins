@@ -9,7 +9,8 @@
     validate.py [APP_DIR] --offline  skip checks that need widget schemas from npm
 
 Every template file present is checked against its JSON Schema (the copies in
-../schemas, identical to https://ironflock.com/schemas/<name>/v1.yml), then
+../schemas, identical to https://ironflock.com/schemas/<name>/v1.yml; the board
+for phones, mobile-board-template.yml, has the board's schema), then
 against the rules the platform only enforces at install or render time:
 fleetdb's data-template checks, cross-file references (board data bindings must
 name real tables and columns), each board widget's config against that
@@ -70,7 +71,11 @@ sys.path.insert(0, str(HERE))
 import compose_privileges  # noqa: E402
 import skill_checks  # noqa: E402
 
-TEMPLATES = ["data-template", "board-template", "env-template", "port-template", "ai-template"]
+TEMPLATES = ["data-template", "board-template", "mobile-board-template", "env-template", "port-template", "ai-template"]
+#: The board for phones has the desktop board's schema, and so its schema line.
+SCHEMA_OF = {"mobile-board-template": "board-template"}
+#: The app's boards: the desktop board, and the independent board for phones.
+BOARDS = {"board-template": False, "mobile-board-template": True}  # name -> mobile
 
 
 # --------------------------------------------------------------------------
@@ -637,7 +642,7 @@ def run(folder: Path, offline: bool) -> Report:
         if doc.data is None:
             report.error(doc, [], "file is empty")
             continue
-        check_schema(name, doc, report)
+        check_schema(SCHEMA_OF.get(name, name), doc, report)
         docs[name] = doc
 
     data = check_data(docs["data-template"], report) if "data-template" in docs else DataModel()
@@ -649,10 +654,12 @@ def run(folder: Path, offline: bool) -> Report:
     if "ai-template" in docs:
         check_ai(docs["ai-template"], report, data)
     skill_checks.check_skills(folder, docs.get("ai-template"), (folder / "ai-template.yml").exists(), report)
-    if "board-template" in docs:
+    if any(name in docs for name in BOARDS):
         import board_checks
 
-        board_checks.check_board(docs["board-template"], report, data, offline)
+        for name, mobile in BOARDS.items():
+            if name in docs:
+                board_checks.check_board(docs[name], report, data, offline, mobile=mobile)
     if not docs and not report.issues:
         report.issues.append(Issue("WARN", str(folder), None, [], "no templates found"))
     return report

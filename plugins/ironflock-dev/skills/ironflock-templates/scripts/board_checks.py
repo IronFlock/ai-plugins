@@ -11,6 +11,9 @@ checks what a structural schema cannot see:
 - the layout: ids, pages, positions, screen coverage, navigation routes, the
   fixed height or width a widget declares (`layout` in its definition schema),
   and filter widgets wired to the widgets they are meant to filter,
+- the mobile board (mobile-board-template.yml): the same checks, on its own
+  default grid,
+- URL parameters: none may take a name Studio keeps for itself (`editor` and others),
 - navigation: menu items that would be highlighted together with others, and
   whether every page can be reached from the home page by clicking, and left
   again, following links the way the widgets and the board navigator resolve them,
@@ -103,9 +106,38 @@ ALARMS_TABLES = {
 #: current state of each alarm; alarm_events has none.
 ALARMS_ENTITY_KEYS = {"alarms": ["alarm_key"]}
 ALARMS_UNREADABLE = {"alarm_notifications"}
-DEFAULT_COLUMNS, DEFAULT_ROWS = 96, 64
+#: Pixels between tiles when the style names none, on both boards.
+DEFAULT_GRID_GAP = 8
+
+
+@dataclass(frozen=True)
+class Grid:
+    """What style.columns, style.rows and style.cell_size are when the style
+    names none, and whether a page scrolls when neither it nor the style says
+    (overflow). The only difference between an app's two boards."""
+
+    columns: int
+    rows: int
+    cell_size: int
+    scrolls: bool
+
+
 #: DEFAULT_DASHBOARD_STYLE in Studio's src/types/dashboard.ts.
-DEFAULT_CELL_SIZE, DEFAULT_GRID_GAP = 12, 8
+DESKTOP_GRID = Grid(columns=96, rows=64, cell_size=12, scrolls=False)
+#: MOBILE_COLUMNS, MOBILE_ROWS and MOBILE_CELL_SIZE in Studio's
+#: src/modules/dashboard/board-variant.ts: mobile-board-template.yml. Its
+#: pages scroll unless they or the style say otherwise.
+MOBILE_GRID = Grid(columns=48, rows=96, cell_size=8, scrolls=True)
+#: The screen edges a position may be pinned to (pin).
+PIN_EDGES = ("top", "bottom")
+#: Query parameters Studio keeps for itself in a board's address, and why. A
+#: widget that reads or sets one of them would collide with Studio.
+RESERVED_PARAMS = {
+    "editor": "the board editor opens its panels with it",
+    "chrome": "it shows the board without Studio's chrome",
+    "share": "a share link carries its token in it",
+    "ticket": "it signs a page in",
+}
 COVERAGE_TARGET = 0.9
 #: What JavaScript's trim() and Number() skip as whitespace, which is not quite
 #: Python's: U+FEFF is in, U+001C-U+001F and U+0085 are out.
@@ -225,6 +257,7 @@ class Board:
     doc: Any
     report: Any
     data: Any
+    grid: Grid = DESKTOP_GRID  # MOBILE_GRID for mobile-board-template.yml
     filter_params_used: dict[str, list] = field(default_factory=dict)
     time_params_used: dict[str, list] = field(default_factory=dict)
     filter_params_offered: dict[str, list] = field(default_factory=dict)
@@ -261,8 +294,11 @@ def is_alarms(provider: Any) -> bool:
 # --------------------------------------------------------------------------
 
 
-def check_board(doc, report, data, offline: bool) -> None:
-    board = Board(doc, report, data)
+def check_board(doc, report, data, offline: bool, mobile: bool = False) -> None:
+    """One board: the desktop board (board-template.yml), or with mobile the
+    board for phones (mobile-board-template.yml), which has the same schema
+    and the same checks, with its own default grid."""
+    board = Board(doc, report, data, grid=MOBILE_GRID if mobile else DESKTOP_GRID)
     tpl = doc.data if isinstance(doc.data, dict) else {}
     widgets = tpl.get("widgets") if isinstance(tpl.get("widgets"), list) else []
     layout = tpl.get("layout") if isinstance(tpl.get("layout"), dict) else None
@@ -284,14 +320,15 @@ def check_board(doc, report, data, offline: bool) -> None:
                 board.error(["widgets", i, "layout_id"], f"layout_id '{lid}' is already used by widgets[{ids[lid]}]")
             ids.setdefault(lid, i)
 
-    placements = check_layout(board, layout, ids, tpl.get("style") or {}) if layout else {}
+    style = tpl.get("style") if isinstance(tpl.get("style"), dict) else {}
+    placements = check_layout(board, layout, ids, style) if layout else {}
 
     schema_cache: dict[tuple[str, str | None], tuple[str | None, dict | None, str | None]] = {}
     for i, w in enumerate(widgets):
         if isinstance(w, dict):
             check_widget(board, i, w, offline, schema_cache, placements)
     if layout:
-        check_fixed_sizes(board, layout, widgets, tpl.get("style") or {}, schema_cache)
+        check_fixed_sizes(board, layout, widgets, style, schema_cache)
 
     check_routes(board, layout, placements)
     check_navigation(board, layout, placements)
@@ -329,14 +366,13 @@ def check_layout(board: Board, layout: dict, widget_ids: dict[str, int], style: 
     """Returns layout_id -> routes of the pages it is placed on."""
     placements: dict[str, list[list[str]]] = {}
     orphans: dict[str, list] = {}  # layout_id without a widget -> paths of its slots
-    columns = style.get("columns") if isinstance(style.get("columns"), (int, float)) else DEFAULT_COLUMNS
-    rows = style.get("rows") if isinstance(style.get("rows"), (int, float)) else DEFAULT_ROWS
+    columns, rows = grid_size(style, board.grid)
     snapped = style.get("gridSnap") is not False
-    overflow_y = bool(style.get("overflow"))
     overflow_x = bool(style.get("overflowX"))
 
     for route, page, path in iter_pages(layout, [], ["layout"]):
         label = "/" + "/".join(route)
+        overflow_y = page_scrolls(page, style, board.grid)
         grid = page.get("gridLayout") if isinstance(page.get("gridLayout"), list) else []
         seen: set[str] = set()
         boxes = []
@@ -357,13 +393,26 @@ def check_layout(board: Board, layout: dict, widget_ids: dict[str, int], style: 
             placements.setdefault(pid, []).append(route)
             if pos.get("aspectRatio"):
                 has_aspect = True
+            # A pinned tile stays at its screen edge, h rows of cell_size
+            # pixels high: its y only orders the tiles pinned to that edge, so
+            # it is neither bounded by the rows nor part of the page's grid.
+            pin = pos.get("pin") if pos.get("pin") in PIN_EDGES else None
+            if pin:
+                for flag in ("fixedHeight", "fixedWidth"):
+                    if pos.get(flag) is True:
+                        board.warn(
+                            ppath + [flag],
+                            f"{flag} has no effect on a tile pinned to the {pin}: its height is h × cell_size − grid_gap "
+                            "pixels and its width its columns' share of the screen; remove it",
+                        )
             if all(isinstance(pos.get(k), (int, float)) for k in "xywh"):
                 x, y, w, h = (pos[k] for k in "xywh")
                 if snapped and not overflow_x and x + w > columns:
                     board.warn(ppath, f"reaches column {x + w:g} but the grid has {columns:g}; the widget is cut off")
-                if snapped and not overflow_y and y + h > rows:
+                if snapped and not overflow_y and not pin and y + h > rows:
                     board.warn(ppath, f"reaches row {y + h:g} but the grid has {rows:g}; the widget is cut off")
-                boxes.append((x, y, w, h, ppath))
+                if not pin:
+                    boxes.append((x, y, w, h, ppath))
 
         if not grid:
             if not is_transient(route, page):  # check_navigation warns if users reach it
@@ -374,8 +423,8 @@ def check_layout(board: Board, layout: dict, widget_ids: dict[str, int], style: 
             if coverage < COVERAGE_TARGET:
                 board.warn(
                     path + ["gridLayout"],
-                    f"widgets cover {coverage:.0%} of page {label} ({columns:g}x{rows:g} grid); without "
-                    "overflow the grid is scaled onto the whole screen, so the rest shows as empty space",
+                    f"widgets cover {coverage:.0%} of page {label} ({columns:g}x{rows:g} grid); a page without "
+                    "overflow is scaled onto the whole screen, so the rest shows as empty space",
                 )
 
     for pid, paths in orphans.items():
@@ -387,11 +436,29 @@ def check_layout(board: Board, layout: dict, widget_ids: dict[str, int], style: 
     return placements
 
 
-def fixed_cells(px: float, style: dict) -> int:
+def number(value: Any, default: float) -> float:
+    """A positive style number, or the default when it is unset or not one."""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else default
+
+
+def grid_size(style: dict, grid: Grid) -> tuple[float, float]:
+    """The board's columns and rows."""
+    return number(style.get("columns"), grid.columns), number(style.get("rows"), grid.rows)
+
+
+def page_scrolls(page: dict, style: dict, grid: Grid) -> bool:
+    """Whether a page scrolls (its rows cell_size pixels high) or is fitted onto
+    the screen: its own overflow, else the style's, else the board's default."""
+    for value in (page.get("overflow"), style.get("overflow")):
+        if isinstance(value, bool):
+            return value
+    return grid.scrolls
+
+
+def fixed_cells(px: float, style: dict, grid: Grid) -> int:
     """Grid cells a fixed axis of px pixels takes: with grid snap each such cell
     is cell_size pixels, and a tile loses grid_gap (gridToPixel in Studio)."""
-    cell = style.get("cell_size")
-    cell = cell if isinstance(cell, (int, float)) and not isinstance(cell, bool) and cell > 0 else DEFAULT_CELL_SIZE
+    cell = number(style.get("cell_size"), grid.cell_size)
     gap = style.get("grid_gap")
     gap = gap if isinstance(gap, (int, float)) and not isinstance(gap, bool) and gap >= 0 else DEFAULT_GRID_GAP
     return max(1, math.ceil((px + gap) / cell))
@@ -400,8 +467,15 @@ def fixed_cells(px: float, style: dict) -> int:
 def check_fixed_sizes(board: Board, layout: dict, widgets: list, style: dict, cache: dict) -> None:
     """A widget whose schema declares `layout: {fixedHeight: true, height: <px>}`
     (or fixedWidth / width) keeps that size: its positions need the flag, and
-    enough cells for it. Without grid snap and overflow Studio ignores the flags."""
+    enough cells for it. Without grid snap and overflow Studio ignores the flags.
+    A position that spans the whole width (or height) of the grid needs no
+    flag: it takes the screen's width there, which is what it is placed for,
+    and the flag would only make it columns × cell_size pixels wide. On a page
+    that scrolls, and on a pinned tile, every row is cell_size pixels already,
+    so a fixed height needs only enough rows; a pinned tile's width is its
+    columns' share of the screen, which no flag changes."""
     snapped = style.get("gridSnap") is not False
+    span = dict(zip("wh", grid_size(style, board.grid)))
     hints: dict[str, tuple[str, list[tuple[str, str, str, float]]]] = {}
     for w in widgets:
         if not isinstance(w, dict) or not isinstance(w.get("layout_id"), str):
@@ -413,34 +487,42 @@ def check_fixed_sizes(board: Board, layout: dict, widgets: list, style: dict, ca
             continue
         axes = [
             (flag, size, key, block[size])
-            for flag, size, key, overflow in (("fixedHeight", "height", "h", "overflow"), ("fixedWidth", "width", "w", "overflowX"))
+            for flag, size, key in (("fixedHeight", "height", "h"), ("fixedWidth", "width", "w"))
             if block.get(flag) is True
             and isinstance(block.get(size), (int, float))
             and not isinstance(block.get(size), bool)
             and block[size] > 0
-            and (snapped or style.get(overflow))
         ]
         if axes:
             hints[w["layout_id"]] = (str(w.get("package_name")), axes)
 
     for _route, page, path in iter_pages(layout, [], ["layout"]):
         grid = page.get("gridLayout") if isinstance(page.get("gridLayout"), list) else []
+        overflow = {"h": page_scrolls(page, style, board.grid), "w": bool(style.get("overflowX"))}
         for j, pos in enumerate(grid):
             if not isinstance(pos, dict) or pos.get("aspectRatio") or pos.get("id") not in hints:
                 continue
             package, axes = hints[pos["id"]]
+            pinned = pos.get("pin") in PIN_EDGES
             for flag, size, key, px in axes:
-                cells = fixed_cells(px, style)
-                if pos.get(flag) is not True:
+                if not (snapped or overflow[key]) or (pinned and key == "w"):
+                    continue
+                cells = fixed_cells(px, style, board.grid)
+                pixel_rows = key == "h" and (pinned or overflow["h"])
+                if pos.get(flag) is not True and not pixel_rows:
+                    start = pos.get("x" if key == "w" else "y")
+                    if start == 0 and isinstance(pos.get(key), (int, float)) and pos[key] >= span[key]:
+                        continue  # the whole width (height) of the screen
                     board.warn(
                         path + ["gridLayout", j],
                         f"{package} keeps a fixed {size} of about {px:g} px: set {flag}: true "
                         f"and {key}: {cells}, or it scales with the screen",
                     )
                 elif isinstance(pos.get(key), (int, float)) and pos[key] < cells:
+                    how = "pinned" if pinned and key == "h" else "on a page that scrolls" if pixel_rows else f"with {flag}"
                     board.warn(
                         path + ["gridLayout", j, key],
-                        f"{package} needs about {px:g} px, which is {key}: {cells} with {flag}; "
+                        f"{package} needs about {px:g} px, which is {key}: {cells} {how}; "
                         f"{key}: {pos[key]:g} cuts it off",
                     )
 
@@ -1322,7 +1404,12 @@ def check_routes(board: Board, layout: dict | None, placements: dict) -> None:
         collect_routes(w.get("chartconfig"), ["widgets", i, "chartconfig"], routes)
         for rpath, raw in routes:
             kind, route = decode(raw)
-            if kind not in (None, "str") or "{{" in route or route in ("", "/"):
+            if kind not in (None, "str"):
+                continue
+            query = route.split("#", 1)[0].partition("?")[2]
+            for name in {part.split("=", 1)[0] for part in query.split("&") if part}:
+                check_reserved_param(board, rpath, name)
+            if "{{" in route or route in ("", "/"):
                 continue
             route = re.split(r"[?#]", route, maxsplit=1)[0]
             target = [s for s in route.strip("/").split("/") if s]
@@ -1938,6 +2025,7 @@ def check_filter_wiring(board: Board) -> None:
             name = decode(raw)[1]
             if not name:
                 continue
+            check_reserved_param(board, kpath, name)
             used = board.filter_params_used if kind == "filter" else board.time_params_used
             if name not in used and not (kind == "filter" and name in board.params_opening):
                 how = (
@@ -1970,3 +2058,21 @@ def check_filter_wiring(board: Board) -> None:
                 f"no widget on this board sets the URL parameter '{name}' that opens this form; give a widget-table a column of "
                 f"type 'edit' with styling.parameterKey: '{name}', its values bound to the record's key column",
             )
+    # The filter widgets' keys are checked above; these are the parameters
+    # bindings read, the ones table 'edit' columns set and forms open on.
+    for found in (board.filter_params_used, board.time_params_used, board.params_set, board.params_opening):
+        for name, paths in found.items():
+            for path in paths:
+                check_reserved_param(board, path, name)
+
+
+def check_reserved_param(board: Board, path: list, name: Any) -> None:
+    """A URL parameter a widget reads or sets must not be one Studio keeps for
+    itself in the board's address."""
+    if isinstance(name, str) and name.strip() in RESERVED_PARAMS:
+        name = name.strip()
+        board.error(
+            path,
+            f"'{name}' is a URL parameter Studio keeps for itself on every board ({RESERVED_PARAMS[name]}); "
+            "choose another name, here and wherever the board reads or sets it",
+        )

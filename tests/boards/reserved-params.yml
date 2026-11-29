@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# URL parameters Studio keeps for itself in a board's address: 'editor' (what the
+# board editor has open), 'chrome' (the board without Studio's chrome), 'share'
+# (a share link's token) and 'ticket' (a page's sign-in). Every setting that
+# names a URL parameter a widget reads or sets is refused when it takes one of
+# them; the same settings with other names are not.
+# expect: ERROR widgets[0].chartconfig.parameterKey :: 'editor' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[1].chartconfig.startKey :: 'share' is a URL parameter Studio keeps for itself
+# expect-none: widgets[1].chartconfig.endKey
+# expect: ERROR widgets[2].chartconfig.dataseries[0].parameterKey :: 'chrome' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[3].chartconfig.tools[0].parameterKey :: 'ticket' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[4].chartconfig.columns[1].styling.parameterKey :: 'editor' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[5].chartconfig.openParameter :: 'editor' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[6].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[0].value :: 'editor' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[6].chartconfig.dataseries[0].data.tableRef.queryParams.timeStartParam :: 'editor' is a URL parameter Studio keeps for itself
+# expect-none: widgets[6].chartconfig.dataseries[0].data.tableRef.queryParams.timeEndParam
+# expect: ERROR widgets[7].chartconfig.route :: 'editor' is a URL parameter Studio keeps for itself
+# expect-none: widgets[8].chartconfig.route
+# 'edit' is not reserved: the usual name of a form's open parameter and a
+# table's edit column (edit-dialog.yml), and here a filter and its reader.
+# expect-none: widgets[9].chartconfig.parameterKey
+# expect-none: widgets[6].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[1].value
+name: reserved-params
+widgets:
+    - layout_id: machine-filter
+      package_name: widget-filter-dropdown
+      chartconfig:
+          label: $str:Machine
+          parameterKey: $str:editor
+    - layout_id: period
+      package_name: widget-filter-calendar
+      chartconfig:
+          startKey: $str:share
+          endKey: $str:until
+    - layout_id: view-switch
+      package_name: widget-switch
+      chartconfig:
+          title: $str:View
+          dataseries:
+              - label: $str:Only faults
+                parameterKey: $str:chrome
+                parameterValue: $str:FAULT
+    - layout_id: view-bar
+      package_name: widget-toolbar
+      chartconfig:
+          tools:
+              - label: $str:Only faults
+                control: $str:switch
+                parameterKey: $str:ticket
+                onValue: $str:FAULT
+    - layout_id: machines
+      package_name: widget-table
+      chartconfig:
+          title: $str:Machines
+          columns:
+              - header: $str:Machine
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+              - header: $str:Edit
+                type: $str:edit
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                styling:
+                    parameterKey: $str:editor
+    - layout_id: edit-form
+      package_name: widget-form
+      chartconfig:
+          title: $str:Edit machine
+          formButton: $bool:true
+          openParameter: $str:editor
+          formFields:
+              - label: $str:Target speed
+                type: $str:numberfield
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+    - layout_id: trend
+      package_name: widget-linechart
+      chartconfig:
+          title: $str:Temperature
+          dataseries:
+              - label: $str:Temperature
+                data:
+                    tableRef:
+                        tablename: measurements
+                        format: {x: tsp, y: temperature}
+                        queryParams:
+                            limit: 1000
+                            windowPeriod: hour
+                            windowLength: 24
+                            nowMinusPeriods: 0
+                            timeStartParam: editor
+                            timeEndParam: until
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: editor, dataType: string, useFilter: true}
+                                - {column: state, operator: '=', value: edit, dataType: string, useFilter: true}
+    - layout_id: open-editor
+      package_name: widget-navbutton
+      chartconfig:
+          title: $str:Reports
+          route: $str:/?editor=settings
+    - layout_id: open-filtered
+      package_name: widget-navbutton
+      chartconfig:
+          title: $str:Faults
+          route: $str:/?state=FAULT
+    - layout_id: state-filter
+      package_name: widget-filter-dropdown
+      chartconfig:
+          label: $str:State
+          parameterKey: $str:edit
+layout:
+    gridLayout:
+        - {id: machine-filter, x: 0, y: 0, w: 24, h: 5, fixedHeight: true}
+        - {id: period, x: 24, y: 0, w: 24, h: 5, fixedHeight: true}
+        - {id: view-switch, x: 48, y: 0, w: 24, h: 5}
+        - {id: view-bar, x: 72, y: 0, w: 24, h: 5}
+        - {id: machines, x: 0, y: 5, w: 48, h: 59}
+        - {id: edit-form, x: 48, y: 5, w: 6, h: 6}
+        - {id: trend, x: 48, y: 11, w: 48, h: 48}
+        - {id: open-editor, x: 48, y: 59, w: 24, h: 5, fixedHeight: true}
+        - {id: open-filtered, x: 72, y: 59, w: 24, h: 5, fixedHeight: true}
+        - {id: state-filter, x: 0, y: 59, w: 24, h: 5, fixedHeight: true, z: 1}

@@ -3,11 +3,18 @@
 
     python3 tests/run.py
 
-For the skill's references/example-board.yml and every tests/boards/<name>.yml:
-copy tests/app (an app with a data-template.yml) to a temporary folder, add the
+For the skill's references/example-board.yml, its
+references/example-mobile-board.yml and every tests/boards/<name>.yml: copy
+tests/app (an app with a data-template.yml) to a temporary folder, add the
 board as board-template.yml, run scripts/validate.py and compare its findings:
 
-- the example board must produce no findings at all;
+- the example boards must produce no findings at all: the desktop board alone,
+  the mobile board alone (an app with only a board for phones), and both
+  together;
+- a board with a `# board: mobile` line is added as mobile-board-template.yml
+  instead, and with a `# desktop: example` line as well the example board as
+  board-template.yml; every finding about a board must name the file the
+  board was added as;
 - every other board must produce each finding its `# expect:` lines list, as
   `# expect: LEVEL <exact path> :: <part of the message>`, and no finding at a
   path its `# expect-none: <exact path>` lines list. A board with an
@@ -65,30 +72,45 @@ FIXTURE = ROOT / "privileged-compose-fixture.json"
 FINDING = re.compile(r"^(ERROR|WARN)\s+(\S+) (\S+): (.*)$")
 EXPECT = re.compile(r"^# expect:\s*(ERROR|WARN)\s+(\S+)\s+::\s+(.*)$")
 EXPECT_NONE = re.compile(r"^# expect-none:\s*(\S+)\s*$")
+MOBILE = re.compile(r"^# board:\s*mobile\s*$")
+WITH_DESKTOP = re.compile(r"^# desktop:\s*example\s*$")
+MOBILE_EXAMPLE = SKILL / "references/example-mobile-board.yml"
+BOARD_FILES = ("board-template.yml", "mobile-board-template.yml")
 OFFLINE = re.compile(r"^# offline:\s*\S")
 CONSUMES = re.compile(r"^# consumes:\s*(.+?)\s*$")
 
 
-def validate(app: Path, name: str, *flags: str) -> list[tuple[str, str, str]]:
+def findings(app: Path, name: str, *flags: str) -> list[tuple[str, str, str, str]]:
+    """(level, file, path, message) for every finding; the line is cut off the file."""
     done = subprocess.run([sys.executable, str(VALIDATE), str(app), *flags], capture_output=True, text=True)
     if done.returncode not in (0, 1):
         sys.exit(f"validate.py crashed on {name}:\n{done.stdout}{done.stderr}")
-    return [(m[1], m[3], m[4]) for m in map(FINDING.match, done.stdout.splitlines()) if m]
+    return [(m[1], m[2].rsplit(":", 1)[0] if re.search(r":\d+$", m[2]) else m[2], m[3], m[4])
+            for m in map(FINDING.match, done.stdout.splitlines()) if m]
 
 
-def run_board(board: Path) -> list[tuple[str, str, str]]:
+def validate(app: Path, name: str, *flags: str) -> list[tuple[str, str, str]]:
+    return [(level, path, message) for level, _, path, message in findings(app, name, *flags)]
+
+
+def run_board(board: Path, with_desktop: bool = False) -> tuple[list[tuple[str, str, str, str]], str]:
+    """The findings for an app with this board, and the file it was added as."""
     with tempfile.TemporaryDirectory() as tmp:
         app = Path(tmp) / "app"
         shutil.copytree(ROOT / "app", app)
-        shutil.copy(board, app / ".ironflock" / "board-template.yml")
         lines = board.read_text().splitlines()
+        mobile = board == MOBILE_EXAMPLE or any(map(MOBILE.match, lines))
+        target = BOARD_FILES[mobile]
+        shutil.copy(board, app / ".ironflock" / target)
+        if mobile and (with_desktop or any(map(WITH_DESKTOP.match, lines))):
+            shutil.copy(EXAMPLE, app / ".ironflock" / "board-template.yml")
         offline = any(map(OFFLINE.match, lines))
         consumed = [a.strip() for m in map(CONSUMES.match, lines) if m for a in m[1].split(",") if a.strip()]
         if consumed:
             data_template = app / ".ironflock" / "data-template.yml"
             entries = "".join(f"  - app: '{a}'\n    reason: Shows its data on the board\n" for a in consumed)
             data_template.write_text(data_template.read_text(encoding="utf-8") + "consumes:\n" + entries, encoding="utf-8")
-        return validate(app, board.name, *(["--offline"] if offline else []))
+        return findings(app, board.name, *(["--offline"] if offline else [])), target
 
 
 def check_starter() -> list[str]:
@@ -601,12 +623,8 @@ AI_ACCEPTED: dict[str, SkillMutation] = {
 
 
 def skill_findings(app: Path, name: str) -> list[tuple[str, str, str, str]]:
-    """(level, file, path, message) for every finding; the line is cut off the file."""
-    done = subprocess.run([sys.executable, str(VALIDATE), str(app), "--offline"], capture_output=True, text=True)
-    if done.returncode not in (0, 1):
-        sys.exit(f"validate.py crashed on {name}:\n{done.stdout}{done.stderr}")
-    return [(m[1], m[2].rsplit(":", 1)[0] if re.search(r":\d+$", m[2]) else m[2], m[3], m[4])
-            for m in map(FINDING.match, done.stdout.splitlines()) if m]
+    """(level, file, path, message) for every finding, offline."""
+    return findings(app, name, "--offline")
 
 
 def check_cases(
@@ -648,11 +666,15 @@ def check_cases(
 
 def main() -> int:
     failed = 0
-    for board in [EXAMPLE, *sorted((ROOT / "boards").glob("*.yml"))]:
-        found = run_board(board)
+    examples = [(EXAMPLE, False, EXAMPLE.name), (MOBILE_EXAMPLE, False, MOBILE_EXAMPLE.name),
+                (MOBILE_EXAMPLE, True, f"{EXAMPLE.name} with {MOBILE_EXAMPLE.name}")]
+    boards = [(b, False, b.name) for b in sorted((ROOT / "boards").glob("*.yml"))]
+    for board, with_desktop, label in examples + boards:
+        found_in, target = run_board(board, with_desktop)
+        found = [(lvl, path, msg) for lvl, _, path, msg in found_in]
         expected = [m.groups() for m in map(EXPECT.match, board.read_text().splitlines()) if m]
-        if board == EXAMPLE:
-            problems = [f"unexpected {lvl} {path}: {msg}" for lvl, path, msg in found]
+        if board in (EXAMPLE, MOBILE_EXAMPLE):
+            problems = [f"unexpected {lvl} {file} {path}: {msg}" for lvl, file, path, msg in found_in]
         else:
             problems = [
                 f"missing {lvl} {path} :: {text}"
@@ -661,8 +683,13 @@ def main() -> int:
             ]
             clean = [m[1] for m in map(EXPECT_NONE.match, board.read_text().splitlines()) if m]
             problems += [f"unexpected {lvl} {path}: {msg}" for lvl, path, msg in found if path in clean]
+            problems += [
+                f"{lvl} {path} names {file}, but the board is {target}: {msg}"
+                for lvl, file, path, msg in found_in
+                if file in BOARD_FILES and file != target
+            ]
         status = "ok  " if not problems else "FAIL"
-        print(f"{status} {board.name}: {len(found)} finding(s), {len(expected)} expected")
+        print(f"{status} {label}: {len(found)} finding(s), {len(expected)} expected")
         for problem in problems:
             print(f"     {problem}")
         failed += bool(problems)

@@ -16,7 +16,12 @@ four times a minute. The key needs the scope to read data.
 - **An installed board:** `get_dashboard_image` with `swarm_key` and
   `dashboard_key` (from `list_dashboards`).
 - `page` names the page to show (home without it), `full_page` shows the
-  page's whole height, `width` and `height` set the window.
+  page's whole height, `width` and `height` set the window. A `page` that
+  starts with `mobile` shows the board for phones (`mobile`,
+  `mobile/machines/press-1`), at 390 × 844 when no size is given; one that
+  starts with `desktop` shows the desktop board. Without either, the window
+  decides which board is shown: at the default size the desktop board.
+  board-mobile.md, "Looking at it", has more.
 
 **When.** After you built a new board, after a change of layout or style that
 affects a whole page, and when the user asks how it looks or says that

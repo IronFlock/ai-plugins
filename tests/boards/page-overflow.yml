@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Scrolling per page on a desktop board: style.overflow is the default for the
+# board's pages, and a page's own overflow wins. Here the style scrolls, so the
+# home page scrolls (no row bound, no coverage) and /fitted, with overflow:
+# false, is fitted onto the screen again. A filter bar pinned to the top of the
+# scrolling home page stays there; y only orders it.
+# expect-none: layout.gridLayout[0]
+# expect-none: layout.gridLayout[1]
+# expect-none: layout.gridLayout
+# expect: WARN  layout.subRoutes.fitted.gridLayout[1] :: reaches row 80 but the grid has 64
+# expect: WARN  layout.subRoutes.fitted.gridLayout :: (96x64 grid)
+name: page-overflow
+widgets:
+    - layout_id: filters
+      package_name: widget-markdown
+      chartconfig:
+          markdown: |
+              ## Filters
+    - layout_id: notes
+      package_name: widget-markdown
+      chartconfig:
+          markdown: |
+              ## Notes
+    - layout_id: home
+      package_name: widget-navbutton
+      chartconfig:
+          title: $str:Home
+          route: $str:/
+    - layout_id: fitted-link
+      package_name: widget-navbutton
+      chartconfig:
+          title: $str:Fitted
+          route: $str:/fitted
+layout:
+    gridLayout:
+        - {id: filters, x: 0, y: 0, w: 96, h: 6, pin: top}
+        - {id: notes, x: 0, y: 6, w: 96, h: 120}
+        - {id: fitted-link, x: 0, y: 126, w: 24, h: 5, fixedHeight: true}
+    subRoutes:
+        fitted:
+            overflow: false
+            gridLayout:
+                - {id: home, x: 0, y: 0, w: 24, h: 5, fixedHeight: true}
+                - {id: notes, x: 0, y: 5, w: 48, h: 75}
+style:
+    overflow: true

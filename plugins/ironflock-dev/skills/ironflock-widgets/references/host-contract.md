@@ -153,6 +153,24 @@ element's `class` and `style` attributes, so never overwrite them on `this`.
 - Each tile is its own stacking context and clips its content. A menu, dialog or
   tooltip that has to extend beyond the tile must use the top layer (a `<dialog>`,
   the popover API, or a Material component that uses it).
+- **The screen is not always the window.** The top layer spans the browser
+  window, but a board can be shown in a part of it: the board editor draws a
+  mobile board on a phone-sized canvas in the middle of a desktop window, and a
+  board view has Studio's bar above it. Studio sets the rectangle of the screen
+  the board is shown on as CSS custom properties, in CSS pixels relative to the
+  window: `--re-screen-left`, `--re-screen-top`, `--re-screen-width` and
+  `--re-screen-height`, and its corner radius as `--re-screen-radius` (the
+  editor's phone canvas has rounded corners, a real screen none). They inherit
+  into the widget's shadow tree and into its top-layer elements. A panel that
+  belongs to the screen (a drawer, a bottom sheet, a full-screen view, the
+  scrim behind them) is drawn inside a box of exactly that rectangle, with that
+  radius and `overflow: hidden`, so it slides in from the screen's edge and
+  nothing of it shows outside the screen, and a widget that picks a form by the screen's size (a bottom sheet
+  below 600 px) reads the width from `--re-screen-width`, not from
+  `window.innerWidth` or a media query. Read them with `getComputedStyle(this)`
+  when the panel opens. Where they are not set (Studio before mobile boards,
+  the Widget Editor's preview, the AI chat) use the window: fall back with
+  `var(--re-screen-left, 0px)` and so on.
 - Layout positions can carry `fixedWidth`/`fixedHeight` (the tile keeps a pixel
   size; a widget asks for it with the root `layout` of its schema, see
   [config-schema.md](config-schema.md#layout)) and `aspectRatio` (widget-scada: the tile keeps the symbol's shape, and

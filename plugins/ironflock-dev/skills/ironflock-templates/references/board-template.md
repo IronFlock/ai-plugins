@@ -33,7 +33,8 @@ What each file holds:
 - [board-forms.md](board-forms.md): the file side of boards that manage
   records: the delete form in YAML, uploading files and photos with a form.
 - [board-layout-style.md](board-layout-style.md): the grid, fixed-size
-  widgets, layering, the `style` keys, tile frames, the presets in the file.
+  widgets, layering, pages that scroll, pinned tiles, the `style` keys, tile
+  frames, the presets in the file.
 - [board-markdown.md](board-markdown.md): widget-markdown placeholders and
   HTML, one record as a card, how a value is shown, figures as cards.
 - [board-charts.md](board-charts.md): charts: when a chart and when a card,
@@ -45,6 +46,10 @@ What each file holds:
 - [board-critique.md](board-critique.md): five checks to run once on a
   finished or restyled board before you report it, with one round of
   corrections.
+- [board-mobile.md](board-mobile.md): the board for phones in
+  `mobile-board-template.yml`: when to ship one, its grid, pages that scroll
+  and pinned bars,
+  which board a user gets and how links behave, designing for a phone.
 - This file: [Anatomy](#anatomy), [Literal values](#literal-values),
   [Designing a board](#designing-a-board) (where the design is written, a
   sketch on a design canvas), [SCADA pages](#scada-pages),
@@ -54,6 +59,12 @@ What each file holds:
 [example-board.yml](example-board.yml) is a complete, valid three-page board. It
 has navigation, a data-driven machine menu, route filtering, aggregation and a
 latest-per-machine table. Read it before writing your first board.
+[example-mobile-board.yml](example-mobile-board.yml) is the same app's board for
+phones.
+
+Everything in this file holds for both of an app's boards: `board-template.yml`
+for desktops and tablets, and `mobile-board-template.yml` for phones, which has
+the same schema and anatomy on a grid of its own (board-mobile.md).
 
 ## Anatomy
 
@@ -301,8 +312,10 @@ Some values only exist inside a running platform, and a template cannot know the
    menu share a route; on an older version, no item links to `/` and no item's
    route starts another item's in the same menu.
 5. Every widget with a Layout line has its `fixedHeight` or `fixedWidth` and
-   enough cells for it, and navbuttons have no tile border, unless there is a
-   reason to do otherwise (board-layout-style.md, "Layout").
+   enough cells for it (on a page that scrolls and on a pinned tile, enough
+   rows without the flag; no flag at all on a pinned tile), and navbuttons
+   have no tile border, unless there is a reason to do otherwise
+   (board-layout-style.md, "Layout").
 6. `design/board.md` holds the board's design and matches the board; the header
    says who looks at the board and where, and which look was chosen.
    `style` holds a preset's values whole (board-design.md, "Pick a look"),
@@ -316,4 +329,10 @@ Some values only exist inside a running platform, and a template cannot know the
    widget-markdown cards with `valueType: $str:number` and a `precision`, live
    readings with `tsp` and `maxLatency`; widget-value only averages or generates
    one readout per value of a column (board-design.md, "What goes where").
-8. `scripts/validate.py <app-dir>` (run it as SKILL.md shows) reports no errors.
+8. A mobile board, when people use the app on a phone (board-mobile.md), has a
+   brief and route tree of its own, the entity pages at the desktop board's
+   routes, one column of tiles (`w: 48`), touch targets of at least 44 px (7
+   rows of 8 px), a bottom bar pinned to the bottom (`pin: bottom`), fitted
+   pages (`overflow: false`) only where the content scrolls inside its tile,
+   and no `columns` or `rows` in its style.
+9. `scripts/validate.py <app-dir>` (run it as SKILL.md shows) reports no errors.
