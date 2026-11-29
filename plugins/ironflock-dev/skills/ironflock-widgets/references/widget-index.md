@@ -32,6 +32,7 @@ repo's `AGENTS.md` records its decisions and gotchas.
 | widget-sidenav | a side menu with the current page highlighted | `nav-submit`, reads `route` | @material/web |
 | widget-navbutton | one navigation button | `nav-submit`, reads `route` | @material/web |
 | widget-toast | notifications popping up for new rows | — (Studio floats its tile) | — |
+| widget-aichat | a chat with an AI agent, drawn by Studio inside the tile | `ai-connect` | — |
 
 Every widget takes `lit` from the import map.
 
@@ -57,6 +58,7 @@ Every widget takes `lit` from the import map.
 | A generated schema and a catalog for the AI | widget-scada (`scripts/`, `schema-curation.json`) |
 | Timers that must die with the element | widget-toast |
 | A library only some configs need, loaded as a chunk on demand | widget-markdown (`src/highlight.ts`, `loadHighlight()`) |
+| An element the host draws and the widget only mounts | widget-aichat (`ai-connect` with `provide`, a static preview when nobody answers) |
 | Hiding a value that goes stale while no new data arrives | `staleAt()` and `scheduleStaleCheck()` in widget-gauge and widget-value |
 | Normalising malformed configs | widget-doughnut (`sections`), widget-gauge (section limits) |
 

@@ -243,6 +243,17 @@ AI agents the app contributes to the IronFlock assistant.
   the one the IronFlock assistant can call, and its `tool_description` tells the
   assistant when to call it. The others are sub-agents, reached through a
   `delegate:` tool.
+- A widget-aichat on the app's board talks to the agent its `agent` setting
+  names, by this key (board-template.md, "AI chat tiles"). That agent needs no
+  `main: true`, and an app whose agents are only reached from its board needs
+  no main agent. Boards show no assistant in view mode, so the chat tile is
+  how board users reach an agent.
+- Conversations the chat tile or the app's code starts belong to the app: the
+  platform records them in the app's private tables `ai-conversations` and
+  `ai-messages`, and a tool learns its conversation with `call_context()`
+  (app-architecture.md, "AI conversations"). An agent's `data_access` cannot
+  read those two tables. The app's code starts conversations only with its
+  own agents.
 - Required on every agent: `system_prompt`, `tools` (at least one),
   `max_context_tokens`, `messages_after_summary` and `max_iterations`.
 - Each tool has a `description` and exactly one of `topic` or `delegate`.

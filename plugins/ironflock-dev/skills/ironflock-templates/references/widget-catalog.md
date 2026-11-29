@@ -11,7 +11,7 @@ are not listed here because they change with widget releases.
 
 - Data visualization: widget-linechart, widget-value, widget-gauge, widget-signal, widget-doughnut, widget-table, widget-heatmap, widget-statehistory, widget-mapbox, widget-scada
 - Content and media: widget-label, widget-textbox, widget-markdown, widget-image, widget-overlay, widget-embed
-- Input and control: widget-form, widget-switch, widget-toolbar, widget-filter-dropdown, widget-filter-calendar
+- Input and control: widget-form, widget-switch, widget-toolbar, widget-aichat, widget-filter-dropdown, widget-filter-calendar
 - Navigation: widget-navbar, widget-sidenav, widget-navbutton
 - Notifications: widget-toast
 
@@ -375,6 +375,20 @@ A bar of controls that users click to change things: buttons, switches, sliders,
 - Picking a date or a time range — use widget-filter-calendar.
 - One filter dropdown on its own, such as picking the machine a page shows — use widget-filter-dropdown.
 - Opening other pages — use widget-navbar or widget-navbutton.
+
+### widget-aichat
+
+A chat tile in which project members talk to one AI agent: an app's own agent from its ai-template.yml, or the IronFlock assistant. Every new conversation writes a row with its ID into a table of the app, so the app can follow it, and the tile lists the viewer's own conversations of this tile and its scope.
+
+**Data shape:** No rows to show. handle.conversationIdColumn names the app table and string column that get one row per new conversation; the other handle columns of that table take the user, the agent, the first prompt and the extraColumns values. An extraColumns value may be bound, such as a record id from the route, and the values also narrow the tile's list of conversations.
+
+**Use when:**
+- Board users should talk to an app's AI agent or the IronFlock assistant, such as dictating a case: set agent (agentApp for another app's agent) and bind handle.conversationIdColumn.
+- A page about one record keeps its own conversations: an extraColumns entry bound to that record's id.
+
+**Not for:**
+- Showing stored texts or messages of a table — use widget-table or widget-markdown.
+- Entering fixed fields into a table — use widget-form.
 
 ### widget-filter-dropdown
 

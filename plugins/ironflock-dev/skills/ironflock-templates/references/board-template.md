@@ -53,6 +53,7 @@ What each file holds:
 - This file: [Anatomy](#anatomy), [Literal values](#literal-values),
   [Designing a board](#designing-a-board) (where the design is written, a
   sketch on a design canvas), [SCADA pages](#scada-pages),
+  [AI chat tiles](#ai-chat-tiles),
   [Left to the board editor](#left-to-the-board-editor) and the
   [Checklist](#checklist).
 
@@ -275,6 +276,86 @@ widget, stretched to its tile:
   tiled dashboard: a SCADA page does not need to fill the screen. Ask the user to
   check the proportions in the board editor, because grid cells are not square.
 
+## AI chat tiles
+
+A board shows no AI assistant in view mode. To let its users talk to an AI
+agent, place a widget-aichat: a chat in the tile, with the list of the
+viewer's own conversations of this tile, a "New" button and a microphone for
+dictation. IronFlock draws the chat. Anyone who may read the project can use
+it; anyone else sees it disabled.
+
+- **`agent`**: the name of an agent in the app's `ai-template.yml` (its key,
+  such as `$str:maintenance`). Leave it out, or empty, for the IronFlock
+  assistant. An agent that a chat tile talks to needs no `main: true`.
+- **`agentApp`**: leave it out. Empty means the app whose table holds the
+  conversation row, so the app's own board needs only `agent`. Another app's
+  agent is picked in the board editor (see [Left to the board
+  editor](#left-to-the-board-editor)).
+- **`handle`**: the conversation row. When a user starts a conversation, the
+  platform writes one row with its ID into a table of the app, so the app can
+  follow the conversation (app-architecture.md, "AI conversations"). The
+  platform writes it from the settings stored with the board, not the
+  browser, so viewers who may only read the board can chat too. It writes
+  the row only when the person who last saved the tile in the board editor
+  may write the app's data; otherwise the chat cannot start. Each column
+  is written like widget-form's `targetColumn`
+  (`{tablename, column, dataType}`):
+  - `conversationIdColumn`, **required**: a string column that gets the
+    conversation's ID. Without it the chat stays off.
+  - `userColumn`, `agentColumn`, `promptColumn`, optional: the account key of
+    the user who started it (a `bigint` column, so a binding can filter it
+    with `IS CURRENT USER`), the agent's name, and the first message.
+  - `extraColumns`, optional: a list of `{targetColumn, value}`. `value` is a
+    constant or bound, such as the record the page shows (a `valueRef`
+    filtered with `useRoute`). These values are the conversation's **scope**:
+    the tile lists only the conversations started with the same values, and
+    the app finds them in the `scope` column of `ai-conversations`.
+  - All of them are columns of **one table of the app's own
+    data-template.yml**, the table of `conversationIdColumn`: no
+    `provider_app`, no transform, no system table, and no `device_key` or
+    `authid`. The platform skips a column of another table.
+  - That table is a plain log of conversations, **not an entity table**
+    (no `maintainLatestFlagFor`): there, the scope columns would write a new
+    latest row of the entity the page shows and overwrite its state.
+- **No column can be named `user`**: it is an SQL reserved word, and the
+  platform refuses the table. Name it `user_key`.
+- **A chat is not a list of messages.** To show conversations or messages
+  elsewhere on the board, bind the tables `ai-conversations` and
+  `ai-messages`, and mind that they show every user's conversations to
+  everyone who can open the board (app-architecture.md, "AI conversations").
+
+A machine page whose chat talks to the app's agent `maintenance` and keeps
+the conversations of each machine apart:
+
+```yaml
+- layout_id: machine-chat
+  package_name: widget-aichat
+  chartconfig:
+      title: $str:Maintenance assistant
+      agent: $str:maintenance
+      placeholder: $str:Describe the problem
+      greeting: $str:Describe what you see at the machine, and the assistant files a report.
+      handle:
+          conversationIdColumn: {tablename: machine_conversations, column: conversation_id, dataType: string}
+          userColumn: {tablename: machine_conversations, column: user_key, dataType: bigint}
+          promptColumn: {tablename: machine_conversations, column: prompt, dataType: string}
+          extraColumns:
+              - targetColumn: {tablename: machine_conversations, column: machine_id, dataType: string}
+                value:
+                    valueRef:
+                        tablename: machines
+                        column: machine_id
+                        queryParams:
+                            limit: 1
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: '2', dataType: string, useRoute: true}
+```
+
+The validator checks that the agent is in `ai-template.yml`, that
+`conversationIdColumn` is set and a string column, that every handle
+column is a declared column of that one table, and warns when that table
+has an entity key.
+
 ## Left to the board editor
 
 Some values only exist inside a running platform, and a template cannot know them:
@@ -283,6 +364,8 @@ Some values only exist inside a running platform, and a template cannot know the
   an app and a device. Leave them out, and tell the user to pick them in the editor.
   On a data-bound list of devices, `actionDevice` can come from the `device_key`
   column.
+- **`agentApp`** of a widget-aichat that talks to another app's agent. On the
+  app's own board, leave it out.
 - **Uploaded images** (`useUpload`). Use an image URL instead, or let the user
   upload.
 

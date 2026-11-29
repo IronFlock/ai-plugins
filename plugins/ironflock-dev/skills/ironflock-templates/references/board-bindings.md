@@ -230,6 +230,13 @@ You can read:
   the types `success`, `error`, `info` and `warning`; `report_error` sends `error`,
   `warning`, `info` or `debug`, and the toast shows `debug` as `info`. SDK versions
   before 1.10.0 sent `warn` for `warning`, which the toast shows as `info` too.
+- **`ai-conversations` and `ai-messages`:** the app's AI conversations, which
+  only the platform writes (app-architecture.md, "AI conversations"). Bind
+  `ai-conversations` with `{latest: true}` and a filter on `deleted`. **A
+  widget bound to them shows every user's conversations to everyone who can
+  open the board**, so bind them only when that is intended. They are
+  private: only the app's own board reads them, never a user's own dashboard
+  or a share link. Neither can be a form's or a toolbar's target.
 - **Another app's table:** add `provider_app: <app name in lowercase>` to the ref,
   and list that app under `consumes` in data-template.yml. Only that app's shared
   tables and transforms can be read. Its private ones are not shared.

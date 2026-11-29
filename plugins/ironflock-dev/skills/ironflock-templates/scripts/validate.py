@@ -567,13 +567,19 @@ def topic_markings(tool: dict) -> tuple | None:
     )
 
 
-def check_ai(doc: Doc, report: Report, data: DataModel) -> None:
+def check_ai(doc: Doc, report: Report, data: DataModel, chat_agents: set[str] = frozenset()) -> None:
+    """chat_agents: the agents a widget-aichat on the app's boards talks to.
+    They are reached from the board, so they need no main: true."""
     if not isinstance(doc.data, dict):
         return
     agents = {k: v for k, v in doc.data.items() if isinstance(v, dict)}
     mains = [k for k, v in agents.items() if v.get("main")]
-    if agents and not mains:
-        report.error(doc, [], "no agent has main: true, so the IronFlock assistant cannot reach any of them")
+    if agents and not mains and not (chat_agents & set(agents)):
+        report.error(
+            doc, [],
+            "no agent has main: true, so the IronFlock assistant cannot reach any of them "
+            "(an agent that a widget-aichat on the board talks to needs no main: true)",
+        )
     elif len(mains) > 1:
         report.warn(doc, [mains[1], "main"], "more than one main agent; normally exactly one is main")
     topics: dict[str, tuple[list, tuple]] = {}
@@ -651,15 +657,27 @@ def run(folder: Path, offline: bool) -> Report:
         check_env(docs["env-template"], report)
     if "port-template" in docs:
         check_port(docs["port-template"], report)
-    if "ai-template" in docs:
-        check_ai(docs["ai-template"], report, data)
-    skill_checks.check_skills(folder, docs.get("ai-template"), (folder / "ai-template.yml").exists(), report)
-    if any(name in docs for name in BOARDS):
+    boards = [docs[name] for name in BOARDS if name in docs]
+    chat_agents: set[str] = set()
+    if boards:
         import board_checks
 
+        chat_agents = board_checks.chat_agents(boards)
+    if "ai-template" in docs:
+        check_ai(docs["ai-template"], report, data, chat_agents)
+    skill_checks.check_skills(folder, docs.get("ai-template"), (folder / "ai-template.yml").exists(), report)
+    if boards:
+        # The agent names a widget-aichat may talk to; unknown (None) when
+        # ai-template.yml is there but did not load.
+        agents: set[str] | None = set()
+        if "ai-template" in docs:
+            ai = docs["ai-template"].data
+            agents = {k for k, v in ai.items() if isinstance(v, dict)} if isinstance(ai, dict) else None
+        elif (folder / "ai-template.yml").exists() or (folder / "ai-template.yaml").exists():
+            agents = None
         for name, mobile in BOARDS.items():
             if name in docs:
-                board_checks.check_board(docs[name], report, data, offline, mobile=mobile)
+                board_checks.check_board(docs[name], report, data, offline, mobile=mobile, agents=agents)
     if not docs and not report.issues:
         report.issues.append(Issue("WARN", str(folder), None, [], "no templates found"))
     return report

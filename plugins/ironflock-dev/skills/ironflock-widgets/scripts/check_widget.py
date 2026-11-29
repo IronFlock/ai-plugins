@@ -95,11 +95,11 @@ MUST_BE_EXTERNAL = ("@material/web", "@vaadin/", "lit-flatpickr", "flatpickr", "
 SHOULD_BE_EXTERNAL = ("lit", "lit-html", "lit-element", "@lit/reactive-element")
 
 # The events Studio listens for on a widget element.
-HOST_EVENTS = {"nav-submit", "param-submit", "action-submit", "data-submit", "file-data-submit", "media-data-submit", "widget-defaults"}
+HOST_EVENTS = {"nav-submit", "param-submit", "action-submit", "data-submit", "file-data-submit", "media-data-submit", "widget-defaults", "ai-connect"}
 
 # Widgets the platform registers (for aiSelection's notFor routing).
 KNOWN_WIDGETS = {
-    "widget-doughnut", "widget-embed", "widget-filter-calendar", "widget-filter-dropdown",
+    "widget-aichat", "widget-doughnut", "widget-embed", "widget-filter-calendar", "widget-filter-dropdown",
     "widget-form", "widget-gauge", "widget-heatmap", "widget-image", "widget-label",
     "widget-linechart", "widget-mapbox", "widget-markdown", "widget-navbar",
     "widget-navbutton", "widget-overlay", "widget-scada", "widget-sidenav",
@@ -109,7 +109,7 @@ KNOWN_WIDGETS = {
 
 SCHEMA_TYPES = {
     "string", "number", "boolean", "object", "array",
-    "color", "textarea", "image", "targetColumn", "actionApp", "actionDevice",
+    "color", "textarea", "image", "targetColumn", "actionApp", "actionDevice", "aiAgent",
 }  # fmt: skip
 BAD_TYPES = {
     "integer": ("WARN", "Studio's editor cannot store integer fields; use number and round in code"),
@@ -1028,6 +1028,7 @@ class WidgetCheck:
             "string": (str,), "color": (str,), "textarea": (str,), "image": (str,),
             "number": (int, float), "boolean": (bool,), "object": (dict,), "array": (list,),
             "targetColumn": (str, dict), "actionApp": (int, str), "actionDevice": (int, str), "font": (dict, str),
+            "aiAgent": (str,),
         }.get(kind)  # fmt: skip
         if expected and (not isinstance(value, expected) or (kind == "number" and isinstance(value, bool))):
             self.error(file, f"{type(value).__name__} where the schema says {kind}", path)

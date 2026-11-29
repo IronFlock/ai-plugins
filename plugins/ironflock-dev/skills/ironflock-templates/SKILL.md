@@ -29,7 +29,7 @@ files. Each file is optional and independent:
 | `mobile-board-template.yml` | Installs the app's board for phones, next to that board: pages, widgets and layout of its own on a finer grid ([references/board-mobile.md](references/board-mobile.md)). |
 | `env-template.yml` | Renders a parameters form per device or device group. Values reach the app as environment variables. |
 | `port-template.yml` | Lists the ports the app serves. A production install opens a remote-access tunnel for each. |
-| `ai-template.yml` | Registers the app's AI agents with the IronFlock assistant. |
+| `ai-template.yml` | Registers the app's AI agents with the IronFlock assistant and the board's chat tiles (widget-aichat). |
 | `skills/<name>/SKILL.md` | App skills: instructions an agent of `ai-template.yml` loads only when a task needs them ("App skills" in app-templates.md). |
 
 Give every `topic:` tool a human-readable `title` and `annotations`, following
@@ -160,6 +160,7 @@ in it is described.
    | A SCADA page | "SCADA pages" in board-template.md, board-layout-style.md, board-bindings.md, board-navigation.md |
    | A filter dropdown or a date range | board-bindings.md for wiring, board-layout-style.md for placement and the tile background |
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
+   | Let board users talk to an AI agent (widget-aichat) | "AI chat tiles" in board-template.md, then "AI conversations" in app-architecture.md for the conversation row, the tables and the code |
    | Build or change the board for phones (`mobile-board-template.yml`) | board-mobile.md and [references/example-mobile-board.yml](references/example-mobile-board.yml), then the references of the task as for the desktop board, and board-look.md with a `mobile` page |
 
    All of them are in `references/`; "Which file to read" in board-template.md
