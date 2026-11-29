@@ -93,6 +93,7 @@ $defs:
         description: The widget type, i.e. its npm package name under @ironflock.
         anyOf:
           - enum:
+              - widget-aichat
               - widget-doughnut
               - widget-embed
               - widget-filter-calendar
@@ -194,7 +195,7 @@ $defs:
       tablename:
         type: string
         minLength: 1
-        description: A table or transform of this app's data-template.yml, the system table error-logs, or a table of the app named in provider_app.
+        description: A table or transform of this app's data-template.yml, one of the system tables error-logs, ai-conversations and ai-messages, or a table of the app named in provider_app.
       column:
         type: string
         minLength: 1
@@ -224,7 +225,7 @@ $defs:
       tablename:
         type: string
         minLength: 1
-        description: A table or transform of this app's data-template.yml, the system table error-logs, or a table of the app named in provider_app.
+        description: A table or transform of this app's data-template.yml, one of the system tables error-logs, ai-conversations and ai-messages, or a table of the app named in provider_app.
       format:
         description: >-
           Template for one array item, shaped like the items of the bound array

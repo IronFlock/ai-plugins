@@ -106,6 +106,11 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   widget-value is left for two cases: a figure that is the average of its
   latest readings (`advanced.averageLatest`), and one readout per distinct
   value of a column for however many there are (`multiChart` with `pivot`).
+- **An agent to talk to is a tile.** A board shows no AI assistant in view
+  mode. Where its users should talk to an agent, such as dictating a report
+  at the machine, place a widget-aichat on the page of what the talk is
+  about (board-template.md, "AI chat tiles"). It is read and typed into like
+  a form, so it does not belong on a wall screen.
 - **Repeat the same shape for the same thing.** One gauge per machine, all the
   same size, in one row, in the same order as the machine list and the table.
 

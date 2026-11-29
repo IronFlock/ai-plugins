@@ -62,7 +62,8 @@ definitions:
         description: >
           If true, this agent is registered as a tool to the IronFlock
           router agent. If false, it can only be used as a sub-agent
-          via delegate.
+          via delegate, or by a widget-aichat on a board that names it
+          in its agent setting.
 
       data_access:
         type: boolean

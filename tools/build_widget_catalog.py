@@ -62,6 +62,7 @@ CATEGORIES: list[tuple[str, list[str]]] = [
             "widget-form",
             "widget-switch",
             "widget-toolbar",
+            "widget-aichat",
             "widget-filter-dropdown",
             "widget-filter-calendar",
         ],

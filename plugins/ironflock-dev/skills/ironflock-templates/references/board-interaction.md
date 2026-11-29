@@ -34,6 +34,12 @@ board-assets.md, colours and presets in board-design.md.
   pressure low. Line 2 waits."). widget-toast shows `message` and
   `type` from rows the app writes. No codes, table or service names, no
   apology, no "Try again": say what the user can do.
+- **A chat tile says what to tell the agent.** Boards have no assistant in
+  view mode; a widget-aichat is how users talk to an agent there. Its
+  `greeting` says what to tell the agent and what it does with it ("Describe
+  what you see at the machine, and the assistant files a report."), its
+  `placeholder` the task ("Describe the problem"), its `title` the agent's
+  job ("Maintenance assistant"), never the agent's key.
 - **An empty tile says why and what to do**: widget-label `emptyText`; next
   to a list that can be empty, a widget-markdown hint.
 

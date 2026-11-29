@@ -13,6 +13,8 @@ checks what a structural schema cannot see:
   and filter widgets wired to the widgets they are meant to filter,
 - the mobile board (mobile-board-template.yml): the same checks, on its own
   default grid,
+- widget-aichat: its agent in ai-template.yml, and its conversation row
+  (handle) in one table of the app; no widget writes the platform's AI tables,
 - URL parameters: none may take a name Studio keeps for itself (`editor` and others),
 - navigation: menu items that would be highlighted together with others, and
   whether every page can be reached from the home page by clicking, and left
@@ -36,8 +38,8 @@ import markdown_markup
 import widget as widget_lib
 
 PREFIXES = ("$str:", "$num:", "$bool:")
-SCALAR_TYPES = {"string", "number", "integer", "boolean", "color", "textarea", "image", "actionApp", "actionDevice"}
-TEXT_TYPES = {"string", "color", "textarea", "image"}
+SCALAR_TYPES = {"string", "number", "integer", "boolean", "color", "textarea", "image", "actionApp", "actionDevice", "aiAgent"}
+TEXT_TYPES = {"string", "color", "textarea", "image", "aiAgent"}
 NUMERIC = {"numeric", "bigint"}
 ORDERABLE = {"numeric", "bigint", "string", "timestamp"}
 PATTERN_OPERATORS = {"LIKE", "ILIKE", "NOT LIKE", "NOT ILIKE"}
@@ -51,8 +53,48 @@ SYSTEM_TABLES = {
         "level": "string",
         "device_key": "bigint",
         "user_message": "string",
-    }
+    },
+    # The app's AI conversations: one row per version of a conversation
+    # (entity key conversation_id, read with the latest filter) ...
+    "ai-conversations": {
+        "tsp": "timestamp",
+        "conversation_id": "string",
+        "state": "string",
+        "title": "string",
+        "agent": "string",
+        "agent_app_key": "numeric",
+        "user_account_key": "numeric",
+        "user_name": "string",
+        "origin": "string",
+        "widget_key": "numeric",
+        "scope": "json",
+        "started_by_device_key": "numeric",
+        "deleted": "boolean",
+        "device_key": "bigint",
+        "authid": "string",
+    },
+    # ... and one row per finished message or tool call; device_key is the
+    # device a tool call ran on.
+    "ai-messages": {
+        "tsp": "timestamp",
+        "conversation_id": "string",
+        "message_id": "string",
+        "role": "string",
+        "text": "string",
+        "agent": "string",
+        "tool_name": "string",
+        "tool_args": "json",
+        "tool_status": "string",
+        "device_key": "bigint",
+        "authid": "string",
+    },
 }
+#: The system tables only the platform writes: no form, toolbar or chat tile
+#: can write into them.
+PLATFORM_WRITTEN = {"ai-conversations", "ai-messages"}
+#: Columns every table has but no template declares. The platform writes only
+#: declared columns into a chat tile's conversation row.
+UNDECLARED_COLUMNS = {"device_key", "authid"}
 #: The built-in alarms app that every project has. Boards read its tables
 #: through provider_app: alarms (with alarms or * under consumes), read-only and
 #: from production. Its third table, the notification recipients, is not
@@ -258,6 +300,9 @@ class Board:
     report: Any
     data: Any
     grid: Grid = DESKTOP_GRID  # MOBILE_GRID for mobile-board-template.yml
+    # The agent names of the app's ai-template.yml; None when they cannot be
+    # known (the file is there but did not load).
+    agents: set[str] | None = None
     filter_params_used: dict[str, list] = field(default_factory=dict)
     time_params_used: dict[str, list] = field(default_factory=dict)
     filter_params_offered: dict[str, list] = field(default_factory=dict)
@@ -294,11 +339,12 @@ def is_alarms(provider: Any) -> bool:
 # --------------------------------------------------------------------------
 
 
-def check_board(doc, report, data, offline: bool, mobile: bool = False) -> None:
+def check_board(doc, report, data, offline: bool, mobile: bool = False, agents: set[str] | None = None) -> None:
     """One board: the desktop board (board-template.yml), or with mobile the
     board for phones (mobile-board-template.yml), which has the same schema
-    and the same checks, with its own default grid."""
-    board = Board(doc, report, data, grid=MOBILE_GRID if mobile else DESKTOP_GRID)
+    and the same checks, with its own default grid. agents: the agent names
+    of the app's ai-template.yml (empty without one, None when unknown)."""
+    board = Board(doc, report, data, grid=MOBILE_GRID if mobile else DESKTOP_GRID, agents=agents)
     tpl = doc.data if isinstance(doc.data, dict) else {}
     widgets = tpl.get("widgets") if isinstance(tpl.get("widgets"), list) else []
     layout = tpl.get("layout") if isinstance(tpl.get("layout"), dict) else None
@@ -584,6 +630,8 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
         check_open_parameter(board, config, cpath)
     if package == "widget-toolbar" and isinstance(config, dict):
         check_toolbar_targets(board, config, cpath)
+    if package == CHAT_WIDGET and isinstance(config, dict):
+        check_chat(board, config, cpath)
     if package == "widget-table" and isinstance(config, dict):
         check_single_record_table(board, config, cpath)
         check_edit_columns(board, config, cpath)
@@ -782,6 +830,8 @@ class Walker:
                 hint = difflib.get_close_matches(table, list(ALARMS_TABLES), n=1)
                 more = f" (did you mean '{hint[0]}'?)" if hint else ""
                 board.error(path + ["tablename"], f"the alarms app has no table '{table}'{more}; it offers alarms and alarm_events")
+        if isinstance(table, str) and provider and not is_alarms(provider) and table in SYSTEM_TABLES:
+            board.error(path + ["tablename"], f"'{table}' is private to the app '{provider}'; no other app's board can read it")
         if isinstance(table, str) and not provider:
             columns = board.columns_of(table, None)
             if columns is None and board.data.present:
@@ -1013,6 +1063,116 @@ def check_toolbar_targets(board: Board, config: dict, path: list) -> None:
     check_write_targets(board, targets, "toolbar")
 
 
+#: The AI chat tile.
+CHAT_WIDGET = "widget-aichat"
+#: The columns of widget-aichat's conversation row (handle) beside its extra
+#: columns: what the platform writes into each, and the dataTypes that hold it.
+CHAT_COLUMNS = {
+    "conversationIdColumn": ({"string"}, "the conversation's ID, a string"),
+    "userColumn": (NUMERIC | {"string"}, "the user's account key, a number"),
+    "agentColumn": ({"string"}, "the agent's name, a string"),
+    "promptColumn": ({"string"}, "the first message, a string"),
+}
+
+
+def own_app_agent(config: dict) -> str | None:
+    """The agent a widget-aichat config names in its own app's ai-template.yml:
+    `agent` set and `agentApp` empty (the app of the conversation row). None
+    for the IronFlock assistant, another app's agent, or a bound value."""
+    agent, app = constant(config.get("agent")), config.get("agentApp")
+    if not isinstance(agent, str) or not agent.strip():
+        return None
+    if app is not None and not is_unset(app) and constant(app) not in ("", 0):
+        return None
+    return agent.strip()
+
+
+def chat_agents(boards: list) -> set[str]:
+    """The agents of the app that a widget-aichat on one of its boards talks to."""
+    names = set()
+    for doc in boards:
+        tpl = doc.data if isinstance(doc.data, dict) else {}
+        for w in tpl.get("widgets") if isinstance(tpl.get("widgets"), list) else []:
+            if isinstance(w, dict) and w.get("package_name") == CHAT_WIDGET and isinstance(w.get("chartconfig"), dict):
+                name = own_app_agent(w["chartconfig"])
+                if name:
+                    names.add(name)
+    return names
+
+
+def check_chat(board: Board, config: dict, path: list) -> None:
+    """widget-aichat: the agent it talks to, and the conversation row the
+    platform writes when a conversation starts (handle). Every handle column
+    is a declared column of the one table of handle.conversationIdColumn, a
+    table of this app's data-template.yml, a log without an entity key."""
+    agent = own_app_agent(config)
+    if agent and board.agents is not None and agent not in board.agents:
+        if board.agents:
+            hint = difflib.get_close_matches(agent, sorted(board.agents), n=1)
+            more = f" (did you mean '{hint[0]}'?)" if hint else ""
+            where = f"ai-template.yml has no agent '{agent}'{more}"
+        else:
+            where = f"the app has no ai-template.yml, so there is no agent '{agent}'"
+        board.error(path + ["agent"], f"{where}; the chat cannot start. Leave agent empty for the IronFlock assistant")
+
+    handle = config.get("handle") if isinstance(config.get("handle"), dict) else {}
+    hpath = path + ["handle"]
+    id_ref = handle.get("conversationIdColumn")
+    if not (isinstance(id_ref, dict) and id_ref.get("tablename") and id_ref.get("column")):
+        board.error(
+            hpath + ["conversationIdColumn"],
+            "widget-aichat needs handle.conversationIdColumn, a string column of one of the app's tables that gets "
+            "each new conversation's ID; without it the chat stays off",
+        )
+        return
+    table = id_ref.get("tablename")
+    targets = [(hpath + [key], handle.get(key)) for key in CHAT_COLUMNS]
+    extra = handle.get("extraColumns") if isinstance(handle.get("extraColumns"), list) else []
+    targets += [(hpath + ["extraColumns", k, "targetColumn"], e.get("targetColumn")) for k, e in enumerate(extra) if isinstance(e, dict)]
+    own = []
+    for tpath, target in targets:
+        if not isinstance(target, dict) or not target.get("tablename"):
+            continue
+        if target.get("provider_app"):
+            board.error(tpath + ["provider_app"], "the conversation row goes into a table of this app, not of another app")
+        elif target.get("tablename") != table:
+            board.error(
+                tpath + ["tablename"],
+                f"'{target.get('tablename')}' is not the table of handle.conversationIdColumn ('{table}'); "
+                "the platform writes only that table's columns and skips this one",
+            )
+        elif target.get("column") in UNDECLARED_COLUMNS:
+            board.error(tpath + ["column"], f"'{target.get('column')}' is a system column; the conversation row gets only columns data-template.yml declares")
+        else:
+            own.append((tpath, target))
+    if table == "error-logs":
+        board.error(hpath + ["conversationIdColumn", "tablename"], "error-logs is the platform's error log; the conversation row goes into a table of data-template.yml")
+        return
+    check_write_targets(board, own, "chat")
+    keys = board.data.entity_keys.get(table)
+    if keys:
+        board.warn(
+            hpath + ["conversationIdColumn", "tablename"],
+            f"'{table}' is an entity table (maintainLatestFlagFor: {', '.join(keys)}), so each conversation row "
+            "becomes the latest row of an entity, and the scope columns can overwrite an entity's state; "
+            "write the conversation rows into a table without an entity key",
+        )
+    columns = board.columns_of(table, None)
+    if columns is None or table in board.data.transforms:
+        return
+    for key, (types, what) in CHAT_COLUMNS.items():
+        target = handle.get(key)
+        if not isinstance(target, dict) or target.get("tablename") != table or target.get("provider_app"):
+            continue
+        actual = columns.get(target.get("column"))
+        if actual and actual not in types:
+            message = f"{key} gets {what}, but column '{target.get('column')}' is {actual}"
+            if key == "conversationIdColumn":
+                board.error(hpath + [key, "column"], message)
+            else:
+                board.warn(hpath + [key, "column"], message)
+
+
 def check_write_targets(board: Board, targets: list, writer: str) -> None:
     """Every targetColumn a widget writes names a column of a table (not a
     transform) in data-template.yml, of the type it claims."""
@@ -1022,6 +1182,9 @@ def check_write_targets(board: Board, targets: list, writer: str) -> None:
         table, column = target.get("tablename"), target.get("column")
         if is_alarms(target.get("provider_app")):
             board.error(tpath + ["provider_app"], f"the {writer} writes to the alarms app, whose tables are read-only")
+            continue
+        if table in PLATFORM_WRITTEN and not target.get("provider_app"):
+            board.error(tpath + ["tablename"], f"the {writer} writes to '{table}', which only the platform writes")
             continue
         columns = board.columns_of(table, None)
         if columns is None:

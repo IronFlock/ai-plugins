@@ -109,6 +109,7 @@ Use one string, from this list:
 | `image` | an upload field | the upload's URL |
 | `targetColumn` | the picker of a table column to write to (widget-form) | `{ swarm_app_databackend_key, tablename, column, … }` |
 | `actionApp` / `actionDevice` | app and device selects for device actions | numeric keys |
+| `aiAgent` | a select of the AI agents of the app (widget-aichat), with the IronFlock assistant as the empty choice | the agent's name; `''` for the assistant |
 
 Don't use:
 

@@ -1,0 +1,185 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# widget-aichat: a chat tile that talks to the app's agent 'case' (declared in
+# the ai-template.yml this test adds, without main: true) and writes a
+# conversation row into machine_conversations (tests/app's data-template.yml)
+# when a conversation starts (a log table, no entity key; widgets[10] writes
+# into the entity table machine_status). Only the platform writes the AI tables
+# ai-conversations and ai-messages; the board may read them.
+#
+# offline: widget-aichat is not on npm yet. Once it is published, remove this
+# line and add expect-none lines for widgets[0]'s agent, handle and title, so
+# the schema walk covers them too.
+# ai-agents: case
+# consumes: planner-app
+#
+# expect-none: widgets[0].chartconfig.agent
+# expect-none: widgets[0].chartconfig.handle.conversationIdColumn
+# expect-none: widgets[0].chartconfig.handle.conversationIdColumn.column
+# expect-none: widgets[0].chartconfig.handle.userColumn.column
+# expect-none: widgets[0].chartconfig.handle.agentColumn.column
+# expect-none: widgets[0].chartconfig.handle.promptColumn.column
+# expect-none: widgets[0].chartconfig.handle.extraColumns[0].targetColumn.tablename
+# expect-none: widgets[0].chartconfig.handle.extraColumns[0].value.valueRef.column
+# expect: ERROR widgets[1].chartconfig.handle.conversationIdColumn :: needs handle.conversationIdColumn
+# expect: ERROR widgets[2].chartconfig.agent :: ai-template.yml has no agent 'cse' (did you mean 'case'?)
+# expect: ERROR widgets[3].chartconfig.handle.extraColumns[0].targetColumn.tablename :: is not the table of handle.conversationIdColumn
+# expect: ERROR widgets[3].chartconfig.handle.userColumn.column :: 'device_key' is a system column
+# expect: ERROR widgets[4].chartconfig.handle.conversationIdColumn.tablename :: the chat writes to 'ai-conversations', which only the platform writes
+# expect: ERROR widgets[5].chartconfig.handle.conversationIdColumn.column :: conversationIdColumn gets the conversation's ID, a string, but column 'turns' is numeric
+# expect: WARN  widgets[5].chartconfig.handle.agentColumn.column :: agentColumn gets the agent's name, a string, but column 'turns' is numeric
+# expect: ERROR widgets[5].chartconfig.handle.promptColumn.column :: table 'machine_conversations' has no column 'question'
+# expect: ERROR widgets[6].chartconfig.formFields[0].targetColumn.tablename :: the form writes to 'ai-messages', which only the platform writes
+# expect-none: widgets[7].chartconfig.columns[0].values.tableRef.tablename
+# expect-none: widgets[7].chartconfig.columns[0].values.tableRef.format.value
+# expect-none: widgets[7].chartconfig.columns[0].values.tableRef.queryParams.filterAnd[1].column
+# expect-none: widgets[7].chartconfig.columns[1].values.tableRef.format.value
+# expect: ERROR widgets[8].chartconfig.columns[0].values.tableRef.format.value :: table 'ai-messages' has no column 'content'
+# expect-none: widgets[9].chartconfig.agent
+# expect-none: widgets[9].chartconfig.handle.conversationIdColumn
+# expect-none: widgets[0].chartconfig.handle.conversationIdColumn.tablename
+# expect: ERROR widgets[11].chartconfig.columns[0].values.tableRef.tablename :: 'ai-messages' is private to the app 'planner-app'
+# expect: WARN  widgets[10].chartconfig.handle.conversationIdColumn.tablename :: 'machine_status' is an entity table (maintainLatestFlagFor: machine_id)
+name: aichat
+widgets:
+    - layout_id: chat
+      package_name: widget-aichat
+      chartconfig:
+          title: $str:Machine assistant
+          agent: $str:case
+          placeholder: $str:Describe the problem
+          greeting: $str:Describe what you see and the assistant files a report.
+          voice: $bool:true
+          handle:
+              conversationIdColumn: {tablename: machine_conversations, column: conversation_id, dataType: string}
+              userColumn: {tablename: machine_conversations, column: user_key, dataType: bigint}
+              agentColumn: {tablename: machine_conversations, column: agent, dataType: string}
+              promptColumn: {tablename: machine_conversations, column: prompt, dataType: string}
+              extraColumns:
+                  - targetColumn: {tablename: machine_conversations, column: machine_id, dataType: string}
+                    value:
+                        valueRef:
+                            tablename: machine_status
+                            column: machine_id
+                            queryParams:
+                                limit: 1
+                                filterAnd:
+                                    - {column: machine_id, operator: '=', value: press-1, dataType: string}
+    - layout_id: no-handle
+      package_name: widget-aichat
+      chartconfig:
+          agent: $str:case
+    - layout_id: misspelt-agent
+      package_name: widget-aichat
+      chartconfig:
+          agent: $str:cse
+          handle:
+              conversationIdColumn: {tablename: machine_conversations, column: conversation_id, dataType: string}
+    - layout_id: other-table
+      package_name: widget-aichat
+      chartconfig:
+          handle:
+              conversationIdColumn: {tablename: machine_conversations, column: conversation_id, dataType: string}
+              userColumn: {tablename: machine_conversations, column: device_key, dataType: bigint}
+              extraColumns:
+                  - targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+                    value: $str:press-1
+    - layout_id: platform-table
+      package_name: widget-aichat
+      chartconfig:
+          handle:
+              conversationIdColumn: {tablename: ai-conversations, column: conversation_id, dataType: string}
+    - layout_id: wrong-types
+      package_name: widget-aichat
+      chartconfig:
+          handle:
+              conversationIdColumn: {tablename: machine_conversations, column: turns, dataType: numeric}
+              agentColumn: {tablename: machine_conversations, column: turns, dataType: numeric}
+              promptColumn: {tablename: machine_conversations, column: question, dataType: string}
+    - layout_id: write-messages
+      package_name: widget-form
+      chartconfig:
+          title: $str:Note
+          formFields:
+              - label: $str:Text
+                type: $str:textfield
+                targetColumn: {tablename: ai-messages, column: text, dataType: string}
+    - layout_id: conversations
+      package_name: widget-table
+      chartconfig:
+          title: $str:Conversations
+          columns:
+              - header: $str:Title
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: ai-conversations
+                        format: {value: title}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                                - {column: deleted, operator: '=', value: false, dataType: boolean}
+              - header: $str:State
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: ai-conversations
+                        format: {value: state}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                                - {column: deleted, operator: '=', value: false, dataType: boolean}
+    - layout_id: messages
+      package_name: widget-table
+      chartconfig:
+          title: $str:Messages
+          columns:
+              - header: $str:Message
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: ai-messages
+                        format: {value: content}
+                        queryParams: {limit: 100}
+    - layout_id: other-app-agent
+      package_name: widget-aichat
+      chartconfig:
+          agent: $str:planner
+          agentApp: $num:12
+          handle:
+              conversationIdColumn: {tablename: machine_conversations, column: conversation_id, dataType: string}
+    - layout_id: entity-table
+      package_name: widget-aichat
+      chartconfig:
+          handle:
+              conversationIdColumn: {tablename: machine_status, column: state_text, dataType: string}
+              extraColumns:
+                  - targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+                    value: $str:press-1
+    - layout_id: other-app-messages
+      package_name: widget-table
+      chartconfig:
+          columns:
+              - header: $str:Message
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: ai-messages
+                        provider_app: planner-app
+                        format: {value: text}
+                        queryParams: {limit: 100}
+layout:
+    gridLayout:
+        - {id: chat, x: 0, y: 0, w: 32, h: 32}
+        - {id: no-handle, x: 32, y: 0, w: 16, h: 16}
+        - {id: misspelt-agent, x: 48, y: 0, w: 16, h: 16}
+        - {id: other-table, x: 64, y: 0, w: 16, h: 16}
+        - {id: platform-table, x: 80, y: 0, w: 16, h: 16}
+        - {id: wrong-types, x: 32, y: 16, w: 16, h: 16}
+        - {id: write-messages, x: 48, y: 16, w: 16, h: 16}
+        - {id: other-app-agent, x: 64, y: 16, w: 16, h: 16}
+        - {id: entity-table, x: 80, y: 16, w: 16, h: 16}
+        - {id: conversations, x: 0, y: 32, w: 48, h: 32}
+        - {id: messages, x: 48, y: 32, w: 24, h: 32}
+        - {id: other-app-messages, x: 72, y: 32, w: 24, h: 32}

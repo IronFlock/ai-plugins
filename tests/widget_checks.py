@@ -122,6 +122,17 @@ def with_style_condition(s: dict, shown_for: list) -> None:
     series_item(s)["unit"].update(condition={"relativePath": "../style", "showIfValueIn": shown_for})
 
 
+def with_agent(s: dict) -> None:
+    """An AI agent setting, as widget-aichat has it."""
+    s["properties"]["agent"] = {
+        "title": "Agent",
+        "description": "The AI agent this tile talks to: an agent name from the app's ai-template.yml. Empty: the IronFlock assistant.",
+        "type": "aiAgent",
+        "dataDrivenDisabled": True,
+        "order": 4,
+    }
+
+
 def add_code(code: str) -> Callable[[str], str]:
     """Insert code into the component class, right after `version`."""
     return lambda t: t.replace("version: string = 'versionplaceholder'\n", "version: string = 'versionplaceholder'\n" + code + "\n", 1)
@@ -365,6 +376,10 @@ MUTATIONS: dict[str, tuple[Mutation, list[tuple[str, str, str, str]]]] = {
         lambda r: edit_json(r, DEFAULTS, lambda d: d["dataseries"][0].update(precision=9)),
         [("ERROR", DEFAULTS, "dataseries.0.precision", "above the maximum")],
     ),
+    "an AI agent setting whose default is not a name": (
+        lambda r: (edit_json(r, SCHEMA, with_agent), edit_json(r, DEFAULTS, lambda d: d.update(agent=5))),
+        [("ERROR", DEFAULTS, "agent", "where the schema says aiAgent")],
+    ),
     "default for a hidden field": (
         lambda r: (
             edit_json(
@@ -436,6 +451,16 @@ ACCEPTED: dict[str, Mutation] = {
     # false matches an unset enum target in the editor, the AI and the board
     # validator (widget-form shows Target Column before a field type is picked).
     "false in an enum condition": lambda r: edit_json(r, SCHEMA, lambda s: with_style_condition(s, ["plain", False])),
+    # widget-aichat's settings and event: an aiAgent setting (an agent name,
+    # picked in the editor) and ai-connect, which Studio answers with its chat.
+    "an aiAgent setting and the ai-connect event": lambda r: (
+        edit_json(r, SCHEMA, with_agent),
+        edit_json(r, DEFAULTS, lambda d: d.update(agent="case")),
+        edit(r, ENTRY, add_code(
+            "    connect() { this.dispatchEvent(new CustomEvent('ai-connect', "
+            "{ detail: { settings: this.inputData, provide: () => {} }, bubbles: true, composed: true })) }"
+        )),
+    ),
     # A module loaded with import() is a chunk next to the entry; it may import
     # from the import map and from further chunks. An import() in a JSDoc type
     # is no import.

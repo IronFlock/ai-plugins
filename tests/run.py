@@ -22,7 +22,11 @@ board as board-template.yml, run scripts/validate.py and compare its findings:
   are not walked against their definition schemas, for a board that pins a
   widget version not yet on npm (the reason says which, and what to change once
   it is published). A board with `# consumes: <app>[, <app>...]` lines is
-  validated with those apps added under `consumes` in data-template.yml.
+  validated with those apps added under `consumes` in data-template.yml. A
+  board with an `# ai-agents: <name>[, <name>...]` line is validated with an
+  ai-template.yml that declares those agents, none of them `main`, and that
+  file must produce no findings: an agent a widget-aichat talks to needs no
+  `main: true`.
 
 Then the starter app: assets/app-template must produce no findings at all, and
 scripts/new_app.py must scaffold an app from it that keeps no trace of the
@@ -78,6 +82,21 @@ MOBILE_EXAMPLE = SKILL / "references/example-mobile-board.yml"
 BOARD_FILES = ("board-template.yml", "mobile-board-template.yml")
 OFFLINE = re.compile(r"^# offline:\s*\S")
 CONSUMES = re.compile(r"^# consumes:\s*(.+?)\s*$")
+AI_AGENTS = re.compile(r"^# ai-agents:\s*(.+?)\s*$")
+AI_AGENT = """{name}:
+  system_prompt: Answers questions about the machines.
+  tools:
+    machine_state:
+      title: Machine state
+      topic: machine_state
+      description: Reads one machine's state.
+      annotations:
+        readOnlyHint: true
+        openWorldHint: true
+  max_context_tokens: 32000
+  messages_after_summary: 10
+  max_iterations: 12
+"""
 
 
 def findings(app: Path, name: str, *flags: str) -> list[tuple[str, str, str, str]]:
@@ -110,6 +129,10 @@ def run_board(board: Path, with_desktop: bool = False) -> tuple[list[tuple[str, 
             data_template = app / ".ironflock" / "data-template.yml"
             entries = "".join(f"  - app: '{a}'\n    reason: Shows its data on the board\n" for a in consumed)
             data_template.write_text(data_template.read_text(encoding="utf-8") + "consumes:\n" + entries, encoding="utf-8")
+        agents = [a.strip() for m in map(AI_AGENTS.match, lines) if m for a in m[1].split(",") if a.strip()]
+        if agents:
+            header = "# yaml-language-server: $schema=https://ironflock.com/schemas/ai-template/v1.yml\n"
+            (app / ".ironflock" / "ai-template.yml").write_text(header + "".join(AI_AGENT.format(name=a) for a in agents), encoding="utf-8")
         return findings(app, board.name, *(["--offline"] if offline else [])), target
 
 
@@ -688,6 +711,7 @@ def main() -> int:
                 for lvl, file, path, msg in found_in
                 if file in BOARD_FILES and file != target
             ]
+            problems += [f"unexpected {lvl} {file} {path}: {msg}" for lvl, file, path, msg in found_in if file == "ai-template.yml"]
         status = "ok  " if not problems else "FAIL"
         print(f"{status} {label}: {len(found)} finding(s), {len(expected)} expected")
         for problem in problems:

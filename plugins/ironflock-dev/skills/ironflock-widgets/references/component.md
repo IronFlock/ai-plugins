@@ -214,7 +214,7 @@ of the widget or from a hand-written board template.
 ## Events
 
 The widget never navigates, writes or calls anything itself. It dispatches one of
-the four events Studio handles, and Studio does the work with the viewer's
+one of the events Studio handles, and Studio does the work with the viewer's
 permissions:
 
 ```ts
@@ -231,6 +231,7 @@ this.dispatchEvent(
 | Write a row to a table | `data-submit` `[{ swarm_app_databackend_key, table_name, column_name, value }]` | widget-form |
 | Upload files, then write the row with their keys | `file-data-submit` `{ items, waitUntil }` ([host contract](host-contract.md#events)) | widget-form (file field) |
 | Upload several files, then write a row per file (rows told apart by `row`), with progress per file | `media-data-submit` `{ items, waitUntil, progress }` ([host contract](host-contract.md#events)) | widget-form (media field) |
+| Show the platform's AI chat in the tile | `ai-connect` `{ settings, provide }` ([host contract](host-contract.md#events)) | widget-aichat |
 
 - Read the current state back from the host, not from what you sent: filter
   widgets read their selection from `route`, a switch from its bound value.

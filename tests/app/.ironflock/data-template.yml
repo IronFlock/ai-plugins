@@ -85,6 +85,16 @@ data:
         - {id: longitude, name: Longitude, description: Longitude where the photo was taken in decimal degrees, dataType: numeric}
         - {id: altitude, name: Altitude, description: Altitude where the photo was taken in metres, dataType: numeric}
         - {id: position_source, name: Position source, description: Where the position came from (exif or device), dataType: string}
+    - tablename: machine_conversations
+      description: One row per AI conversation started from a machine page's chat tile, written by the platform.
+      columns:
+        - {id: tsp, name: Timestamp, description: Time the conversation started (UTC), dataType: timestamp}
+        - {id: conversation_id, name: Conversation, description: The conversation's ID, dataType: string}
+        - {id: user_key, name: User, description: Account key of the user who started it, dataType: bigint}
+        - {id: agent, name: Agent, description: The agent's name, dataType: string}
+        - {id: prompt, name: Prompt, description: The conversation's first message, dataType: string}
+        - {id: machine_id, name: Machine, description: The machine the conversation is about, dataType: string}
+        - {id: turns, name: Turns, description: Number of turns so far, dataType: numeric}
   transforms:
     - tablename: daily_energy
       description: Energy per machine and day.
