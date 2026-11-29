@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A desktop board without overflow fits its pages onto the screen (the home
+# page is bounded and must be filled), but a page with overflow: true scrolls.
+# expect: WARN  layout.gridLayout :: (96x64 grid)
+# expect-none: layout.subRoutes.long.gridLayout[1]
+# expect-none: layout.subRoutes.long.gridLayout
+name: page-overflow-fitted
+widgets:
+    - layout_id: notes
+      package_name: widget-markdown
+      chartconfig:
+          markdown: |
+              ## Notes
+    - layout_id: home
+      package_name: widget-navbutton
+      chartconfig:
+          title: $str:Home
+          route: $str:/
+    - layout_id: long-link
+      package_name: widget-navbutton
+      chartconfig:
+          title: $str:Long
+          route: $str:/long
+layout:
+    gridLayout:
+        - {id: long-link, x: 0, y: 0, w: 24, h: 5, fixedHeight: true}
+        - {id: notes, x: 0, y: 5, w: 48, h: 30}
+    subRoutes:
+        long:
+            overflow: true
+            gridLayout:
+                - {id: home, x: 0, y: 0, w: 24, h: 5, fixedHeight: true}
+                - {id: notes, x: 0, y: 5, w: 48, h: 200}

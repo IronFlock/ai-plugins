@@ -13,7 +13,10 @@ prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy" and
 The grid is `style.columns` × `style.rows`, by default 96 × 64. Positions are given
 in cells: `x`, `y` from 0, and `w`, `h`. Without `overflow`, the whole grid is
 scaled onto the screen, so the grid is the screen. The exception is a widget with a
-fixed width or height (see below).
+fixed width or height (see below). The board for phones,
+`mobile-board-template.yml`, follows the same rules with other defaults:
+48 × 96 cells, a `cell_size` of 8 px, and pages that scroll
+(board-mobile.md, "The mobile grid").
 
 - **Fill every page completely.** Any cell no widget covers shows as empty screen,
   and users read that as unfinished. Plan bands whose heights add up to `rows` and
@@ -68,6 +71,48 @@ fixed width or height (see below).
 - **Keep everything inside the grid:** `x + w <= columns` and `y + h <= rows`.
 - **Layering is allowed.** A small widget (a date picker, a button) may sit on top
   of a big one. `z` orders them, higher in front.
+
+### Pages that scroll
+
+A page scrolls or is fitted onto the screen. Its own `overflow` decides,
+next to its `gridLayout`; without it the style's `overflow` does, and without
+that a desktop board's pages are fitted and a mobile board's scroll. On a page
+that scrolls every row is `cell_size` pixels high, the page is as long as its
+tiles reach, it need not be filled, and a fixed-height widget needs only
+enough rows, no `fixedHeight`. The rules above for filling the grid and
+keeping inside its rows hold for fitted pages.
+
+```yaml
+layout:
+    gridLayout: [...]          # fitted, as the board's style says
+    subRoutes:
+        log:
+            overflow: true     # this page scrolls
+            gridLayout: [...]
+```
+
+### Pinned tiles
+
+A position with `pin: top` or `pin: bottom` stays at that edge of the screen
+while the page scrolls, on fitted and scrolling pages and on both boards. It
+keeps its columns (`x`, `w`), its height is `h × cell_size − grid_gap` pixels
+on any page, and its `y` only orders the tiles pinned to the same edge (top
+to bottom). `fixedHeight` and `fixedWidth` mean nothing on it; the validator
+warns about them. A pinned tile is neither bounded by the rows nor counted
+when the page is checked for filling.
+
+- **Across the full width** (`x: 0`, `w` the board's columns) it reserves a
+  band at its edge, and the page lies between the bands: a fitted page fits
+  its grid into the space between them, a scrolling page scrolls between
+  them. A filter bar pinned to the top of a long scrolling page stays in
+  reach:
+
+  ```yaml
+  - {id: filters, x: 0, y: 0, w: 96, h: 6, pin: top}   # 6 rows of 12 px less the gap
+  ```
+
+- **Narrower**, it floats over the page at its edge and reserves nothing: a
+  floating action button.
 
 ## Style
 
@@ -134,8 +179,9 @@ on any board, and one with a transparent `tile_background_color` has no frame. S
 the borderless buttons from "Let navigation blend in" (Layout, above) look the same under every
 `tile_style`.
 
-`overflow: true` makes the board scroll (cells are then `cell_size` pixels) instead
-of scaling to the screen.
+`overflow: true` makes the board's pages scroll (cells are then `cell_size` pixels)
+instead of scaling to the screen. It is the default for the pages; a page's own
+`overflow` wins ("Pages that scroll", above).
 
 A style that names only a theme takes its four colours from the theme (its
 background, title text and axis line colours), so `theme: {theme_name: dark}`

@@ -43,6 +43,7 @@ An app runs on many devices at once, typically industrial PCs next to machines:
 | SDK | The program's only link to the platform: tables, realtime feeds, device functions, files | the `ironflock` package (Python, JavaScript, Go) |
 | Tables | The app's state, in the project's own database | `.ironflock/data-template.yml` |
 | Board | The app's central UI: widgets bound live to the tables, for all devices | `.ironflock/board-template.yml` |
+| Mobile board | Optional: the app's UI on phones, with pages of its own for the jobs people do there | `.ironflock/mobile-board-template.yml` |
 | Parameters | Settings of one device or device group, made in its app settings | `.ironflock/env-template.yml` |
 | Remote access | Tunnels to ports the containers serve, such as a web UI | `.ironflock/port-template.yml` |
 | AI agents | Agents for the IronFlock assistant, with device functions as tools | `.ironflock/ai-template.yml` |
@@ -115,6 +116,12 @@ only what the request leaves open, and wait:
   - who uses the app, where and on what (an operator at a wall screen, a
     technician on a tablet, a manager at a desk), which is the board's brief
     in board-design.md;
+  - **which boards the app gets: a desktop board, a mobile board, or both.**
+    Ask it as a conclusion from the answers, never as a bare menu: "the
+    technicians report at the machine on their phone and the planner works at
+    a desk, so a board for phones and one for the desk?" The user confirms or
+    drops one. One board is the default; two boards are twice the board work,
+    so never build both unasked (board-mobile.md, "When to ship one");
   - where the data comes from: the machine, sensor or system, its protocol,
     the sample rate, what is read and what is computed;
   - what users set or change while the app runs, and what differs per device
@@ -147,7 +154,7 @@ its example, and every new app keeps these documents:
 | `design/README.md` | The index, and the app's purpose: its users, the goal, the value, what this version leaves out |
 | `design/architecture.md` | The parts (containers, the board, web UIs), what runs where, every table with its kind and its one writer, the data flows between devices and board, parameters, ports and tunnels, device functions and topics, the failure behaviour |
 | `design/entities.md` | The entity model (below): each entity, its key, its table, who writes it, what users do with it on the board, and the relations |
-| `design/board.md` | The board's design: the brief, the route tree with what each page shows and offers, the band plan of each page, the look and the state colours |
+| `design/board.md` | The board's design: the brief, the route tree with what each page shows and offers, the band plan of each page, the look and the state colours; the same for the mobile board, when the app has one |
 | `design/decisions.md` | The decisions, newest first, dated: what was decided between which alternatives, why, and what was left out |
 
 Further documents join when the app needs them (a protocol, a data source's

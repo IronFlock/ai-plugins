@@ -25,7 +25,9 @@ layout:                         # /
 
 - **Page names** use letters, digits, `.`, `_`, `-` and `*`. A `*` page matches any
   segment, and the widgets on it read the segment with `useRoute` filters.
-- **Every page needs a `gridLayout`.**
+- **Every page needs a `gridLayout`.** It may also carry `overflow: true` or
+  `false`: the page scrolls or is fitted onto the screen (board-layout-style.md,
+  "Pages that scroll").
 - **A widget is on a page** when that page's `gridLayout` has an entry whose `id`
   is the widget's `layout_id`.
 - **Shared widgets:** to show the same widget on several pages (a menu, say), add
@@ -128,6 +130,10 @@ link such as "Home", "Back to the list" or "Manage documents".
   A `*` needs a segment at its position: on `/machines`, the route
   `/machines/*/trend` has no second segment to copy, so the link opens
   `/machines/trend`.
+- **A link stays on its board.** An app's desktop board and its board for
+  phones (board-mobile.md) each resolve their links against their own pages: a
+  route the board does not have opens that board's home page. Where both
+  boards have a page for the same entity, give it the same route there.
 - **A route that contains `*` loses its trailing slash.** `/line/*/andon/` opens
   `/line/LINE-1/andon`, so relative links on that page lead next to it
   (`/line/LINE-1/<id>`), never below it. Item routes built from the row's keys

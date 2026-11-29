@@ -278,6 +278,10 @@ Filter widgets set URL parameters for other widgets to read:
   filter needs `timeStartParam` and `timeEndParam` with those names, plus a
   complete time window, which serves as the default range.
 
+Studio keeps four URL parameter names for itself in a board's address: `editor`
+(what the board editor has open), `chrome`, `share` and `ticket`. No widget
+may read or set a parameter of those names; the validator refuses them.
+
 ## Embedding a web UI the app serves
 
 A device's own web page (a live view, a machine's HMI) reaches the board through
