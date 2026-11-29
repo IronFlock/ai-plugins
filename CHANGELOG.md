@@ -6,6 +6,10 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates`: `board-route-tree.md` no longer asks a board for phones to have the same entity pages as the desktop board: the two boards are designed independently, and only where both have a page for the same entity does that page get the same route on both.
+
 ## 1.1.25 - 2026-11-29
 
 - `ironflock-templates`: the interview settles which boards an app gets (desktop, mobile or both), proposed as a conclusion and confirmed by the user, one board by default; the two boards are designed and changed independently, each for the people who use it (`board-mobile.md`, "Two boards, two kinds of use"). "Designing for a phone" names the phone patterns and the widget settings that make them: big job buttons (navbutton `fillTile`), a bottom bar (navbar `labels`, `indicator`), a drawer for rare pages (sidenav `presentation: drawer`), a list in place of a wide table (table `rendition`, `listRole`, `rowAction`), photos as a strip (image `multiImageLayout`, `enlargeOnTap`), and dialogs and menus that open as sheets on a phone.

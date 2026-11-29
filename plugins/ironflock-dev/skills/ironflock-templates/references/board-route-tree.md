@@ -98,14 +98,16 @@ each answering its line. A board about a single subject can be one page.
 11. **The routes at the top are the main menu**, in the order users need them,
     not in the order of the tree: Streams before Devices when people come for
     the streams.
-12. **A board for phones has a tree of its own, with the same entity pages.**
-    Its top level holds the jobs people do on a phone (`/report`, `/stream`),
-    not the desktop board's sections, but every entity it shows keeps the
-    route it has on the desktop board (`/stream/<stream>`). A link opens the
-    page of that route on whichever board the user gets, and a route the board
-    does not have opens its home page, so shared links, notifications and
-    e-mails work on both only with the same entity routes (board-mobile.md,
-    "Links").
+12. **A board for phones has a tree of its own.** It is designed for the
+    people who use it on a phone and the jobs they do there (`/report`,
+    `/stream`), not after the desktop board's sections, and changes
+    independently of the desktop board. Where it has a page for an entity the
+    desktop board also has a page for, give that page the same route
+    (`/stream/<stream>`): a link opens the page of its route on whichever board
+    the user gets, and a route the board does not have opens its home page, so
+    a shared link, a notification or an e-mail then works on both
+    (board-mobile.md, "Links"). That is a reason to align the two routes, never
+    to add a page.
 
 ## An example
 
