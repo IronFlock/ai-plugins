@@ -19,6 +19,12 @@ tunnel and embedded in the board.
 [references/app-architecture.md](references/app-architecture.md) has the rules,
 and `assets/app-template/` is a starter app that follows them.
 
+### Release the starter from CI
+
+For IronFlock Cloud, open the app's settings and add a trusted publisher. Select the provider, enter the repository path and choose an online build device. The registering account needs RELEASE on the app and DEVELOP on that device. For the starter's GitHub workflow set the workflow restriction to `.github/workflows/release.yml` and the ref to `refs/tags/v*`. Set the repository variable `IRONFLOCK_APP_KEY` to the numeric app key. Push the source to the app's configured repository before tagging it. The workflow builds its `master` branch by default. Set the reusable workflow input `branch` if the app uses another branch. Pushing a tag such as `v1.2.0` requests that version on the selected device.
+
+For GitLab.com, register the project and its build device in the same settings. Include the [GitLab tag job](https://github.com/IronFlock/workflows/blob/a9df1084bb3765bbde69ed43f0ba75d35161b1e1/templates/gitlab/publish-app.yml) and set `IRONFLOCK_APP_KEY` in the project's CI variables. Both jobs verify the CLI signature and exchange their job identity for a short-lived credential. The Releases tab links each architecture to its CI run.
+
 When a user installs the app in a project, the platform reads the `.ironflock/`
 files. Each file is optional and independent:
 

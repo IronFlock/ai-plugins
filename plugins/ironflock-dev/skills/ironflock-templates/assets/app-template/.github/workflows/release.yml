@@ -1,0 +1,5 @@
+on: {push: {tags: ['v*']}}
+permissions: {id-token: write}
+jobs:
+  release:
+    uses: IronFlock/workflows/.github/workflows/publish-app.yml@a9df1084bb3765bbde69ed43f0ba75d35161b1e1

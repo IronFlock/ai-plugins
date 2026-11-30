@@ -7,7 +7,7 @@ platform:
 |---|---|---|
 | `ironflock` | people who operate IronFlock: projects, devices, apps and their data | `ironflock-connect`, `ironflock-fleet`, `ironflock-data`, `ironflock-production-figures`, `ironflock-cli` (and `ironflock-dev-moved`, see below) |
 | `ironflock-appliance` | direct sign-in to an appliance from Claude Code | adds the appliance MCP connection to the IronFlock skills |
-| `ironflock-dev` | people who build apps and widgets for IronFlock | `ironflock-templates`, `ironflock-dev-run`, `ironflock-widgets` |
+| `ironflock-dev` | people who build apps and widgets for IronFlock | `ironflock-templates`, `ironflock-dev-run`, `ironflock-widgets`, `ironflock-app-store` |
 
 `ironflock-dev` needs `ironflock`. It says so in its `plugin.json`
 (`dependencies`), and Claude Code installs `ironflock` with it.
@@ -21,6 +21,7 @@ platform:
 | `ironflock-cli` | machine work with the `ironflock` command in a shell: install the agent, connect a machine as a new device, log in, check a machine (`status`, `doctor`), work on another machine with `--host`; needs a shell, so Claude Code |
 | `ironflock-templates` | IronFlock apps: their architecture, a starter app, and the integration templates in the app's `.ironflock/` folder |
 | `ironflock-widgets` | the board widgets themselves: the `@ironflock/widget-*` Lit web components |
+| `ironflock-app-store` | an app's buyer-facing store README and its hero artwork |
 
 ## The ironflock plugin
 
