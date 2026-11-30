@@ -6,6 +6,11 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## 1.1.28 - 2026-11-30
+
+- `ironflock-templates`: times and dates on a board are always formatted (board-design.md, "Times and dates are always formatted"): a widget-table timestamp column has `type` `timestamp`, a `styling.timestampFormat` (`yyyy-MM-dd HH:mm` as a rule) and a width that fits it, never `type` `string`; widget-markdown uses `valueType` `timestamp` and widget-value `subTitleType` `timestamp`; transforms keep times as timestamps and leave the formatting to the widget. The board validator warns about a timestamp column without a format and about a table column that shows a timestamp column as text or a number.
+- `ironflock-templates`: a widget-form that opens in a dialog (`formButton` true) gets a transparent tile background and border in `custom_style`, so its button stands on the board without an empty frame (board-interaction.md, "A form in a dialog has no frame"); the frame stays only where the user asks for one. The board validator warns about a dialog form whose tile is still framed. The example boards and the starter app follow both rules.
+
 ## 1.1.27 - 2026-11-30
 
 - Boards can have an AI chat: the new widget `widget-aichat` lets project members talk to one of the app's agents from `ai-template.yml`, or to the IronFlock assistant, in a tile. Boards show no assistant in view mode, so this tile is how board users talk to an agent. `ironflock-templates` lists it in the widget catalog and describes it in board-template.md ("AI chat tiles"): `agent` names the agent, `agentApp` stays empty on the app's own board, and `handle` names the columns of the conversation row that the platform writes into one of the app's tables when a conversation starts (`conversationIdColumn` required; `userColumn`, `agentColumn`, `promptColumn` and `extraColumns` optional, the extra columns' values also narrowing the tile's list of conversations). Anyone who may read the project can chat; the platform writes the row only when whoever last saved the tile may write the app's data. The row's table is a plain log without an entity key, so a chat cannot overwrite an entity's state. board-design.md and board-interaction.md say where the tile goes and what its texts say.
