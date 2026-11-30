@@ -167,6 +167,9 @@ widgets:
                                   dataType: boolean
               - header: $str:Updated
                 type: $str:timestamp
+                styling:
+                    timestampFormat: $str:yyyy-MM-dd HH:mm
+                    width: $str:130px
                 values:
                     tableRef:
                         tablename: machine_status

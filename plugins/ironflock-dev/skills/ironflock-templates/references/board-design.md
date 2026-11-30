@@ -106,6 +106,18 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   widget-value is left for two cases: a figure that is the average of its
   latest readings (`advanced.averageLatest`), and one readout per distinct
   value of a column for however many there are (`multiChart` with `pivot`).
+- **Times and dates are always formatted.** Every time or date on a board
+  reads as a date and time in the viewer's time zone, never as a raw value
+  (epoch milliseconds, or ISO 8601 in UTC such as `2026-11-15T13:32:05.000Z`).
+  A widget-table column of a timestamp has `type: $str:timestamp`, a
+  `styling.timestampFormat` and a `styling.width` that fits it: `yyyy-MM-dd
+  HH:mm` as a rule, `dd.MM.yyyy HH:mm` on a German board, `HH:mm:ss` where all
+  rows fall on one day, `yyyy-MM-dd` for a date. Never show a timestamp column
+  as `type: $str:string`. In widget-markdown a time is a `data[]` entry with
+  `valueType: $str:timestamp`, and a widget-value subtitle bound to a time has
+  `subTitleType: $str:timestamp`. Keep times as timestamp columns in transforms
+  and let the widget format them: text made in SQL (`to_char`) shows the
+  database's time zone, not the viewer's.
 - **An agent to talk to is a tile.** A board shows no AI assistant in view
   mode. Where its users should talk to an agent, such as dictating a report
   at the machine, place a widget-aichat on the page of what the talk is
@@ -133,7 +145,7 @@ means something:
   (no `fontColor`, `valueColor` or `labelColor` unless the colour is a state),
   tiles keep the preset's tile colour (a widget's own `custom_style` colours
   only where a tile must blend in: navigation widgets, and the transparent
-  tiles of buttons and dialog forms of board-assets.md), and decorative colours
+  tiles of forms in a dialog of board-interaction.md), and decorative colours
   are left out. On a board where everything is coloured, nothing is an alarm.
   The alarm red also marks an action that destroys something: the Delete
   button and its dialog (board-interaction.md has its red per preset).

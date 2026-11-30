@@ -38,9 +38,12 @@ board-interaction.md.
    the navigation band or the tile border; chart series have the series
    colours of the preset; the same thing has the same shape (one gauge per
    machine, the same size, in the order of the machine list); the same
-   quantity has the same unit and precision; titles follow one pattern in one
+   quantity has the same unit and precision; every time and date is
+   formatted (a widget-table timestamp column has `type` `timestamp` and a
+   `styling.timestampFormat`, board-design.md); a form in a dialog sits on a
+   transparent tile (board-interaction.md); titles follow one pattern in one
    language; the style is the preset's, whole. Correct: align the colour maps,
-   sizes, units and titles.
+   sizes, units and titles, set the time formats, clear the form tiles.
 5. **Accessibility.** Text and state colours are the preset's, which pass
    contrast (`lobby` only over a picture no lighter behind the tiles than its
    `background_color`); no colour written into markup that the theme cannot

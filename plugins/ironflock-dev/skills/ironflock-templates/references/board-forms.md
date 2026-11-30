@@ -78,6 +78,9 @@ The delete form on the record's page:
             hiddenField: $bool:true
             defaultValueBoolean: $bool:true
             targetColumn: {tablename: machines, column: deleted, dataType: boolean}
+  custom_style:                         # a form in a dialog has no frame
+      tile_background_color: transparent
+      tile_border_color: transparent
 ```
 
 In the table variant, the same delete form has `openParameter: $str:delete`

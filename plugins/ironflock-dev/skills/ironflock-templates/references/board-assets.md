@@ -199,8 +199,9 @@ board, or offer both:
   `fab: $bool:false`, the label "Delete", `iconName` `delete` and a red
   `bgColor`, its key field filtered with `useRoute`, and
   `submitNavigationRoute` back to the type's page (`/machine`), so it leads
-  back to the list after the save. Give its tile about the size of the button
-  (some 12 × 5 cells; on a board people touch, `size` large with `fixedWidth`
+  back to the list after the save. Give its tile a transparent tile border and
+  background, like every form in a dialog (board-interaction.md), and about
+  the size of the button (some 12 × 5 cells; on a board people touch, `size` large with `fixedWidth`
   and `fixedHeight`, 7 rows and 14 columns for "Delete", board-interaction.md),
   next to the edit form, not over it.
 

@@ -116,6 +116,9 @@ widgets:
                                       - {column: deleted, operator: '=', value: false, dataType: boolean}
               - header: $str:Updated
                 type: $str:timestamp
+                styling:
+                    timestampFormat: $str:yyyy-MM-dd HH:mm
+                    width: $str:130px
                 values:
                     tableRef:
                         tablename: devices
@@ -342,6 +345,9 @@ widgets:
                 hiddenField: $bool:true
                 defaultValueBoolean: $bool:true
                 targetColumn: {tablename: devices, column: deleted, dataType: boolean}
+      custom_style:
+          tile_background_color: transparent
+          tile_border_color: transparent
     - layout_id: settings-form
       package_name: widget-form
       version: 2.0.1
@@ -374,6 +380,9 @@ widgets:
           columns:
               - header: $str:Saved
                 type: $str:timestamp
+                styling:
+                    timestampFormat: $str:yyyy-MM-dd HH:mm
+                    width: $str:130px
                 values:
                     tableRef:
                         tablename: settings

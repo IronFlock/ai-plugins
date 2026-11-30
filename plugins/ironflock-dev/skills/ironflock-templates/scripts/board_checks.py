@@ -628,6 +628,7 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
     if package == "widget-form" and isinstance(config, dict):
         check_form_targets(board, config, cpath)
         check_open_parameter(board, config, cpath)
+        check_dialog_form_tile(board, w, config, wpath)
     if package == "widget-toolbar" and isinstance(config, dict):
         check_toolbar_targets(board, config, cpath)
     if package == CHAT_WIDGET and isinstance(config, dict):
@@ -635,6 +636,7 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
     if package == "widget-table" and isinstance(config, dict):
         check_single_record_table(board, config, cpath)
         check_edit_columns(board, config, cpath)
+        check_table_times(board, config, cpath)
     if package == "widget-markdown" and isinstance(config, dict):
         rendered = cache.get((package, version if isinstance(version, str) else None), (None,))[0]
         check_markdown(board, config, cpath, rendered or (version if isinstance(version, str) else None))
@@ -1236,6 +1238,67 @@ def check_edit_columns(board: Board, config: dict, path: list) -> None:
             )
             continue
         board.params_set.setdefault(name.strip(), []).append(cpath + ["styling", "parameterKey"])
+
+
+def check_table_times(board: Board, config: dict, path: list) -> None:
+    """Every time on a board is formatted (board-design.md, "Times and dates are
+    always formatted"): a widget-table 'timestamp' column has a timestampFormat
+    (empty shows ISO 8601 in UTC), and a column bound to a timestamp column of a
+    known table is a 'timestamp' column, not text or a number."""
+    columns = config.get("columns") if isinstance(config.get("columns"), list) else []
+    for k, col in enumerate(columns):
+        if not isinstance(col, dict):
+            continue
+        cpath = path + ["columns", k]
+        kind = constant(col.get("type"))
+        styling = col.get("styling") if isinstance(col.get("styling"), dict) else {}
+        if kind == "timestamp":
+            raw = styling.get("timestampFormat")
+            if isinstance(raw, dict):
+                continue  # bound: cannot be known
+            fmt = constant(raw)
+            if not isinstance(fmt, str) or not fmt.strip():
+                board.warn(
+                    cpath + ["styling"] if isinstance(col.get("styling"), dict) else cpath,
+                    "a 'timestamp' column needs styling.timestampFormat (such as $str:yyyy-MM-dd HH:mm) and a styling.width "
+                    "that fits it; without one it shows ISO 8601 in UTC (2026-11-15T13:32:05.000Z)",
+                )
+            continue
+        if kind not in ("string", "number"):
+            continue
+        values = col.get("values")
+        ref = values.get("tableRef") if isinstance(values, dict) else None
+        if not isinstance(ref, dict) or not isinstance(ref.get("tablename"), str):
+            continue
+        fmt = ref.get("format")
+        column = fmt.get("value") if isinstance(fmt, dict) else fmt
+        known = board.columns_of(ref["tablename"], ref.get("provider_app"))
+        if isinstance(column, str) and known and known.get(column) == "timestamp":
+            board.warn(
+                cpath + ["type"],
+                f"'{column}' is a timestamp shown as {kind}: make it type: $str:timestamp with a styling.timestampFormat "
+                "(such as $str:yyyy-MM-dd HH:mm), so it reads as a date and time in the viewer's time zone",
+            )
+
+
+def check_dialog_form_tile(board: Board, w: dict, config: dict, wpath: list) -> None:
+    """A widget-form in a dialog (formButton true) shows only its button, or
+    nothing when it opens on openParameter; its tile gets a transparent
+    background and border (board-interaction.md, "A form in a dialog has no
+    frame")."""
+    if constant(config.get("formButton")) is not True:
+        return
+    style, spath = w.get("custom_style"), wpath + ["custom_style"]
+    if style is None and isinstance(w.get("widget_config"), dict):
+        style, spath = w["widget_config"].get("custom_style"), wpath + ["widget_config", "custom_style"]
+    style = style if isinstance(style, dict) else {}
+    framed = [key for key in ("tile_background_color", "tile_border_color") if str(style.get(key, "")).strip().lower() != "transparent"]
+    if framed:
+        board.warn(
+            spath if style else wpath,
+            f"a form in a dialog shows only its button on the board: set {' and '.join(framed)} to transparent in custom_style, "
+            "so it stands without an empty frame (keep the frame only where the user asked for one)",
+        )
 
 
 def check_open_parameter(board: Board, config: dict, path: list) -> None:

@@ -1,7 +1,7 @@
 <!-- Adapted from the skills ux-copy and accessibility-review of the design plugin, version 1.2.0, and from the frontend-design plugin, version 1.1.1, both by Anthropic, under the Apache License, Version 2.0; this file is under the same licence. Changed by Record Evolution GmbH in 2026: rewritten for the settings of IronFlock board widgets. The licence text and the notice are in LICENSE-APACHE-2.0.txt and NOTICE in the folder of the skill ironflock-templates (IronFlock/ai-plugins), and at https://www.apache.org/licenses/LICENSE-2.0 -->
 # Boards people act on
 
-The words, sizes and contrast of what people click. The forms are in
+The words, sizes, tiles and contrast of what people click. The forms are in
 board-assets.md, colours and presets in board-design.md.
 
 ## Words
@@ -60,6 +60,25 @@ button; for a large button with text 7 rows and ceil((label + 112) / 12)
 columns, about 9 px per character. Recount them when `grid_gap` changes. A
 "New" button on a list gets its own band above the list, not over its
 items.
+
+## A form in a dialog has no frame
+
+A widget-form with `formButton: $bool:true` opens in a dialog: its tile shows
+only the button, or nothing at all when it opens on `openParameter`. Give
+that tile a transparent background and border in the widget's
+`custom_style`, so the button stands on the board without an empty card
+around it and the tile of a form that opens on a parameter is invisible:
+
+```yaml
+custom_style:
+    tile_background_color: transparent
+    tile_border_color: transparent
+```
+
+This holds for every form in a dialog: the "New" button, the red Delete
+button, and the edit and delete forms opened from a table. Keep the frame
+only where the user asks for one. A form shown in its tile
+(`formButton: $bool:false`) keeps the preset's tile, like any other card.
 
 ## Contrast
 

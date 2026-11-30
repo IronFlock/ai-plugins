@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Times are formatted (board-design.md) and a form in a dialog has no frame
+# (board-interaction.md). No versions are pinned: the configs are checked
+# against the latest published schemas.
+# The table: a timestamp column without a format, one with a format, a timestamp
+# shown as text, and a text column that is no timestamp.
+# expect: WARN  widgets[0].chartconfig.columns[0] :: needs styling.timestampFormat
+# expect-none: widgets[0].chartconfig.columns[1].styling
+# expect: WARN  widgets[0].chartconfig.columns[2].type :: 'tsp' is a timestamp shown as string
+# expect-none: widgets[0].chartconfig.columns[3].type
+# The forms: a dialog form with no custom_style, one with a transparent tile,
+# one in its tile (no dialog), and one whose border is still drawn.
+# expect: WARN  widgets[1] :: set tile_background_color and tile_border_color to transparent
+# expect-none: widgets[2]
+# expect-none: widgets[2].custom_style
+# expect-none: widgets[3]
+# expect-none: widgets[3].custom_style
+# expect: WARN  widgets[4].custom_style :: set tile_border_color to transparent
+name: times-and-dialog-tiles-board
+widgets:
+    - layout_id: states
+      package_name: widget-table
+      chartconfig:
+          title: $str:Machine states
+          columns:
+              - header: $str:Since
+                type: $str:timestamp
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: tsp}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+              - header: $str:Updated
+                type: $str:timestamp
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: tsp}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                styling:
+                    timestampFormat: $str:yyyy-MM-dd HH:mm
+                    width: $str:130px
+              - header: $str:Recorded
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: tsp}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+              - header: $str:Machine
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+    - layout_id: framed-dialog
+      package_name: widget-form
+      chartconfig:
+          title: $str:Set target speed
+          formButton: $bool:true
+          formFields:
+              - label: $str:Target speed (rpm)
+                type: $str:numberfield
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+    - layout_id: clear-dialog
+      package_name: widget-form
+      chartconfig:
+          title: $str:Set target speed
+          formButton: $bool:true
+          formFields:
+              - label: $str:Target speed (rpm)
+                type: $str:numberfield
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+      custom_style:
+          tile_background_color: transparent
+          tile_border_color: transparent
+    - layout_id: in-tile
+      package_name: widget-form
+      chartconfig:
+          title: $str:Set target speed
+          formButton: $bool:false
+          formFields:
+              - label: $str:Target speed (rpm)
+                type: $str:numberfield
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+    - layout_id: border-left
+      package_name: widget-form
+      chartconfig:
+          title: $str:Set target speed
+          formButton: $bool:true
+          formFields:
+              - label: $str:Target speed (rpm)
+                type: $str:numberfield
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+      custom_style:
+          tile_background_color: transparent
+layout:
+    gridLayout:
+        - {id: states, x: 0, y: 0, w: 72, h: 64}
+        - {id: framed-dialog, x: 72, y: 0, w: 24, h: 16}
+        - {id: clear-dialog, x: 72, y: 16, w: 24, h: 16}
+        - {id: in-tile, x: 72, y: 32, w: 24, h: 16}
+        - {id: border-left, x: 72, y: 48, w: 24, h: 16}
