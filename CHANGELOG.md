@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.28 - 2026-11-30
 
 - `ironflock-templates`: times and dates on a board are always formatted (board-design.md, "Times and dates are always formatted"): a widget-table timestamp column has `type` `timestamp`, a `styling.timestampFormat` (`yyyy-MM-dd HH:mm` as a rule) and a width that fits it, never `type` `string`; widget-markdown uses `valueType` `timestamp` and widget-value `subTitleType` `timestamp`; transforms keep times as timestamps and leave the formatting to the widget. The board validator warns about a timestamp column without a format and about a table column that shows a timestamp column as text or a number.
 - `ironflock-templates`: a widget-form that opens in a dialog (`formButton` true) gets a transparent tile background and border in `custom_style`, so its button stands on the board without an empty frame (board-interaction.md, "A form in a dialog has no frame"); the frame stays only where the user asks for one. The board validator warns about a dialog form whose tile is still framed. The example boards and the starter app follow both rules.
