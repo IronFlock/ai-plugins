@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>App store hero</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", "Arial", sans-serif; }
+  main {
+    --top: #f1f5ff;
+    --bottom: #bdcfee;
+    --ink: #152641;
+    width: 1200px;
+    height: 750px;
+    padding: 38px 54px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 24px;
+    color: var(--ink);
+    background: linear-gradient(145deg, var(--top), var(--bottom));
+  }
+  header { max-width: 1060px; }
+  h1 { margin: 0; font-size: 58px; line-height: 1.05; letter-spacing: -0.04em; }
+  p { margin: 12px 0 0; font-size: 26px; line-height: 1.25; }
+  section { min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; }
+  img {
+    display: block;
+    max-height: 100%;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 0 12px 24px rgb(18 31 52 / 22%);
+  }
+  .desktop:has(+ .mobile) { max-width: 76%; }
+  .mobile { border-width: 6px; border-radius: 24px; }
+  main:has(.mobile:only-child) {
+    grid-template: 1fr / 1.25fr 1fr;
+    align-items: center;
+    padding: 58px 84px;
+  }
+  main:has(.mobile:only-child) section { height: 100%; }
+</style>
+<main>
+  <header>
+    <h1>Know what happened before the trip.</h1>
+    <p>Open the case to see the turbine’s recent readings alongside the field report.</p>
+  </header>
+  <section>
+    <img class="desktop" src="desktop.png" alt="Case detail on the desktop board">
+    <img class="mobile" src="mobile.png" alt="Field report on the mobile board">
+  </section>
+</main>
+</html>

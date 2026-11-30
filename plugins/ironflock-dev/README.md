@@ -21,11 +21,16 @@ widget repository.
   the last day."
 - "Add a table for maintenance orders, with a list and a form on the board."
 - "Validate this app's `.ironflock` folder."
+- "Write this app's store page and create a hero from its boards."
 - "Let users set the sampling interval as an app parameter."
 - "Add a unit setting to the gauge widget."
 - "Create a new widget that shows a progress bar."
 
 ## Skills
+
+`ironflock-app-store` writes the app's root `README.md` for potential buyers.
+It builds the opening around the outcome the app delivers and illustrates it
+with an existing hero or a collage of its populated development boards.
 
 `ironflock-dev-run` handles “build the app”, “show the app logs” and “is it
 running?” in the hosted IronFlock IDE. It uses IronFlock MCP to build the
@@ -101,6 +106,11 @@ Sign in when Claude needs to look at your instance, which is what
 ## Data
 
 What the plugin sends, runs and fetches:
+
+- **Store images.** When preparing new store artwork, the skill uses fictional
+  demo data in the app's DEV run and captures its boards. Uploading the selected
+  artwork to the public store image bucket requires an authorized Google Cloud
+  CLI account.
 
 - **Development builds and logs.** The skill uses the hosted workspace’s IronFlock connection. The platform sends the working copy to the selected development device and returns build output and requested runtime logs.
 - **Scripts.** The skills have Claude run Python scripts from the plugin's
