@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.29 - 2026-11-30
 
 - The new `ironflock-app-store` skill writes a buyer-facing app README and creates a themed hero from populated DEV board screenshots. It includes a collage template and the upload workflow for public store images.
 
