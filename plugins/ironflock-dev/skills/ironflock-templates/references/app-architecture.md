@@ -370,16 +370,16 @@ the connection, so a program that runs until it is stopped never returns from
   `RuntimeError` when the platform does not come back or refuses the row. Catch
   `RuntimeError` in a loop that must keep running, and buffer the rows if none
   may be lost. Send high-rate readings in batches with `append_rows_to_table`.
-- **Refresh the transforms your writes change.** A transform reaches the board
-  on its `schedule` tick. When the code writes rows that a transform reads, and
-  a widget shows that transform (an aggregate, a join, an overview of each
-  stream's state and counts), call `refresh_transform("<transform>")` right
-  after the writes (`ironflock` 1.11.0 and later; `refreshTransform` in
-  JavaScript, `RefreshTransform(ctx, name)` in Go). It runs the transform's
-  refresh now and pushes its rows (up to 3000) to every open board, so the
-  widgets bound to it show the change at once instead of at the next tick.
-  - Call it once after a batch of writes, not once per row. A write has been
-    stored when it returns, so the refresh includes it.
+- **Refresh a board's calculated values after writing their inputs.** Once the
+  SDK confirms the write or batch, call `await ironflock.refresh_transform("station_state")`
+  in Python (`ironflock` 1.11.0 and later), `await ironflock.refreshTransform("station_state")`
+  in JavaScript, or `RefreshTransform(ctx, name)` in Go. Use the transform's
+  declared `tablename`. One call covers the whole batch.
+  - With `materialize: false`, the backend reads the plain view when it has
+    subscribers. With `materialize: true`, it first refreshes the stored
+    result if needed, which can take time. In both cases it publishes up to
+    3000 rows to subscribed boards. The call works independently of the cron
+    interval. Set that interval for the app's periodic work.
   - Refresh a stack of transforms from the bottom up: each one reads the one
     below as of that one's last refresh.
   - Rows the board's forms write reach a transform at once when a container

@@ -241,8 +241,9 @@ asset type (all stations of all lines, at `/station`).
 When the sub-asset table lacks a parent's key, add the column to the table.
 Only where the table cannot be changed, compute the route in a transform
 (`'/line/' || line_id || '/station/' || station_id AS route`) and bind the
-item's route to that column; that list then shows new and deleted sub-assets
-only on the transform's schedule tick, so keep that schedule short.
+item's route to that column. To update the list after a sub-asset is created
+or deleted, have the app container that writes or follows the table call the
+SDK's transform refresh after the change is stored.
 
 ## 10. Pages without the list: an explicit back button
 

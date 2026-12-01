@@ -1,8 +1,8 @@
 ---
 name: ironflock-dev-run
-description: Use in the hosted IronFlock IDE for requests about the current app’s development run, including “build the app”, “show the app logs”, “show the build logs”, “start the app” and “is it running?”. Builds the IDE working copy on a development device and checks its DEV stage through IronFlock MCP.
+description: Use in the hosted IronFlock IDE to build, start or inspect the current app’s development run, read its app or build logs, and list or call its DEV app tools on a development device.
 metadata:
-  mcp-tools: list_my_apps get_app_repository list_dev_devices build_dev_app list_builds get_build set_app_state get_app_logs check_app_status
+  mcp-tools: list_my_apps get_app_repository list_dev_devices build_dev_app list_builds get_build set_app_state get_app_logs check_app_status list_app_tools read_app_tool call_app_tool
 ---
 
 # Work with the development run
@@ -39,6 +39,16 @@ device is offline, report that.
 - **Start or stop.** A successful development build leaves the app stopped.
   When asked to start or stop it, use `set_app_state` with explicit
   `stage: "DEV"` and only the selected device.
+- **Run an app tool.** To create a demo connection through the collector,
+  for example, call `list_app_tools` with `app_key`, `swarm_key` and explicit
+  `stage: "DEV"`. Choose the tool whose description and argument schema match
+  the request. Use `read_app_tool` for a developer-marked read-only tool
+  when available. For a requested change, call `call_app_tool` with the same app,
+  project and stage, the selected `device_key`, the listed `tool` name and
+  its declared `arguments`. If the requested change is ambiguous, confirm
+  the device, arguments and effect before calling. Report the app’s
+  result. If the outcome is uncertain, check whether the connection exists
+  before retrying.
 
 Local editing, tests and template validation belong in the workspace. Building
 an image locally or accessing an installed release requires an explicit request.
