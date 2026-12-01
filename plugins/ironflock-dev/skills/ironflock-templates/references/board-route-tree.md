@@ -192,4 +192,5 @@ Two things follow:
   schedule tick or when the app's code refreshes it, never by itself. Only
   where the table cannot be changed, compute the route in a transform
   (`'/line/' || line_id || '/station/' || station_id AS route`), bind the
-  item's route to that column, and keep the transform's schedule short.
+  item's route to that column, and have the app refresh the transform through
+  the SDK after an entity is created or deleted.

@@ -341,17 +341,14 @@ complete reference.
   segment of the current address, so it only works on the type's page and the
   asset's own page: on an asset's tab page it opens a page that does not
   exist, and the list highlights nothing.
-- **Refresh the transforms your code changes.** A widget that needs a
-  transform (a join, an aggregate, an overview of each asset's state and
-  counts) gets its rows on the transform's schedule tick. When the app's code
-  writes rows that such a transform reads, it calls
-  `refresh_transform("<transform>")` once after the batch (`ironflock` 1.11.0
-  and later; `refreshTransform` in JavaScript, `RefreshTransform` in Go): the
-  data backend refreshes the view and pushes its rows to every open board, so
-  those widgets update at once. For a table the board's forms write, the
-  container that follows the table refreshes after applying the change.
-  app-architecture.md, "Reading and writing state with the SDK", has the
-  details.
+- **Refresh a transform through the SDK when a board needs the result of a write.**
+  Wait for the write or batch to finish, then call `refreshTransform` in
+  JavaScript (`refresh_transform` in Python) once per affected transform.
+  For a board form, the app container following the table can make the call
+  after applying the change. Keep the existing cron interval for periodic
+  updates. Shortening it to make a board respond to a write adds recurring
+  ticks even between writes. See [Reading and writing state with the SDK](references/app-architecture.md#reading-and-writing-state-with-the-sdk)
+  for materialized and plain views.
 - **Deleted entities stay out of every list.** When an entity table has a delete
   flag (its `deleted` column, the column a delete form writes),
   every widget that lists the table's entities filters on that flag: the
