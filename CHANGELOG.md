@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.30 - 2026-12-01
 
 - In the hosted IDE, `ironflock-dev-run` can discover the current app’s DEV tools and use them on the selected development device when the workspace MCP connection offers them.
 
