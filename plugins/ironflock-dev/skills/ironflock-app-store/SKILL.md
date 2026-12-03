@@ -12,21 +12,44 @@ board and the code behind its main workflow. Identify who buys the app, the
 moment they need it, and what they can do differently once they have it.
 Check that each promise is supported by the version the page describes.
 
-- Open with the app name and a **short, bold claim** in the buyer's own words.
-  Give it emotional stakes. For a packing line, “Catch the wrong box before it
-  leaves the station” earns attention. The next sentence earns trust by saying
-  that the operator scans the label and the station checks it against the SKU.
-- Put the hero directly beneath that opening. Keep the promise readable as
-  Markdown text too. Write alt text that describes the evidence in the image.
+- **Start the file with the hero image**, with no heading or text above it. It is
+  the entry to the page and carries the **app name**, a **short, bold claim** in
+  the buyer's own words and, where it helps, a sub-claim. Give the claim
+  emotional stakes: for a packing line, “Catch the wrong box before it leaves
+  the station”. Repeat the name and the claim in the alt text, for readers and
+  search engines that do not see the image:
+  `![LineOps: Catch the wrong box before it leaves the station. …](https://…)`
+- Let the first paragraph below the hero earn trust. Say in plain text what the
+  app does: the operator scans the label and the station checks it against the
+  SKU. On a phone the small print of the image is hard to read, so nothing a
+  buyer needs stands only there.
 - Walk the reader through a recognizable situation. Show who sees the problem,
   what they do in the app, and who benefits next. Use benefit-led headings and
   concrete details from the product. Demo figures illustrate a workflow. Any
   claim about savings, accuracy or business results needs separate evidence.
+- Spread further screenshots and images through the body, each beside the text
+  it illustrates and with alt text of its own.
 - Finish with the facts a buyer needs to decide whether the app fits, such as
   compatible equipment, integrations, where data goes, or what installation
   requires. Preserve useful existing details here or link the relevant manual.
   Keep build commands, schema inventories and SDK instructions in developer docs.
 
+## What the page shows around the README
+
+The README fills the wide left column of the store page. The column beside it
+already shows the app's icon, name, short description, publisher, version, price
+and what it contains (tables, files, UI, AI plugin). Leave these out of the
+README, the price and the version above all: they change without it.
+
+The page also lists the README's topics, taken from its headings. Use `##` for
+the topics, at least two of them, and `###` below them. Keep each `##` short
+enough for one line of a narrow list and clear without its context. With a hero
+the README needs no `#` heading. An app without a hero starts with `#`, its name,
+and the claim in bold.
+
+## Examples
+
+Take the storytelling from these examples and the opening from the rules above.
 Use `line_ops/README.md` for the progression from a packing-line promise to a
 scan, an ANDON call and a supervisor's view. `sightline/README.md` explains
 why on-device camera processing matters to a plant and which counting jobs it
@@ -36,7 +59,7 @@ These examples live in their respective app repositories.
 ## Make the hero
 
 Check the current README and the app's store assets first. Reuse a suitable,
-current hero that illustrates the opening promise. Upload it if it exists only
+current hero that carries the app name and the claim. Upload it if it exists only
 locally. When a new hero is needed:
 
 1. Resolve the app and its DEV project. Use the app's existing demo mode, seed
@@ -62,13 +85,13 @@ locally. When a new hero is needed:
    populated DEV board also works. For an app with no board, use a verified
    product visual of the actual workflow and describe what it shows.
 4. Compose the real screenshots over a gradient sampled from the app theme.
-   Overlay a short hero claim and a subtitle explaining the action visible on
-   screen. The [collage template](assets/hero.html) works with either board or
+   Above them set the app name, the claim and, where it helps, a sub-claim
+   explaining the action visible on screen. The [collage template](assets/hero.html) works with either board or
    both. Copy it beside the captures in a scratch directory, replace the sample
    copy and colours, set the image sources and remove any absent board's
    `img`. Render the `main` element in a browser at 1200 × 750 CSS pixels and
    2× scale. Export an optimized JPEG or PNG. Inspect the result at store
-   width and phone width for contrast, clipped text and obscured evidence.
+   width (about 800 pixels) and phone width (about 360) for contrast, clipped text and obscured evidence.
 
 ## Put store images in Google Cloud Storage
 

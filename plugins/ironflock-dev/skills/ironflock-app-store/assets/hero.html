@@ -9,6 +9,7 @@
     --top: #f1f5ff;
     --bottom: #bdcfee;
     --ink: #152641;
+    --name: #2456b8;
     width: 1200px;
     height: 750px;
     padding: 38px 54px;
@@ -19,8 +20,9 @@
     background: linear-gradient(145deg, var(--top), var(--bottom));
   }
   header { max-width: 1060px; }
+  .app { margin: 0 0 10px; color: var(--name); font-size: 40px; font-weight: 700; line-height: 1.1; }
   h1 { margin: 0; font-size: 58px; line-height: 1.05; letter-spacing: -0.04em; }
-  p { margin: 12px 0 0; font-size: 26px; line-height: 1.25; }
+  .sub { margin: 12px 0 0; font-size: 28px; line-height: 1.25; }
   section { min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; }
   img {
     display: block;
@@ -43,8 +45,9 @@
 </style>
 <main>
   <header>
+    <p class="app">Case Desk</p>
     <h1>Know what happened before the trip.</h1>
-    <p>Open the case to see the turbine’s recent readings alongside the field report.</p>
+    <p class="sub">Open the case to see the turbine’s recent readings alongside the field report.</p>
   </header>
   <section>
     <img class="desktop" src="desktop.png" alt="Case detail on the desktop board">
