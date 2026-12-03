@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.31 - 2026-12-03
 
 - `ironflock-app-store` writes the README for the new app page in the store. It starts with the hero image, with no heading above it, and the image carries the app name, the claim and an optional sub-claim. Further screenshots are spread through the text, the headings are written for the page's list of topics, and what the page shows beside the README (name, publisher, version, price) is left out. The collage template has a place for the app name.
 
