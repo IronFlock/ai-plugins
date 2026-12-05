@@ -6,6 +6,10 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates`: widget-label stays the light choice for a simple short text: a heading, a caption, or a label on a widget-scada drawing (a part's name, or one short reading beside its symbol), fixed or bound to data. The validator no longer warns about a widget-label bound to data. board-design.md is shorter, so the AI service's board-design skill stays within its size limit.
+
 ## 1.1.32 - 2026-12-05
 
 - `ironflock-templates`: a widget-toast that shows the app's reports binds `tsp` to the rows' `tsp` too, next to `message` and `type` (board-bindings.md, `error-logs`). From widget-toast 1.2.0 a toast pops up only when message, type or timestamp change, so a board no longer shows the last report again on every page the user opens, and the same report sent twice in a row still shows twice. The starter app's board uses widget-toast 1.2.0 with this binding. The widget catalog is regenerated from the widgets now on npm.

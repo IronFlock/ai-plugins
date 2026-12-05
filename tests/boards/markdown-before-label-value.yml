@@ -1,8 +1,9 @@
 # yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
 # Markdown before widget-label and widget-value (board-design.md). No versions
 # are pinned: the configs are checked against the latest published schemas.
-# The labels: a text from the data, and a fixed heading.
-# expect: WARN  widgets[0].chartconfig.text :: a text from the data is a widget-markdown card
+# The labels: a short reading bound to data (as on a widget-scada drawing) and a
+# fixed heading. Both are simple short texts; neither gets a finding.
+# expect-none: widgets[0].chartconfig.text
 # expect-none: widgets[1].chartconfig.text
 # The values: a plain figure, one averaged over its latest readings, one readout
 # per machine, and an average over one reading (no average at all).

@@ -30,9 +30,9 @@ board-interaction.md.
    viewing situation carries (six to nine on a wall screen, six to eight on a
    tablet, about twelve at a desk); no value twice on one page; a table of
    many rows or a form on a page of its own; a table of one row is a card,
-   and a single figure or a text from the data is a widget-markdown card, not
-   widget-value or widget-label. Correct: reorder the bands, resize the tiles,
-   split the page, turn the one-row table, the figure or the text into a card.
+   and so is a single figure, not widget-value. Correct: reorder the bands,
+   resize the tiles, split the page, turn the one-row table or the figure into
+   a card.
 4. **Consistency.** The same state has the same colour on every widget;
    nothing else is coloured but the alarm red of a delete and brand colours on
    the navigation band or the tile border; chart series have the series

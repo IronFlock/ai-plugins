@@ -640,8 +640,6 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
     if package == "widget-markdown" and isinstance(config, dict):
         rendered = cache.get((package, version if isinstance(version, str) else None), (None,))[0]
         check_markdown(board, config, cpath, rendered or (version if isinstance(version, str) else None))
-    if package == "widget-label" and isinstance(config, dict):
-        check_data_label(board, config, cpath)
     if package == "widget-value" and isinstance(config, dict):
         check_plain_value(board, config, cpath)
 
@@ -1283,18 +1281,6 @@ def check_table_times(board: Board, config: dict, path: list) -> None:
                 f"'{column}' is a timestamp shown as {kind}: make it type: $str:timestamp with a styling.timestampFormat "
                 "(such as $str:yyyy-MM-dd HH:mm), so it reads as a date and time in the viewer's time zone",
             )
-
-
-def check_data_label(board: Board, config: dict, path: list) -> None:
-    """A text from the data is a widget-markdown card; widget-label shows a fixed
-    heading or caption (board-design.md, "Markdown before widget-label and
-    widget-value")."""
-    if has_binding(config.get("text")):
-        board.warn(
-            path + ["text"],
-            "a text from the data is a widget-markdown card with its label and context next to it; "
-            "widget-label shows a fixed heading (keep it only where the user asked for a widget-label)",
-        )
 
 
 def check_plain_value(board: Board, config: dict, path: list) -> None:
