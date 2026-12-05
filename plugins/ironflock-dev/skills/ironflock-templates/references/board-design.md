@@ -1,11 +1,9 @@
 # Designing a board
 
-This reference covers what to decide before a board gets its widgets, and the
-rules for what goes on a page: the brief, what goes where, the one meaning of
-each colour, and the look, with its eight style presets. The checks to run on
-the finished board before you report it are in board-critique.md. Which pages a board
-has and how their routes are formed is in board-route-tree.md; the standard
-shape of a board on which users manage assets is in board-assets.md.
+This reference covers the brief, what goes where, the one meaning of each
+colour, and the look with its eight style presets. The checks of a finished
+board are in board-critique.md, pages and routes in board-route-tree.md, and
+the standard board for managing assets in board-assets.md.
 
 Configuration fragments in this reference write constants with their type
 prefix (`$str:`, `$num:`, `$bool:`). Whether a constant needs the prefix where
@@ -91,35 +89,23 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   widget-signal; change over time → widget-linechart; states over time →
   widget-statehistory; several fields of many entities → widget-table; several
   fields of one record (an asset's current settings, the selected machine) →
-  widget-markdown laid out in HTML; a text from the data → a widget-markdown
-  card; a fixed heading → widget-label. Never show the same value twice on one
-  page.
-- **One record is not a table.** Never use a widget-table for a result of one
-  row, such as a tableRef with `limit: 1` or a filter on the record's key. A
-  single row under a header line reads like a spreadsheet cell. Show the record
-  as a widget-markdown card instead, laid out for what the record is (a
-  settings card, a nameplate, a status panel), even when the user asked for "a
-  table" of it, and say so when you report the board.
-- **Figures are cards.** A KPI, one machine's current readings or a shift's
-  output next to its target go into a widget-markdown card laid out for what
-  they mean, with their context (what the figure counts, the unit, the period,
-  the target or the time of the reading), not into widget-value tiles.
-  widget-value is left for two cases: a figure that is the average of its
-  latest readings (`advanced.averageLatest`), and one readout per distinct
-  value of a column for however many there are (`multiChart` with `pivot`).
-- **Markdown before widget-label and widget-value.** widget-label and
-  widget-value let a person in the board editor put a value on a board
-  without writing markup: one string or one number in a fixed layout. An
-  agent writes HTML, so it lays the value out for what it means and who reads
-  it: the label and unit next to the figure, the period or the time of the
-  reading, the target, a state as a coloured badge, and related values grouped
-  in one tile instead of a row of single-value tiles. Every tile that shows
-  data (a number, a text from the data, a time) is a widget-markdown card
-  (board-markdown.md), also when the user asks for "a KPI tile" or "a value".
-  This outranks the "Use when" lines that widget-label and widget-value carry
-  in the widget catalog. widget-label is left for a fixed heading or caption
-  that shows no data, widget-value for the two cases above. Build either one
-  for data only when the user names that widget.
+  widget-markdown laid out in HTML; a simple short text → widget-label. Never
+  show the same value twice on one page.
+- **One record is not a table.** A result of one row (a tableRef with `limit:
+  1`, a filter on the record's key) is a widget-markdown card laid out for what
+  the record is (a settings card, a nameplate, a status panel), never a
+  widget-table, even when the user asked for "a table"; say so in your report.
+- **Figures are cards: markdown before widget-value and widget-label.** Those
+  two let a person in the board editor show one value without markup. An agent
+  writes HTML: a KPI, one machine's readings or a shift's output against its
+  target go into a widget-markdown card with their context (label, unit,
+  period, target, time of the reading, a state as a coloured badge), grouped in
+  one tile. This outranks their "Use when" lines in the widget catalog.
+  widget-value is left for the average of the latest readings
+  (`advanced.averageLatest`) and one readout per value of a column
+  (`multiChart` with `pivot`). widget-label stays the light choice for a simple
+  short text: a heading, a caption, a label on a widget-scada drawing (a part's
+  name, or one short reading beside its symbol), fixed or bound.
 - **Times and dates are always formatted.** Every time or date on a board
   reads as a date and time in the viewer's time zone, never as a raw value
   (epoch milliseconds, or ISO 8601 in UTC such as `2026-11-15T13:32:05.000Z`).

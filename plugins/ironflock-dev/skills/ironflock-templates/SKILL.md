@@ -145,10 +145,12 @@ in it is described.
    asset's current settings) is a widget-markdown card laid out in HTML, never
    a widget-table with one row. Figures are widget-markdown cards too, with
    formatted values; widget-value only averages readings or generates one
-   readout per value of a column, and widget-label only shows a fixed heading. When the user wants to see the board before
-   it exists and your environment has a design canvas (in Claude Code, the
-   Artifact tool's Design type), sketch the pages as wireframes there first, as
-   "Designing a board" in board-template.md describes. Otherwise write the band
+   readout per value of a column, and widget-label only shows a simple short
+   text, such as a heading or a label on a widget-scada drawing. When the user
+   wants to see the board before it exists and your environment has a design
+   canvas (in Claude Code, the Artifact tool's Design type), sketch the pages
+   as wireframes there first, as "Designing a board" in board-template.md
+   describes. Otherwise write the band
    plan in text and go on.
 6. **Write the file.** For the board, read
    [references/board-template.md](references/board-template.md) (its anatomy,
