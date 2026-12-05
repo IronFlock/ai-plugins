@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.33 - 2026-12-05
 
 - `ironflock-templates`: widget-label stays the light choice for a simple short text: a heading, a caption, or a label on a widget-scada drawing (a part's name, or one short reading beside its symbol), fixed or bound to data. The validator no longer warns about a widget-label bound to data. board-design.md is shorter, so the AI service's board-design skill stays within its size limit.
 
