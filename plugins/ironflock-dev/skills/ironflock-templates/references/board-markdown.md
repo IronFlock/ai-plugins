@@ -205,3 +205,7 @@ data:
   or when one readout per machine is generated from a column for however many
   machines there are (`multiChart` with `pivot`): a card has a fixed set of
   entries.
+- **widget-label only for fixed text.** A text that comes from the data (the
+  current mode, the operator on shift, the running order) is a card too, with
+  its label and context next to it. widget-label shows a fixed heading or
+  caption (board-design.md, "Markdown before widget-label and widget-value").

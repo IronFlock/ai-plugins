@@ -164,7 +164,7 @@ widgets:
                                 method: AVG
     - layout_id: errors
       package_name: widget-toast
-      version: 1.0.12
+      version: 1.2.0
       chartconfig:
           message:
               valueRef:
@@ -181,6 +181,17 @@ widgets:
               valueRef:
                   tablename: error-logs
                   column: level
+                  queryParams:
+                      limit: 1
+                      filterAnd:
+                          - column: source
+                            operator: '='
+                            value: app
+                            dataType: string
+          tsp:
+              valueRef:
+                  tablename: error-logs
+                  column: tsp
                   queryParams:
                       limit: 1
                       filterAnd:

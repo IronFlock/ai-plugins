@@ -411,7 +411,8 @@ Some values only exist inside a running platform, and a template cannot know the
    shows a single record: one record is a widget-markdown card. Figures are
    widget-markdown cards with `valueType: $str:number` and a `precision`, live
    readings with `tsp` and `maxLatency`; widget-value only averages or generates
-   one readout per value of a column (board-design.md, "What goes where").
+   one readout per value of a column, and widget-label shows no data, only a fixed
+   heading (board-design.md, "What goes where").
 8. A mobile board, when people use the app on a phone (board-mobile.md), has a
    brief and route tree of its own, the entity pages at the desktop board's
    routes, one column of tiles (`w: 48`), touch targets of at least 44 px (7

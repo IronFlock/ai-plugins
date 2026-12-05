@@ -91,8 +91,9 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   widget-signal; change over time → widget-linechart; states over time →
   widget-statehistory; several fields of many entities → widget-table; several
   fields of one record (an asset's current settings, the selected machine) →
-  widget-markdown laid out in HTML; a text → widget-label. Never show the same
-  value twice on one page.
+  widget-markdown laid out in HTML; a text from the data → a widget-markdown
+  card; a fixed heading → widget-label. Never show the same value twice on one
+  page.
 - **One record is not a table.** Never use a widget-table for a result of one
   row, such as a tableRef with `limit: 1` or a filter on the record's key. A
   single row under a header line reads like a spreadsheet cell. Show the record
@@ -106,6 +107,19 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   widget-value is left for two cases: a figure that is the average of its
   latest readings (`advanced.averageLatest`), and one readout per distinct
   value of a column for however many there are (`multiChart` with `pivot`).
+- **Markdown before widget-label and widget-value.** widget-label and
+  widget-value let a person in the board editor put a value on a board
+  without writing markup: one string or one number in a fixed layout. An
+  agent writes HTML, so it lays the value out for what it means and who reads
+  it: the label and unit next to the figure, the period or the time of the
+  reading, the target, a state as a coloured badge, and related values grouped
+  in one tile instead of a row of single-value tiles. Every tile that shows
+  data (a number, a text from the data, a time) is a widget-markdown card
+  (board-markdown.md), also when the user asks for "a KPI tile" or "a value".
+  This outranks the "Use when" lines that widget-label and widget-value carry
+  in the widget catalog. widget-label is left for a fixed heading or caption
+  that shows no data, widget-value for the two cases above. Build either one
+  for data only when the user names that widget.
 - **Times and dates are always formatted.** Every time or date on a board
   reads as a date and time in the viewer's time zone, never as a raw value
   (epoch milliseconds, or ISO 8601 in UTC such as `2026-11-15T13:32:05.000Z`).

@@ -225,9 +225,11 @@ You can read:
   level device_key`. `source` is `app` for what the app reports with
   `report_error` and `system` for the platform's own errors, and `user_message` is
   the text for operators. A widget-toast shows the app's reports with `message`
-  bound to `user_message` and `type` to `level`, both filtered on
-  `{column: source, operator: '=', value: app, dataType: string}`. The toast knows
-  the types `success`, `error`, `info` and `warning`; `report_error` sends `error`,
+  bound to `user_message`, `type` to `level` and `tsp` to `tsp`, all three
+  filtered on `{column: source, operator: '=', value: app, dataType: string}`.
+  The toast pops up only when message, type or tsp change (from widget-toast
+  1.2.0), so without `tsp` the same report sent twice in a row shows once.
+  The toast knows the types `success`, `error`, `info` and `warning`; `report_error` sends `error`,
   `warning`, `info` or `debug`, and the toast shows `debug` as `info`. SDK versions
   before 1.10.0 sent `warn` for `warning`, which the toast shows as `info` too.
 - **`ai-conversations` and `ai-messages`:** the app's AI conversations, which
