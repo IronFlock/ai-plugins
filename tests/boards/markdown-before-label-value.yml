@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Markdown before widget-label and widget-value (board-design.md). No versions
+# are pinned: the configs are checked against the latest published schemas.
+# The labels: a text from the data, and a fixed heading.
+# expect: WARN  widgets[0].chartconfig.text :: a text from the data is a widget-markdown card
+# expect-none: widgets[1].chartconfig.text
+# The values: a plain figure, one averaged over its latest readings, one readout
+# per machine, and an average over one reading (no average at all).
+# expect: WARN  widgets[2].chartconfig :: a figure is a widget-markdown card
+# expect-none: widgets[3].chartconfig
+# expect-none: widgets[4].chartconfig
+# expect: WARN  widgets[5].chartconfig :: a figure is a widget-markdown card
+name: label-value-board
+widgets:
+    - layout_id: operator
+      package_name: widget-label
+      chartconfig:
+          text:
+              valueRef:
+                  tablename: machine_status
+                  column: state
+                  queryParams:
+                      limit: 1
+    - layout_id: heading
+      package_name: widget-label
+      chartconfig:
+          text: $str:Line 3
+    - layout_id: plain
+      package_name: widget-value
+      chartconfig:
+          title: $str:Temperature
+          dataseries:
+              - label: $str:Temperature
+                unit: $str:°C
+                precision: $num:1
+                value:
+                    valueRef:
+                        tablename: measurements
+                        column: temperature
+                        queryParams:
+                            limit: 1
+    - layout_id: averaged
+      package_name: widget-value
+      chartconfig:
+          title: $str:Temperature
+          dataseries:
+              - label: $str:Temperature, mean of the last 10
+                unit: $str:°C
+                precision: $num:1
+                value:
+                    valueRef:
+                        tablename: measurements
+                        column: temperature
+                        queryParams:
+                            limit: 1
+                advanced:
+                    averageLatest: $num:10
+    - layout_id: per-machine
+      package_name: widget-value
+      chartconfig:
+          title: $str:Temperature per machine
+          dataseries:
+              - label: $str:Temperature
+                unit: $str:°C
+                precision: $num:1
+                multiChart: $bool:true
+                data:
+                    tableRef:
+                        tablename: measurements
+                        format:
+                            tsp: tsp
+                            value: temperature
+                            pivot: machine_id
+                        queryParams:
+                            limit: 100
+                            windowPeriod: minute
+                            windowLength: 5
+                            nowMinusPeriods: 0
+    - layout_id: averaged-once
+      package_name: widget-value
+      chartconfig:
+          title: $str:Temperature
+          dataseries:
+              - label: $str:Temperature
+                unit: $str:°C
+                precision: $num:1
+                value:
+                    valueRef:
+                        tablename: measurements
+                        column: temperature
+                        queryParams:
+                            limit: 1
+                advanced:
+                    averageLatest: $num:1
+layout:
+    gridLayout:
+        - {id: operator, x: 0, y: 0, w: 48, h: 16}
+        - {id: heading, x: 48, y: 0, w: 48, h: 16}
+        - {id: plain, x: 0, y: 16, w: 24, h: 48}
+        - {id: averaged, x: 24, y: 16, w: 24, h: 48}
+        - {id: per-machine, x: 48, y: 16, w: 24, h: 48}
+        - {id: averaged-once, x: 72, y: 16, w: 24, h: 48}

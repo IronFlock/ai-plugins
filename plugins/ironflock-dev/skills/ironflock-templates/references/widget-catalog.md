@@ -127,6 +127,7 @@ A data table widget for displaying structured information in rows and columns. U
 - Several rows, each with more than two or three fields that matter, so no chart can carry them all.
 - Exact values matter more than trends or comparisons.
 - Each row should offer a link or action of its own (a column of type 'button').
+- Records on a phone or in a narrow column: rendition 'auto' shows one entry per row; styling.listRole picks the columns, styling.rowAction makes the entry tappable.
 - Each row needs an edit or open action that hands the record to another widget on the page — a column of type 'edit' with styling.parameterKey, next to a widget-form opening on that parameter or a detail widget bound with a Parameter filter on that key.
 
 **Not for:**
@@ -272,6 +273,7 @@ An image display widget for showing single or multiple images from URLs or base6
 **Use when:**
 - Photos, camera stills, diagrams, product shots or scans should be shown as they are.
 - A set of images should fill the tile as a responsive grid, optionally labelled (multiImage: true).
+- A series of photos to flip through on a phone, such as the photos of a case: multiImage true with multiImageLayout 'strip' (or 'auto') and enlargeOnTap true.
 - Images should follow the dashboard's selected time range through their timestamp.
 
 **Not for:**
@@ -358,6 +360,7 @@ Toggle switches that show an on/off state and change it on click: a switch calls
 - Text, numbers or choices that are entered and stored, or several settings saved together — use widget-form.
 - The history of the switching — use widget-statehistory.
 - A tank, valve or pump drawn as itself and animated — use widget-scada.
+- Several controls together in one bar — command buttons, switches, sliders, mode choices — writing to a table or setting URL parameters — use widget-toolbar.
 
 ### widget-toolbar
 
@@ -441,11 +444,12 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 - A multi-page dashboard needs consistent top-level navigation across its pages.
 - A header combining branding (the title) with links to the main sections is wanted.
 - Route parameters should be carried along per item (variables[]).
+- A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); 'auto' drops the labels only when the items do not fit; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
 
 **Not for:**
 - Navigation down the side of the page — use widget-sidenav.
 - A single link or call to action — use widget-navbutton.
-- Switching what data the page shows rather than which page is shown — that is filtering. Use widget-filter-dropdown.
+- Switching what data the page shows rather than which page is shown — that is filtering. Use widget-filter-dropdown, or widget-toolbar for a bar of buttons, switches and choices that set filters or write values on the same page.
 - A heading that is only text and does not navigate — use widget-label.
 
 **Layout:** keeps a fixed size: `fixedHeight: true`, about 52 px height.
@@ -460,6 +464,8 @@ A vertical side navigation widget for creating sidebar menus in dashboards. Use 
 - A dashboard has enough sections to need a persistent menu that does not consume header height.
 - Navigation should sit down the side, list-style, alongside the content.
 - An application-like layout with settings or sub-sections is being built.
+- A menu behind a button for the pages a user needs now and then: presentation 'drawer' in a button-sized tile (a phone's top bar, next to a Navigation Bar for the frequent pages).
+- A slim icon rail down the side, on a phone or where a desktop board needs the width: labels 'none' (about 56 px) or 'below' (about 80 px); 'auto' turns into the rail only when the tile is too narrow.
 
 **Not for:**
 - Navigation across the top of the page — use widget-navbar.
@@ -478,12 +484,14 @@ A navigation button widget for in-dashboard navigation between pages or sections
 **Use when:**
 - One clickable element should take the user somewhere — a detail page, an external site, or back.
 - A call to action belongs next to specific content rather than in a navigation menu.
+- A grid of big tiles on a phone's start page, each one opening a page: one widget-navbutton per tile with style.fillTile true, an icon and a short label.
 
 **Not for:**
 - Several destinations that belong together as a menu — use widget-navbar or widget-sidenav.
 - A button that writes or submits data — use widget-form.
 - A button that commands a device — use widget-switch, or widget-scada for an industrial symbol.
 - Per-row links inside a list of records — use widget-table with a column of type 'button'.
+- A button that writes a value or sets a URL parameter on the same page, such as Start/Stop or Day | Week | Month — use widget-toolbar.
 
 **Layout:** keeps a fixed size: `fixedHeight: true`, about 48 px height.
 
@@ -491,9 +499,9 @@ A navigation button widget for in-dashboard navigation between pages or sections
 
 ### widget-toast
 
-A transient toast / notification widget. The backend publishes rows into a data-backend table; bind the message and severity columns of that table to this widget, and each newly published row pops up a short-lived toast inside the widget tile.
+A transient toast / notification widget. The backend publishes rows into a data-backend table; bind the message, severity and timestamp columns of that table to this widget, and each newly published row pops up a short-lived toast inside the widget tile.
 
-**Data shape:** Newly published rows of a backend table. The message text and a severity (success / error / info / warning) are data-driven, and each new row pops up a short-lived notification inside the tile. The message may span several lines. Display time, position, stacking limit, font size and colours are static configuration.
+**Data shape:** Newly published rows of a backend table. The message text, a severity (success / error / info / warning) and the row's timestamp are data-driven, and each new row pops up a short-lived notification inside the tile. The message may span several lines. Display time, position, stacking limit, font size and colours are static configuration.
 
 **Use when:**
 - Events should announce themselves as they happen — a job finished, a batch failed, a threshold was crossed.

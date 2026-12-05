@@ -6,6 +6,11 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates`: a widget-toast that shows the app's reports binds `tsp` to the rows' `tsp` too, next to `message` and `type` (board-bindings.md, `error-logs`). From widget-toast 1.2.0 a toast pops up only when message, type or timestamp change, so a board no longer shows the last report again on every page the user opens, and the same report sent twice in a row still shows twice. The starter app's board uses widget-toast 1.2.0 with this binding. The widget catalog is regenerated from the widgets now on npm.
+- `ironflock-templates`: boards show data in widget-markdown cards laid out in HTML, not in widget-label or widget-value tiles (board-design.md, "Markdown before widget-label and widget-value"). An agent can give a value its label, unit, period, target and state colour and group values that belong together, which the fixed layout of those two widgets cannot. widget-label is left for a fixed heading, widget-value for averaging the latest readings and for one readout per value of a column. The validator warns about a widget-label whose text is bound to data and about a widget-value used for anything else.
+
 ## 1.1.31 - 2026-12-03
 
 - `ironflock-app-store` writes the README for the new app page in the store. It starts with the hero image, with no heading above it, and the image carries the app name, the claim and an optional sub-claim. Further screenshots are spread through the text, the headings are written for the page's list of topics, and what the page shows beside the README (name, publisher, version, price) is left out. The collage template has a place for the app name.

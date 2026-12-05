@@ -640,6 +640,10 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
     if package == "widget-markdown" and isinstance(config, dict):
         rendered = cache.get((package, version if isinstance(version, str) else None), (None,))[0]
         check_markdown(board, config, cpath, rendered or (version if isinstance(version, str) else None))
+    if package == "widget-label" and isinstance(config, dict):
+        check_data_label(board, config, cpath)
+    if package == "widget-value" and isinstance(config, dict):
+        check_plain_value(board, config, cpath)
 
 
 class Walker:
@@ -1279,6 +1283,46 @@ def check_table_times(board: Board, config: dict, path: list) -> None:
                 f"'{column}' is a timestamp shown as {kind}: make it type: $str:timestamp with a styling.timestampFormat "
                 "(such as $str:yyyy-MM-dd HH:mm), so it reads as a date and time in the viewer's time zone",
             )
+
+
+def check_data_label(board: Board, config: dict, path: list) -> None:
+    """A text from the data is a widget-markdown card; widget-label shows a fixed
+    heading or caption (board-design.md, "Markdown before widget-label and
+    widget-value")."""
+    if has_binding(config.get("text")):
+        board.warn(
+            path + ["text"],
+            "a text from the data is a widget-markdown card with its label and context next to it; "
+            "widget-label shows a fixed heading (keep it only where the user asked for a widget-label)",
+        )
+
+
+def check_plain_value(board: Board, config: dict, path: list) -> None:
+    """widget-value is left for a figure averaged over its latest readings
+    (advanced.averageLatest above 1) and one readout per distinct value of a
+    column (multiChart); every other figure is a widget-markdown card
+    (board-design.md, "Figures are cards")."""
+    series = config.get("dataseries")
+    if not isinstance(series, list) or not series:
+        return
+    for entry in series:
+        if not isinstance(entry, dict):
+            return  # cannot be judged
+        multi, advanced = entry.get("multiChart"), entry.get("advanced")
+        average = advanced.get("averageLatest") if isinstance(advanced, dict) else None
+        if isinstance(multi, dict) or isinstance(average, dict):
+            return  # bound: cannot be known
+        if constant(multi) is True:
+            return
+        n = constant(average)
+        if isinstance(n, (int, float)) and not isinstance(n, bool) and n > 1:
+            return
+    board.warn(
+        path,
+        "a figure is a widget-markdown card laid out with its label, unit and context (valueType number, precision, "
+        "tsp and maxLatency); widget-value is left for averaging the latest readings (advanced.averageLatest) and "
+        "one readout per value of a column (multiChart with pivot), or where the user asked for a widget-value",
+    )
 
 
 def check_dialog_form_tile(board: Board, w: dict, config: dict, wpath: list) -> None:
