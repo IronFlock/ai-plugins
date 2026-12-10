@@ -278,6 +278,21 @@ complete reference.
 
 ## Principles
 
+- **The user's flow comes first, never the code's convenience.** Users only do
+  what makes sense to them for what they want to get done. When a limit would
+  make them do something illogical, remove the limit: change the code, the
+  table, the data model, the SDK call or the widget (ironflock-widgets), even
+  when that breaks old settings or an earlier design decision. Never pass the
+  limit on to the user, and never offer a workaround flow as an option or as a
+  decision for the user: simpler code, less work and keeping an earlier rule
+  are no reasons for one. When a principle below and a logical flow seem to
+  conflict, change the design until both hold; if they cannot, the flow wins,
+  and `decisions.md` says which rule gave way and why. A workaround flow shows
+  itself as the same value entered twice, two saves or two steps for one
+  intent, a field for a concept the user does not have (a "type" when the app
+  has one, a "connection" where the user knows only a machine), a rule the user
+  has to know ("an empty list means all"), or leftovers the user deletes by
+  hand. app-architecture.md, rule 8, has the rule.
 - **Keep the app's state in its tables.** Devices write what they measure and the
   state they are in, the board writes what users decide, and each device follows
   that with `subscribe_to_table`, which also delivers what was saved while the
