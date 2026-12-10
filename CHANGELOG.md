@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.34 - 2026-12-10
 
 - `ironflock-templates` and `ironflock-widgets`: the user's flow comes first, never the code's convenience (SKILL.md, "Principles"; app-architecture.md, rule 8). When a widget, a form, the data model, the SDK or an earlier design decision would make users do something illogical, the agent changes that limit, even if old settings break, and records the change in `decisions.md`. It no longer offers a workaround flow as an option or a decision for the user, and simpler code or keeping an earlier rule is no reason for one. Typical workaround flows are named: a value typed twice, two saves or two steps for one intent, a field for a concept users do not have, a rule users must know, leftovers to delete by hand. The board check (board-critique.md, "Usability") and the app checklist look for them, and a widget limit that forces one is fixed in the widget.
 
