@@ -22,9 +22,13 @@ board-interaction.md.
    clicking from home and leads back; every control (a form, a switch, a
    button) says what its click does and sits on a page or a corner of its
    own, at the top of the area it acts on, never between the readings and
-   never in the last rows of the grid; every tile shows data now. Correct:
-   add the missing link, move the control, reword its label, fix the binding
-   of an empty tile or say why it is empty.
+   never in the last rows of the grid; every tile shows data now. Every
+   intent takes one step: no value typed twice, no second save, no field for
+   a concept users do not have, no rule they have to know, nothing left to
+   delete by hand (app-architecture.md, rule 8). Correct: add the missing
+   link, move the control, reword its label, fix the binding of an empty tile
+   or say why it is empty; for a workaround flow, change the form, the table
+   or the code behind it, never the user's steps.
 3. **Hierarchy.** On each page: states first, then the headline figure, then
    trends, then detail; size follows importance; no more tiles than the
    viewing situation carries (six to nine on a wall screen, six to eight on a

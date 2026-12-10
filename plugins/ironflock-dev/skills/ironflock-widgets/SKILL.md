@@ -138,6 +138,16 @@ Each of these comes from how Studio hosts widgets or from a bug that shipped.
     a release pull request; its merge publishes in CI. Never `npm publish` by
     hand, tag by hand or edit the version.
 
+**The people who use it**
+
+14. **Fix a limit in the widget, never pass it to the board's users.** When a
+    board needs a flow the widget cannot do (a form that writes one field into
+    two columns, one save for one intent), add the setting or behaviour to the
+    widget, with a default that keeps old configs (rule 2). Never leave a
+    workaround flow on the board for the sake of a smaller change, and never
+    offer one as an option: the user's flow comes first (ironflock-templates,
+    app-architecture.md, rule 8).
+
 ## Scripts
 
 | Command | Does |

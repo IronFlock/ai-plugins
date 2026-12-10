@@ -87,6 +87,23 @@ needs no address and no credentials.
 7. **The board is the UI; a device's web UI adds to it.** Serve a web page from a
    device only for what a board cannot show: a machine's own HMI, video, a
    high-rate live view, an operator screen at the machine. The board embeds it.
+8. **The user's flow comes first, never the code's convenience.** Every flow on
+   the board, in a device's web UI and with the app's AI agent asks users only
+   for what makes sense to them: one intent, one step, in the words of what they
+   know. When a widget, a form, the table layout, the SDK or an earlier design
+   decision cannot do that, change it, even if old settings break, and write
+   the change into `decisions.md`. A workaround flow is a defect to fix before
+   you report, not a trade-off to offer: never present one as an option or ask
+   the user to choose between it and the proper fix. Less code, less work or
+   keeping an earlier rule of this skill are no reasons for one; when a rule and
+   a logical flow conflict, find the design that keeps both, and if there is
+   none, the flow wins. Typical workaround flows:
+   - the same value typed twice, because a form writes one field into one column;
+   - two saves or two steps for one intent (clear a mode, then pick another);
+   - a field for a concept of the model that users do not have (a "type" in an
+     app with only one, a "connection" where users know only a machine);
+   - a rule users have to know ("an empty list means everything");
+   - leftovers users have to delete by hand after a change.
 
 ## Understanding the app first
 
@@ -930,4 +947,7 @@ network or scrapped, so neither the device nor the app can tell "offline" from
     conversations in `ai-conversations` and `ai-messages`, and tools store
     `call_context()`'s conversation ID with what they create. No board widget
     binds those two tables unless every viewer may see every conversation.
-12. `scripts/validate.py <app-dir>` reports no errors.
+12. No flow makes users work around the code (rule 8): every intent takes one
+    step, no value is entered twice, no field shows a concept users do not
+    have, no rule has to be known and nothing is left to clean up by hand.
+13. `scripts/validate.py <app-dir>` reports no errors.
