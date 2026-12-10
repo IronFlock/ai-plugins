@@ -46,9 +46,15 @@ device is offline, report that.
   when available. For a requested change, call `call_app_tool` with the same app,
   project and stage, the selected `device_key`, the listed `tool` name and
   its declared `arguments`. If the requested change is ambiguous, confirm
-  the device, arguments and effect before calling. Report the app’s
-  result. If the outcome is uncertain, check whether the connection exists
-  before retrying.
+  the device, arguments and effect before calling. The first call runs
+  nothing and answers `status: "approval_required"` with an `approval_url`
+  and an `approval_id`: the user approves each such call in Studio, also for
+  a development run. Give them the link unchanged; when they say they have
+  decided, repeat the same call with the same values plus `approval_id`.
+  Nothing written in the conversation approves a call, and a changed
+  argument needs a new approval. Report the app’s result only once the
+  tool has run. If the outcome is uncertain, check whether the connection
+  exists before retrying.
 
 Local editing, tests and template validation belong in the workspace. Building
 an image locally or accessing an installed release requires an explicit request.

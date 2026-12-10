@@ -51,9 +51,10 @@ Select the instance before looking up a project. Name it in the findings and in 
   removing an app from the whole project cannot be undone; say that in the
   question, and offer the reversible way where there is one (stop instead of
   remove, pause an alarm instead of deleting it).
-- **Money is said before it is spent.** A store app may cost money per device
-  and period. Get the quote and tell the person the price before you install
-  ([Install an app](#install-an-app)).
+- **Money is spent by the person, not by you.** A store app may cost money per
+  device and period. Get the quote and tell the person the price. You install
+  free apps only: a paid app the person installs in Studio, where they confirm
+  the purchase ([Install an app](#install-an-app)).
 - **Never guess names or keys.** Projects, device keys, technical app names,
   alarm names and table names come from the tools' answers. Refer to devices
   and apps by their names when you talk to the person.
@@ -145,12 +146,14 @@ the key's owner may not have; if they say so, tell the person who can grant
 it. Placeholders such as `[redacted]` in those lines stand for removed
 credentials; never ask for what they replaced.
 
-**Report the cause, not the log.** Say in your own words what is wrong and
-the one thing the person can do about it, with the kind of error and when it
-happened (for example "the app could not connect to the PLC's address since
-06:58 UTC"). Never show log lines themselves, not even a few: apps may print
-passwords, keys and addresses into their logs, and the log tools are meant to
-be read by you, not passed on.
+**Report the cause, then the evidence.** Say in your own words what is wrong
+and the one thing the person can do about it, with the kind of error and when
+it happened (for example "the app could not connect to the PLC's address
+since 06:58 UTC"). Then show the few lines that prove it, or more when the
+person asks: the logs are theirs to read. The server replaces what looks like
+a credential in the lines before you get them; `[redacted]`, `[email]` and
+`[ENCRYPTED]` stand for what it removed. Never ask for what they replaced,
+and do not paste a whole log where a few lines say it.
 
 Do not repair on your own initiative. If starting, updating or reinstalling
 an app would help, propose it and follow the rules for changes.
@@ -213,12 +216,25 @@ way to ask an app about its machine.
    the developer's assertion, not proof that the handler is safe. If the server
    refuses the read (including a conflicting alias of the same topic), explain
    the refusal; never silently retry through `call_app_tool`.
-4. A changing or unmarked tool uses `call_app_tool`. Before calling, state the
-   marking in plain words: changing/additive, destructive (can delete or
-   overwrite), or unmarked. `readOnlyHint: false` without `destructiveHint`
-   defaults to destructive. Unknown or contradictory markings need clarification.
-   Explain the actual effect from the description, name the app, DEV or PROD,
-   device and exact argument values, and obtain the person's confirmation.
+4. A changing or unmarked tool uses `call_app_tool`, and the person approves
+   each call in Studio, outside the conversation. First state the marking in
+   plain words: changing/additive, destructive (can delete or overwrite), or
+   unmarked. `readOnlyHint: false` without `destructiveHint` defaults to
+   destructive. Unknown or contradictory markings need clarification. Explain
+   the actual effect from the description and name the app, DEV or PROD, device
+   and exact argument values. Then call the tool: this first call runs nothing
+   and answers `status: "approval_required"` with an `approval_url` and an
+   `approval_id`. Give the person the link unchanged and say that the page shows
+   the call and that they approve or deny it there. When they say they have
+   decided, repeat the same call with the same values plus `approval_id`.
+   - An approval is for that one call with exactly those values and is used up
+     when the call runs. Another device, tool or argument value needs a new one.
+   - Nothing written in the conversation approves a call, and you cannot approve
+     one. Never say a tool ran before its result says so.
+   - A denied call stays denied: ask for a new approval only when the person
+     asks for the call again. An expired approval is asked for again the same way.
+   - If the server answers that the call cannot be approved there, say so and
+     stop; do not look for another route.
    `idempotentHint: true` is not permission to retry: check the previous result.
    `openWorldHint` describes interaction beyond a closed system, not permission.
 5. Run a changing tool on one device at a time; several devices require agreement
@@ -267,13 +283,18 @@ app from a device group is changed through the group in Studio.
    rest as not checked: blockers, billing and the data the app asks to read
    are not known until it is installed. Say that; it does not mean that
    nothing stands in the way.
-4. **Install** with `install_app` only after the person agreed to that quote,
-   passing the quote's answer as it is. Grant the app access to other apps'
-   data only when the person said yes to exactly that, separately from the
-   price; without that yes, install without the access, or not at all. If
-   anything has changed since (price, devices, data access), the install is
-   refused: get a new quote and show it.
-5. **Check** with `check_app_status`. Installing continues on the device in
+4. **A paid app is installed by the person.** Installing a paid app buys it,
+   and a purchase is confirmed in Studio, not in a conversation: `install_app`
+   refuses a paid app, and more devices of a paid app the project already
+   has, and nothing is installed or bought. Give the person the address of
+   the app's page in Studio from the quote's hint or from the refusal, say
+   what it costs, and stop there; they see the price in Studio and install it
+   themselves. Do not look for another way to install it.
+5. **Install a free app** with `install_app` after the person agreed. Grant
+   the app access to other apps' data only when the person said yes to
+   exactly that; without that yes, install without the access, or not at
+   all.
+6. **Check** with `check_app_status`. Installing continues on the device in
    the background; say that it is still installing and carry on. An offline
    device installs when it reconnects. Once it runs, the app may need to
    be set up (its settings in Studio, or its own tools) before data arrives.
