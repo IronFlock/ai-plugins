@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.35 - 2026-12-10
 
 - `ironflock-fleet`: the agent installs free apps only. For a paid app it states the price and gives the link to the app's page in IronFlock Studio, where you install it and confirm the purchase yourself. This also holds for more devices of a paid app the project already has.
 - `ironflock-fleet`: the agent may show the log lines that explain a fault. The IronFlock API now removes what looks like a credential, and email addresses, from the logs of apps and devices before an agent gets them; `[redacted]` and `[email]` stand for them.
