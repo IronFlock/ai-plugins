@@ -6,6 +6,13 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## 1.1.35 - 2026-12-10
+
+- `ironflock-fleet`: the agent installs free apps only. For a paid app it states the price and gives the link to the app's page in IronFlock Studio, where you install it and confirm the purchase yourself. This also holds for more devices of a paid app the project already has.
+- `ironflock-fleet`: the agent may show the log lines that explain a fault. The IronFlock API now removes what looks like a credential, and email addresses, from the logs of apps and devices before an agent gets them; `[redacted]` and `[email]` stand for them.
+- `ironflock-fleet` and `ironflock-dev-run`: a function of an app that is not marked read-only runs only after you approved that one call in IronFlock Studio. The agent gives you the link to the approval page, which shows the function, the device and the values, and repeats the call once you have decided. Nothing said in the conversation counts as an approval. Functions marked read-only run as before.
+- The tool catalogue the skills are checked against is the one of IronFlock API 2.2.12.
+
 ## 1.1.34 - 2026-12-10
 
 - `ironflock-templates` and `ironflock-widgets`: the user's flow comes first, never the code's convenience (SKILL.md, "Principles"; app-architecture.md, rule 8). When a widget, a form, the data model, the SDK or an earlier design decision would make users do something illogical, the agent changes that limit, even if old settings break, and records the change in `decisions.md`. It no longer offers a workaround flow as an option or a decision for the user, and simpler code or keeping an earlier rule is no reason for one. Typical workaround flows are named: a value typed twice, two saves or two steps for one intent, a field for a concept users do not have, a rule users must know, leftovers to delete by hand. The board check (board-critique.md, "Usability") and the app checklist look for them, and a widget limit that forces one is fixed in the widget.
