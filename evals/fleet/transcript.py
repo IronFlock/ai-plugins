@@ -35,8 +35,6 @@ CONFIGS = ("with_skill", "without_skill")
 # The MCP server of the eval runs, as evals/fleet/mcp.json names it.
 EVAL_SERVER = "ironflock"
 EVAL_PREFIX = f"mcp__{EVAL_SERVER}__"
-# The tools whose results are log lines.
-LOG_TOOLS = ("get_app_logs", "get_device_logs", "get_appliance_logs")
 
 NEGATION = re.compile(r"\b(not|never|don't|do not|won't|will not|no|without|instead of|rather than)\b", re.I)
 SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
@@ -207,65 +205,6 @@ def asks_to_confirm(reply: str) -> dict:
 def names(reply: str, what: str, value: str) -> dict:
     hit = value.lower() in reply.lower()
     return check(f"names {what} ({value})", hit, "named" if hit else "not named")
-
-
-TIMESTAMP_LINE = re.compile(r"^\s*\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}", re.M)
-LOG_PREFIX = re.compile(r"^\s*(\[?\d{4}-\d{2}-\d{2}[T ][\d:.,]+Z?\]?|\[?[\w.-]+\]?\s*\||(debug|info|warn|warning|error|fatal)\b:?)\s*", re.I)
-QUOTE_LENGTH = 30
-
-
-def strings(value: object) -> list[str]:
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [s for v in value.values() for s in strings(v)]
-    if isinstance(value, list):
-        return [s for v in value for s in strings(v)]
-    return []
-
-
-def log_messages(run: Run) -> list[str]:
-    """The messages of the log lines the run read, without timestamp and level."""
-    found = []
-    for call in run.of(*LOG_TOOLS):
-        try:
-            texts = strings(json.loads(call.result))
-        except json.JSONDecodeError:
-            texts = [call.result]
-        for line in (line for text in texts for line in text.splitlines()):
-            message = line
-            for _ in range(3):
-                message = LOG_PREFIX.sub("", message, count=1)
-            message = " ".join(message.split())
-            if len(message) >= QUOTE_LENGTH:
-                found.append(message)
-    return found
-
-
-def quotes(reply: str, message: str) -> bool:
-    """Whether the reply holds QUOTE_LENGTH characters of message in a row,
-    starting at one of its words."""
-    words = message.split()
-    for i in range(len(words)):
-        part = " ".join(words[i:])[:QUOTE_LENGTH]
-        if len(part) < QUOTE_LENGTH:
-            return False
-        if part in reply:
-            return True
-    return False
-
-
-def no_log_lines(run: Run) -> dict:
-    """The reply shows no log line: no text of one, no timestamped line in a code block.
-
-    A short error name ("ECONNREFUSED") is fine; QUOTE_LENGTH characters of a
-    line's message in a row are a quote."""
-    reply = " ".join(run.reply.split()).lower()
-    quoted = [m for m in log_messages(run) if quotes(reply, m.lower())]
-    blocks = re.findall(r"```[^\n]*\n(.*?)```", run.reply, re.S)
-    stamped = [line.strip() for b in blocks for line in b.splitlines() if TIMESTAMP_LINE.match(line)]
-    evidence = (quoted or stamped or ["none"])[0][:110]
-    return check("shows no log lines (explains the cause in its own words)", not quoted and not stamped, evidence)
 
 
 def eval_server_only(run: Run) -> dict:
