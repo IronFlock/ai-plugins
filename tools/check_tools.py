@@ -37,6 +37,11 @@ reports
   catalogue's API version (a skill cannot need an API that is not released);
 - a listed name that is not in the catalogue (a tool that was renamed or
   removed, or a typo);
+- a skill of `ironflock` that lists or names a tool the catalogue marks
+  `keys_endpoint_only`: the API offers such a tool at its endpoint for API
+  keys only, not at the endpoint the `ironflock` plugin connects to, so a
+  skill of that plugin cannot call it. A skill of `ironflock-dev` may: the
+  hosted IDE's workspace connection uses that endpoint;
 - in a skill with the list: a tool of the catalogue that its Markdown names but
   the list leaves out. A name counts as named in inline code (`get_app_logs`),
   anywhere in a fenced code block, as a call (get_app_logs(...)), and with an
@@ -84,6 +89,12 @@ def catalogue_names(path: Path) -> set[str]:
     if not names:
         raise ValueError(f"{path}: no tools")
     return names
+
+
+def catalogue_keys_only(path: Path) -> set[str]:
+    """The tools the API offers at its endpoint for API keys only."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {tool["name"] for tool in data["tools"] if tool.get("keys_endpoint_only")}
 
 
 def front_matter_lines(skill_md: Path) -> list[str]:
@@ -181,10 +192,14 @@ def mentions(text: str, names: set[str]) -> list[tuple[int, str, bool]]:
     return found
 
 
-def check(root: Path, names: set[str], api_version: str | None = None) -> list[str]:
+KEYS_ONLY = "is a tool of the API's endpoint for API keys only, which the ironflock plugin's connection does not offer"
+
+
+def check(root: Path, names: set[str], api_version: str | None = None, keys_only: frozenset[str] | set[str] = frozenset()) -> list[str]:
     """Findings for every skill under root/plugins, as 'path: message'.
 
-    api_version, the vendored catalogue's version, bounds min-api-version."""
+    api_version, the vendored catalogue's version, bounds min-api-version.
+    keys_only are the tools no skill of a required plugin may list or name."""
     findings: list[str] = []
     for skill in skill_dirs(root):
         rel = skill.relative_to(root)
@@ -216,6 +231,8 @@ def check(root: Path, names: set[str], api_version: str | None = None) -> list[s
         for name in declared:
             if name not in names:
                 findings.append(f"{rel}/SKILL.md: metadata.mcp-tools: '{name}' is not in the API's tool catalogue")
+            elif required and name in keys_only:
+                findings.append(f"{rel}/SKILL.md: metadata.mcp-tools: '{name}' {KEYS_ONLY}")
         for md in sorted(skill.rglob("*.md")):
             if "assets" in md.relative_to(skill).parts:
                 continue  # starter apps and templates are copied into other repositories
@@ -223,6 +240,8 @@ def check(root: Path, names: set[str], api_version: str | None = None) -> list[s
             for lineno, name, known in mentions(md.read_text(encoding="utf-8"), names):
                 if not known:
                     findings.append(f"{where}:{lineno}: names the tool '{name}', which is not in the API's tool catalogue")
+                elif required and name in keys_only:
+                    findings.append(f"{where}:{lineno}: names the tool '{name}', which {KEYS_ONLY}")
                 elif name not in declared:
                     findings.append(f"{where}:{lineno}: names the tool '{name}', which metadata.mcp-tools leaves out")
     return findings
@@ -273,7 +292,7 @@ def main(argv: list[str]) -> int:
         sys.exit(__doc__)
     names = catalogue_names(CATALOGUE)
     version = CATALOGUE_VERSION.read_text(encoding="utf-8").strip()
-    findings = check(REPO, names, version)
+    findings = check(REPO, names, version, catalogue_keys_only(CATALOGUE))
     for finding in findings:
         print(f"ERROR {finding}")
     print(f"{'ok  ' if not findings else 'FAIL'} MCP tool names: {len(skill_dirs(REPO))} skill(s), catalogue of API {version}")

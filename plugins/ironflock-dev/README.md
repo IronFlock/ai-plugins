@@ -33,8 +33,10 @@ It builds the opening around the outcome the app delivers and illustrates it
 with an existing hero or a collage of its populated development boards.
 
 `ironflock-dev-run` handles “build the app”, “show the app logs” and “is it
-running?” in the hosted IronFlock IDE. It uses IronFlock MCP to build the
-current working copy on the development device and inspect its DEV run.
+running?” in the hosted IronFlock IDE. It uses the IDE's own IronFlock
+connection to build the current working copy on the development device and
+inspect its DEV run. Outside the hosted IDE, the connection of the `ironflock`
+plugin has no tool that builds or starts an app on a device.
 
 `ironflock-templates` is for apps:
 

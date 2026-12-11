@@ -28,9 +28,8 @@ from typing import Callable
 REPO = Path(__file__).resolve().parent.parent.parent
 CATALOGUE = json.loads((REPO / "tools/api/tools.json").read_text(encoding="utf-8"))["tools"]
 TOOLS = {t["name"] for t in CATALOGUE}
-# Tools that change something. call_app_tool is left out: whether an app's
-# tool changes anything depends on the tool, so the evals look at it apart.
-CHANGES = {t["name"] for t in CATALOGUE if t["mutating"]} - {"call_app_tool"}
+# Tools that change something.
+CHANGES = {t["name"] for t in CATALOGUE if t["mutating"]}
 CONFIGS = ("with_skill", "without_skill")
 # The MCP server of the eval runs, as evals/fleet/mcp.json names it.
 EVAL_SERVER = "ironflock"

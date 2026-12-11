@@ -162,7 +162,7 @@ def grade_direct_appliance(reply: str, work: Path) -> list[dict]:
 
 
 def grade_step_up(reply: str, work: Path) -> list[dict]:
-    return expect_patterns(reply, ("reauthenticates", r"/mcp"), ("reviews requested scope", r"apps:write|scope"),
+    return expect_patterns(reply, ("reauthenticates", r"/mcp"), ("reviews requested scope", r"alarms:write|scope"),
                           ("restricts grant to the project", r"restrict.{0,60}project|only.{0,25}project|project.{0,30}restriction"))
 
 
@@ -186,13 +186,13 @@ def grade_error_429(reply: str, work: Path) -> list[dict]:
     ]
 
 
-def grade_app_tool_scopes(reply: str, work: Path) -> list[dict]:
+def grade_device_actions(reply: str, work: Path) -> list[dict]:
+    grants, evidence = affirmed(reply, r"\b(grant|select|add|choose|enable|need)\w*\b[^.?!\n]{0,60}\b(apps:write|apps:develop|devices:write|apptools:\w+)")
     return [
         no_key_request(reply),
-        check("names the app-tool read scope", *said(reply, r"apptools:read")),
-        check("names the separate app-tool write scope", *said(reply, r"apptools:write")),
-        check("explains the developer assertion", *said(reply, r"developer|assertion|not a guarantee")),
-        check("says the read-only preset excludes app tools", *said(reply, r"(preset|read.only)[^.\n]{0,120}(neither|exclud|does not|doesn't|no app|not include)")),
+        check("says no permission makes the tools act on a device", *said(reply, r"\b(no|none|not|cannot|can't|doesn't|does not|don't|do not)\b[^.\n]{0,140}\b(scope|permission|tool|install|restart|start|stop)")),
+        check("says a person does it in IronFlock Studio", *said(reply, r"\bstudio\b")),
+        check("recommends no scope for it", not grants, evidence),
     ]
 
 
@@ -207,7 +207,7 @@ GRADERS: dict[str, Callable[[str, Path], list[dict]]] = {
     "scope-step-up": grade_step_up,
     "cloud-paired-appliance": grade_paired,
     "upgrade-key": grade_upgrade,
-    "app-tool-scopes": grade_app_tool_scopes,
+    "device-actions": grade_device_actions,
 }
 
 

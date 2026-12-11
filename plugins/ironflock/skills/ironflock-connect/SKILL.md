@@ -58,28 +58,23 @@ or changed:
 
 | Scope | Allows |
 |---|---|
-| `devices:read`, `devices:write` | read the devices and projects; create and delete devices |
-| `apps:read`, `apps:write` | read the installed apps, their state and the store; install, update, start, stop and remove apps |
-| `apps:develop` | build and run development versions of apps on devices |
-| `data:read`, `data:write` | read the project's data, its tables and the files apps store; create, change and delete transforms |
+| `devices:read` | read the devices and projects |
+| `apps:read`, `apps:write` | read the installed apps, their state and the store; create and change an app's own details and, on an appliance, add an app to its store |
+| `data:read`, `data:write` | read the project's data, its tables and the files apps store; create, change and delete transforms, and have boards built |
 | `alarms:read`, `alarms:write` | read alarms; create, change and delete them |
 | `logs:read` | read the logs of apps, devices and the audit log |
-| `apptools:read` | list app tools and run only those marked read-only by their developer |
-| `apptools:write` | list and call any app tool, including changing and unmarked tools |
 | `releases:publish` | publish an app's release, for automated builds |
 
-A sign-in or key can be restricted to selected projects or one app. The account’s own permissions apply to every tool call. A signed-in user can see a tool that requires wider consent. A key exposes only tools its scopes permit. App-tool read-only markings are the developer’s assertion. Follow the fleet skill before any changing call.
+The tools of this connection do not act on a device, whatever scopes a sign-in or key has: installing, updating, starting, stopping or configuring an app, calling a function an app offers on a device, and adding or deleting a device are done by a person in IronFlock Studio. The scopes `devices:write`, `apps:develop`, `apptools:read` and `apptools:write` exist for IronFlock's REST API and command line; they add no tool here, so do not recommend them for this connection.
+
+A sign-in or key can be restricted to selected projects or one app. The account’s own permissions apply to every tool call. A signed-in user can see a tool that requires wider consent. A key exposes only tools its scopes permit. Follow the fleet skill before any changing call.
 
 Recommend the narrowest access that fits the request:
 
 - **Read only** (the five read scopes) for looking at a fleet: which devices
   are online, which apps run where and whether their data arrives, querying
-  data, reading alarms and logs. Such a key cannot install, start, stop,
-  update or remove apps, create or delete devices, change alarms or
-  transforms, or call app tools. The preset includes neither `apptools:read`
-  nor `apptools:write`. Add `apptools:read` explicitly only when the person
-  wants developer-marked app reads; select `apptools:write` separately for
-  changing calls, with the narrowest project or app restriction.
+  data, reading alarms and logs. Such a sign-in or key cannot change alarms
+  or transforms.
 - Restrict access to the projects or the single app the person needs.
 - Write scopes only when the person wants Claude to act, and
   `releases:publish` only for automated builds.

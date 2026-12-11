@@ -43,7 +43,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -82,6 +82,7 @@
       "idempotent": false,
       "open_world": true,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -189,6 +190,7 @@
       "open_world": false,
       "appliance_only": false,
       "cloud_only": true,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -233,7 +235,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -278,6 +280,7 @@
       "idempotent": false,
       "open_world": true,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -328,7 +331,7 @@
     {
       "name": "check_app_status",
       "title": "App status",
-      "description": "Check whether an app is running on its devices and whether its data is arriving. Use it right after installing (the device downloads the app in the background), after configuring an app, and before building a dashboard on its data.\n\nReturns immediately with the state right now — it never waits. If the app is still installing, tell the user that state and carry on; call the tool again later for a newer one.\n\nThe answer has the app, its state on each device the app is on, with the device's key and name (last_reported is true when the device is offline), the version the device runs and, while an update requested of it is pending, the version it goes to (updating_to), \"data\" with each table's newest row and its rows in the last hour, and \"hint\", the next step. At most 200 devices are answered; a cut answer says the offset to ask again with.\n\nThe installed app (stage PROD) is checked by default; stage DEV checks the app's development run on the devices (build_dev_app), with its own data (not on an appliance).",
+      "description": "Check whether an app is running on its devices and whether its data is arriving. Use it right after installing (the device downloads the app in the background), after configuring an app, and before building a dashboard on its data.\n\nReturns immediately with the state right now — it never waits. If the app is still installing, tell the user that state and carry on; call the tool again later for a newer one.\n\nThe answer has the app, its state on each device the app is on, with the device's key and name (last_reported is true when the device is offline), the version the device runs and, while an update requested of it is pending, the version it goes to (updating_to), \"data\" with each table's newest row and its rows in the last hour, and \"hint\", the next step. At most 200 devices are answered; a cut answer says the offset to ask again with.\n\nThe installed app (stage PROD) is checked by default; stage DEV checks the app's development run on the devices (what a development build put there), with its own data (not on an appliance).",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -356,7 +359,7 @@
             "type": "integer"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -750,6 +753,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -932,6 +936,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -1541,7 +1546,7 @@
     {
       "name": "get_app_logs",
       "title": "App logs",
-      "description": "Read an app's own log output from the devices it runs on, to find out WHY it is failing. Use it whenever check_app_status shows a state other than RUNNING, or shows RUNNING while no data arrives.\n\nThe installed app (stage PROD) is read by default; stage DEV reads the app's development run on the device (what build_dev_app built and set_app_state started; not on an appliance). Only devices that are online can be read. A multi-container app returns the lines of all its containers in one timeline, each prefixed with the service that wrote it. If the log is empty, or stops before the app should have started, the container probably never ran — call get_device_logs for that device next.\n\nValues that have the form of a credential are replaced before the lines are answered: what follows a name such as password, secret, token or key, an Authorization header, the password in an address, private keys, long hexadecimal keys, and email addresses. [redacted], [email] and [ENCRYPTED] in a line are these placeholders, not part of the fault; \"redacted_values\" says how many a device's lines hold.\n\nThe answer has the app, one entry per device with its newest lines (at most 200 and 6,000 characters per device, oldest first, \"earlier_lines_left_out\" says how many older ones were left out), the offline devices, and \"hint\", the next step.",
+      "description": "Read an app's own log output from the devices it runs on, to find out WHY it is failing. Use it whenever check_app_status shows a state other than RUNNING, or shows RUNNING while no data arrives.\n\nThe installed app (stage PROD) is read by default; stage DEV reads the app's development run on the device (what a development build put on the device; not on an appliance). Only devices that are online can be read. A multi-container app returns the lines of all its containers in one timeline, each prefixed with the service that wrote it. If the log is empty, or stops before the app should have started, the container probably never ran — call get_device_logs for that device next.\n\nValues that have the form of a credential are replaced before the lines are answered: what follows a name such as password, secret, token or key, an Authorization header, the password in an address, private keys, long hexadecimal keys, and email addresses. [redacted], [email] and [ENCRYPTED] in a line are these placeholders, not part of the fault; \"redacted_values\" says how many a device's lines hold.\n\nThe answer has the app, one entry per device with its newest lines (at most 200 and 6,000 characters per device, oldest first, \"earlier_lines_left_out\" says how many older ones were left out), the offline devices, and \"hint\", the next step.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1584,7 +1589,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -1640,7 +1645,7 @@
     {
       "name": "get_app_repository",
       "title": "App repository",
-      "description": "Read where an app's code is: its repository (on the IronFlock platform, reachable from the cloud IDE only, or an external one such as GitHub with its address), the repository's default branch and branches, whether the key's owner's cloud IDE is running (ide_running), and the owner's working copy of the app there: its branch and commit. Its upstream, how far it is ahead of or behind it and whether it has uncommitted changes are not answered: in the cloud IDE run `git status` in the working copy yourself.\n\nThe working copy exists only in the cloud IDE, and it is read, built and shown only while the cloud IDE runs. working_copy is null while the cloud IDE is not running (ide_running false), and when the owner has no working copy: the cloud IDE makes it when the app is opened there. \"note\" says which, and what to do.\n\nUse it before build_dev_app: it builds the working copy by default, which needs the cloud IDE running, or a pushed branch or commit of the repository, which does not. A checkout on a laptop is never built as a working copy: a developer on a laptop pushes to the external repository and builds the branch.\n\nIt needs the privilege VIEW_CODE on the app; a refusal names it. Not available on an appliance.",
+      "description": "Read where an app's code is: its repository (on the IronFlock platform, reachable from the cloud IDE only, or an external one such as GitHub with its address), the repository's default branch and branches, whether the key's owner's cloud IDE is running (ide_running), and the owner's working copy of the app there: its branch and commit. Its upstream, how far it is ahead of or behind it and whether it has uncommitted changes are not answered: in the cloud IDE run `git status` in the working copy yourself.\n\nThe working copy exists only in the cloud IDE, and it is read, built and shown only while the cloud IDE runs. working_copy is null while the cloud IDE is not running (ide_running false), and when the owner has no working copy: the cloud IDE makes it when the app is opened there. \"note\" says which, and what to do.\n\nA development build builds the working copy by default, which needs the cloud IDE running, or a pushed branch or commit of the repository, which does not. A checkout on a laptop is never built as a working copy: a developer on a laptop pushes to the external repository and builds the branch.\n\nIt needs the privilege VIEW_CODE on the app; a refusal names it. Not available on an appliance.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1760,7 +1765,7 @@
     {
       "name": "get_build",
       "title": "Read a build",
-      "description": "Read one build of an app (a development build of build_dev_app, or a release build): its state (BUILDING, SUCCEEDED, FAILED or CANCELED), the error in one sentence, the end of its output, and what was built (the working copy or the repository, branch and commit), where and by whom.\n\nThe answer leads with \"state\" and \"error\", then \"output\": the newest lines of the build's output, at most 400 lines and 20,000 characters, oldest first; \"earlier_lines_left_out\" counts the lines before them, and \"output_truncated\" says that the platform kept only the end of a longer output. \"hint\" is the next step.\n\nReading a build needs the privilege VIEW_CODE on the app. Builds are kept for 30 days. A build that does not exist, is not this app's, or that the key may not read is answered as not found. Not available on an appliance.",
+      "description": "Read one build of an app (a development build, or a release build): its state (BUILDING, SUCCEEDED, FAILED or CANCELED), the error in one sentence, the end of its output, and what was built (the working copy or the repository, branch and commit), where and by whom.\n\nThe answer leads with \"state\" and \"error\", then \"output\": the newest lines of the build's output, at most 400 lines and 20,000 characters, oldest first; \"earlier_lines_left_out\" counts the lines before them, and \"output_truncated\" says that the platform kept only the end of a longer output. \"hint\" is the next step.\n\nReading a build needs the privilege VIEW_CODE on the app. Builds are kept for 30 days. A build that does not exist, is not this app's, or that the key may not read is answered as not found. Not available on an appliance.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -1771,7 +1776,7 @@
             "type": "integer"
           },
           "build_key": {
-            "description": "The build's build_key, from build_dev_app or list_builds.",
+            "description": "The build's build_key, from list_builds.",
             "maximum": 9007199254740991,
             "minimum": 1,
             "type": "integer"
@@ -1920,7 +1925,7 @@
     {
       "name": "get_dev_dashboard_image",
       "title": "Look at an app's dashboard in development",
-      "description": "Look at one page of the dashboard of an app in development, before it is released: as the key's owner's working copy of the app in the cloud IDE has it (.ironflock/board-template.yml as saved there, or .ironflock/mobile-board-template.yml for the mobile board), with the app's development data in the project (the data of its development run, stage DEV). It changes nothing: it writes nothing to the working copy, adds no data backend and starts nothing.\n\nLook only when the look can tell you something: after you built a new dashboard, after a change to its layout or style that affects a whole page, and when the person asks how it looks or says that something looks wrong. Do not look after a change to what one widget shows (its data, its columns, its title); and do not look at the same page again without a change in between: it shows the same.\n\nThe answer is the image (PNG; JPEG for a very large page) and a text with the report: the page shown, the dashboard's pages, whether the picture had stopped changing when it was taken (settled; a live widget or an animation keeps it changing), and every widget that was not drawn, with its state and reason: empty (its data had no rows), failed (it shows an error notice or could not load) or pending (it had not finished when the time was up). A look takes several seconds, up to about a minute when the service is busy; it changes nothing. An account may look once at a time and 4 times a minute.\n\nThe page is shown in a browser window of width x height pixels (default 1440 x 900, 390 x 844 for a page under mobile); full_page shows its whole height, at most 4000 pixels. page names a page of the dashboard as the report's pages name it. A dashboard can have a board for phones besides the one for the desktop: a page under mobile or desktop shows that board (the other one when there is only one; the report's page says which), a page under home or without a root the board that fits the window, at the default size the desktop board.\n\nIt needs the owner's cloud IDE running, with the owner's working copy of the app in it and a dashboard in its board template (get_app_repository says whether the cloud IDE runs and whether there is a working copy), and the app's development data backend in the project (build_dev_app adds it): without any of them it answers a conflict that says which. While the cloud IDE is not running, open the app in Studio's DevStudio to start it, then look again. It shows the project's data, so the key needs data:read; the key's owner needs the privilege VIEW_CODE on the app. An app or a project the owner may not see is answered as not found. Not available on an appliance.",
+      "description": "Look at one page of the dashboard of an app in development, before it is released: as the key's owner's working copy of the app in the cloud IDE has it (.ironflock/board-template.yml as saved there, or .ironflock/mobile-board-template.yml for the mobile board), with the app's development data in the project (the data of its development run, stage DEV). It changes nothing: it writes nothing to the working copy, adds no data backend and starts nothing.\n\nLook only when the look can tell you something: after you built a new dashboard, after a change to its layout or style that affects a whole page, and when the person asks how it looks or says that something looks wrong. Do not look after a change to what one widget shows (its data, its columns, its title); and do not look at the same page again without a change in between: it shows the same.\n\nThe answer is the image (PNG; JPEG for a very large page) and a text with the report: the page shown, the dashboard's pages, whether the picture had stopped changing when it was taken (settled; a live widget or an animation keeps it changing), and every widget that was not drawn, with its state and reason: empty (its data had no rows), failed (it shows an error notice or could not load) or pending (it had not finished when the time was up). A look takes several seconds, up to about a minute when the service is busy; it changes nothing. An account may look once at a time and 4 times a minute.\n\nThe page is shown in a browser window of width x height pixels (default 1440 x 900, 390 x 844 for a page under mobile); full_page shows its whole height, at most 4000 pixels. page names a page of the dashboard as the report's pages name it. A dashboard can have a board for phones besides the one for the desktop: a page under mobile or desktop shows that board (the other one when there is only one; the report's page says which), a page under home or without a root the board that fits the window, at the default size the desktop board.\n\nIt needs the owner's cloud IDE running, with the owner's working copy of the app in it and a dashboard in its board template (get_app_repository says whether the cloud IDE runs and whether there is a working copy), and the app's development data backend in the project (a development build adds it): without any of them it answers a conflict that says which. While the cloud IDE is not running, open the app in Studio's DevStudio to start it, then look again. It shows the project's data, so the key needs data:read; the key's owner needs the privilege VIEW_CODE on the app. An app or a project the owner may not see is answered as not found. Not available on an appliance.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2052,7 +2057,7 @@
     {
       "name": "get_install_quote",
       "title": "Install quote",
-      "description": "Look up what installing a store app in this project would cost, and what would stop it: the exact price the install would bill, every reason it would fail (the owner may not install here, the project's owner has no payment details, a perpetual license allows only free apps), and the other apps' data the app asks to read. Nothing is bought or installed. Use the exact technical app name from search_apps.\n\nThe answer has \"app\", \"price\" and \"price_text\" (per device and period), \"already_installed\", \"blockers\" (empty when nothing stops the install), \"consumes\" (the data of other apps the app asks to read; \"wildcard\" means every app of the project), and \"estimate\" with the platform's quote for device_count devices, when the app is paid. For an app that is in the IronFlock cloud store only (\"is_remote\"), which would be added to this installation first, the price is answered and nothing else of the install: \"not_checked\" says that blockers, billing, whether the project has the app and what it consumes are not known until it is installed. For an owner who may not install in the project, only the blocker that says so is answered. A key restricted to projects or to an app is quoted the public apps and those installed in this project only.\n\ninstall_app installs a free app (price_text \"free\"). A paid app is installed by a person in IronFlock Studio, who sees the price there and confirms the purchase: \"hint\" has the address of the app's page to give them.",
+      "description": "Look up what installing a store app in this project would cost, and what would stop it: the exact price the install would bill, every reason it would fail (the owner may not install here, the project's owner has no payment details, a perpetual license allows only free apps), and the other apps' data the app asks to read. Nothing is bought or installed. Use the exact technical app name from search_apps.\n\nThe answer has \"app\", \"price\" and \"price_text\" (per device and period), \"already_installed\", \"blockers\" (empty when nothing stops the install), \"consumes\" (the data of other apps the app asks to read; \"wildcard\" means every app of the project), and \"estimate\" with the platform's quote for device_count devices, when the app is paid. For an app that is in the IronFlock cloud store only (\"is_remote\"), which would be added to this installation first, the price is answered and nothing else of the install: \"not_checked\" says that blockers, billing, whether the project has the app and what it consumes are not known until it is installed. For an owner who may not install in the project, only the blocker that says so is answered. A key restricted to projects or to an app is quoted the public apps and those installed in this project only.\n\nA paid app is bought by a person in IronFlock Studio, who sees the price there and confirms the purchase: no tool buys an app. \"hint\" says how the app is installed and has the address of the app's page in the project to give them.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2343,6 +2348,7 @@
       "idempotent": true,
       "open_world": true,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -2448,7 +2454,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -2522,7 +2528,7 @@
             "type": "integer"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -2563,6 +2569,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "rows": 50,
         "characters": 50000
@@ -2571,7 +2578,7 @@
     {
       "name": "list_builds",
       "title": "List an app's builds",
-      "description": "List the recent builds of an app, the newest first: development builds (build_dev_app, or Studio's build) and release builds, each with its build_key, state (BUILDING, SUCCEEDED, FAILED or CANCELED), the error in one sentence, what was built, on which device and by whom. get_build reads one with the end of its output.\n\nNarrow it with device_key (a key restricted to projects must give it: a device of one of its projects), kind (DEV or RELEASE) and limit (default 20, at most 200).\n\nIt needs the privilege VIEW_CODE on the app. Builds are kept for 30 days. Not available on an appliance.",
+      "description": "List the recent builds of an app, the newest first: development builds (Studio's build, or one started over the REST API) and release builds, each with its build_key, state (BUILDING, SUCCEEDED, FAILED or CANCELED), the error in one sentence, what was built, on which device and by whom. get_build reads one with the end of its output.\n\nNarrow it with device_key (a key restricted to projects must give it: a device of one of its projects), kind (DEV or RELEASE) and limit (default 20, at most 200).\n\nIt needs the privilege VIEW_CODE on the app. Builds are kept for 30 days. Not available on an appliance.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2675,7 +2682,7 @@
     {
       "name": "list_dev_devices",
       "title": "Devices to develop an app on",
-      "description": "List the devices the key's owner may develop an app on (the privilege DEVELOP on the device), in any of the owner's projects: for each its device_key, name, project (swarm_key), whether it is online, its processor architecture, and the state of the app's development run (dev_state) and of its installed release (prod_state) there, null where it has none. Use it to pick the device for build_dev_app: an online one, preferably one that already has the app's development run. Online devices come first.\n\n\"total\" counts the devices found. At most 100 are answered; a cut answer says the offset to ask again with. The app must be one the owner may develop (VIEW_CODE). Not available on an appliance.",
+      "description": "List the devices the key's owner may develop an app on (the privilege DEVELOP on the device), in any of the owner's projects: for each its device_key, name, project (swarm_key), whether it is online, its processor architecture, and the state of the app's development run (dev_state) and of its installed release (prod_state) there, null where it has none. Use it to see where the app's development run is and which devices a build can go to: an online one. Online devices come first.\n\n\"total\" counts the devices found. At most 100 are answered; a cut answer says the offset to ask again with. The app must be one the owner may develop (VIEW_CODE). Not available on an appliance.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -2796,7 +2803,7 @@
     {
       "name": "list_my_apps",
       "title": "My apps",
-      "description": "List the apps the key's owner may develop or release: their own apps and apps shared with them as a developer, with or without a release (the app store lists only apps with one). For each: app_key, the technical name, display name, owner, whether it is public, whether the owner may develop it (VIEW_CODE: read its code and builds, build_dev_app) and release it (RELEASE: create_release), and for each processor architecture the published version a device of it is given when no version is named (the newest published release that has that architecture READY; one version can be named for several architectures). Development builds are not among them.\n\n\"total\" counts the apps found. At most 100 are answered; a cut answer says the offset to ask again with. A key restricted to one app sees that app. Not available on an appliance.",
+      "description": "List the apps the key's owner may develop or release: their own apps and apps shared with them as a developer, with or without a release (the app store lists only apps with one). For each: app_key, the technical name, display name, owner, whether it is public, whether the owner may develop it (VIEW_CODE: read its code and builds) and release it (RELEASE: create_release), and for each processor architecture the published version a device of it is given when no version is named (the newest published release that has that architecture READY; one version can be named for several architectures). Development builds are not among them.\n\n\"total\" counts the apps found. At most 100 are answered; a cut answer says the offset to ask again with. A key restricted to one app sees that app. Not available on an appliance.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3168,7 +3175,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -3247,7 +3254,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -3292,6 +3299,7 @@
       "idempotent": true,
       "open_world": true,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -3479,7 +3487,7 @@
             "type": "object"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. DEV is refused: a development run takes its parameters from the working copy's .ironflock/env-template.yml.",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. DEV is refused: a development run takes its parameters from the working copy's .ironflock/env-template.yml.",
             "enum": [
               "PROD",
               "DEV"
@@ -3501,6 +3509,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -3548,7 +3557,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which build_dev_app builds. ",
+            "description": "The stage: PROD (the default), the installed release; DEV, the app's development run on the device, which a development build makes. ",
             "enum": [
               "PROD",
               "DEV"
@@ -3586,6 +3595,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -3827,7 +3837,7 @@
     {
       "name": "sync_app_to_store",
       "title": "Add app to store",
-      "description": "Copy an app from the IronFlock cloud store into THIS installation's own app store, so it can be installed on projects and devices here. This is the 'Synchronize' action of the app store page.\n\nUse it when the user wants an app from the cloud-store section of search_apps results to be available here, without installing it into a project yet. You do NOT need it before install_app — that installs a cloud-store app directly. Syncing is free, creates no project link and no data, and makes the app available to everyone on this installation.\n\nThe answer has the app's app_key in this installation.",
+      "description": "Copy an app from the IronFlock cloud store into THIS installation's own app store, so it can be installed on projects and devices here. This is the 'Synchronize' action of the app store page.\n\nUse it when the user wants an app from the cloud-store section of search_apps results to be available in this installation's store, without installing it into a project. Syncing is free, creates no project link and no data, and makes the app available to everyone on this installation.\n\nThe answer has the app's app_key in this installation.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -3916,6 +3926,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }
@@ -4233,6 +4244,7 @@
       "idempotent": true,
       "open_world": false,
       "appliance_only": false,
+      "keys_endpoint_only": true,
       "limits": {
         "characters": 50000
       }

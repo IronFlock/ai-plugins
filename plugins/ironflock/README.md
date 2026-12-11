@@ -15,21 +15,25 @@ works with both.
 - "Why does the vibration app on press-3 send no data?"
 - "What was the average spindle temperature per shift last week?"
 - "What is the OEE of line 2 this month, and which stops cost us most?"
-- "Update the camera app on all devices of this project."
+- "Which app in the store reads Siemens S7 PLCs, and what would it cost on ten devices?"
 - "Send me an email when the oil temperature of a press goes above 90 °C."
 - "Connect this machine as a new device in project Test." (Claude Code)
 
-Claude reads first and asks before it changes anything: installing, updating,
-stopping or removing an app, creating or deleting a device, an alarm or a
-transform. For an app that costs money it shows the price before it asks.
+Claude reads first and asks before it changes anything: an alarm or a
+transform. Claude's connection to IronFlock has no tool that acts on a
+device: installing, updating, starting, stopping or configuring an app,
+calling a function an app offers on a device, and adding or deleting a device
+are done by you in IronFlock Studio. Claude says where, names the devices and
+shows what an app costs.
 
 ## Skills
 
 - `ironflock-connect`: connects Claude to IronFlock, checks the connection,
   and explains which permissions a sign-in or API key grants.
 - `ironflock-fleet`: devices, the apps on them, alarms, logs and the audit
-  log; finds out why something does not work, and changes apps, devices and
-  alarms with your agreement.
+  log; finds out why something does not work, changes alarms with your
+  agreement, and says where in IronFlock Studio you install, start, stop or
+  update an app or add a device.
 - `ironflock-data`: finds a project's tables, queries the project database
   (PostgreSQL with TimescaleDB) with read-only SQL, reads the files apps
   store, saves transforms that keep a derived figure live for boards, and
@@ -73,7 +77,7 @@ Reload plugins or restart Claude Code, open `/mcp`, choose the IronFlock cloud s
 
 - The cloud connection sends MCP requests to IronFlock’s cloud API. A direct appliance connection sends them to the configured appliance endpoint. When an appliance is accessed through the cloud, its requests and results pass through the cloud.
 - Each connected client receives its own access and refresh tokens. The grant is limited by the IronFlock account, scopes, and project or app restriction. End it under **Account Settings → Developer → App sign-ins** in the issuing Studio.
-- The tool results Claude reads become part of your conversation. These may include project and device names, logs, alarms, audit entries, SQL results, and app files. Changing tools can install or remove apps, change devices, alarms or transforms, and run device operations. Claude names the instance and asks for confirmation before a change.
+- The tool results Claude reads become part of your conversation. These may include project and device names, logs, alarms, audit entries, SQL results, and app files. Changing tools can create, change and delete alarms and transforms, have boards built, and create and release apps. No tool acts on a device. Claude names the instance and asks for confirmation before a change.
 - Enter credentials only at the instance’s sign-in or in a separately configured client’s secret settings. The plugin does not ask for keys or tokens in chat.
 - **Commands.** The plugin holds no scripts, hooks or programs; its files are
   Markdown. Only `ironflock-cli` has Claude run something: the `ironflock`

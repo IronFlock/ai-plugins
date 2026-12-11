@@ -9,7 +9,10 @@ metadata:
 
 In the hosted IDE, the folder directly below `~/apps` identifies the app, even
 when the editor opens a subdirectory. Use the workspace's app-scoped IronFlock
-MCP connection. Resolve its `app_key` with `list_my_apps`. Use
+MCP connection. Only that connection has the tools that build, start and stop
+the development run and call the app's own tools; the connection of the
+`ironflock` plugin does not, and there the user does these in DevStudio.
+Resolve its `app_key` with `list_my_apps`. Use
 `list_dev_devices` to find the device and its project (`swarm_key`). Honor a
 target the user already selected. For a build use an online device the user may
 develop on. For runtime logs use the device with the relevant DEV run. If
