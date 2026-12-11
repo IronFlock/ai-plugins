@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.38 - 2026-12-11
 
 - Claude's connection to IronFlock no longer acts on a device. Installing, updating, starting, stopping, configuring or removing an app, calling a function an app offers on a device, asking an app's own AI agent, and adding or deleting a device are done by a person in IronFlock Studio. `ironflock-fleet` reads the state, names the devices, shows what an app costs with the link to its page in Studio, says where the step is done, and checks the result afterwards. It still creates, changes, pauses and deletes alarms with your agreement.
 - `ironflock-connect` no longer recommends the permissions for device actions, as they add no tool to the connection.
