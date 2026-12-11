@@ -162,6 +162,30 @@ def check_tool_names() -> tuple[int, list[str]]:
             problems.append(f"min-api-version {minimum}: unexpected {found}")
         elif expected is not None and not any(expected in f for f in found):
             problems.append(f"min-api-version {minimum}: expected '{expected}', got {found}")
+    # A tool of the API's endpoint for API keys only: no skill of `ironflock`
+    # may list or name it, a skill of `ironflock-dev` may.
+    keyed = "metadata:\n  mcp-tools: list_devices ping\n  min-api-version: 2.0.0\n"
+    for plugin, meta, body, expected in (
+        ("ironflock", keyed, "Call `list_devices`.", "metadata.mcp-tools: 'ping' is a tool of the API's endpoint for API keys only"),
+        ("ironflock", LISTED + "  min-api-version: 2.0.0\n", "Then `ping`.", "names the tool 'ping', which is a tool of the API's endpoint for API keys only"),
+        ("ironflock", LISTED + "  min-api-version: 2.0.0\n", "Call `list_devices`.", None),
+        ("ironflock-dev", keyed, "Call `ping`.", None),
+    ):
+        cases += 1
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_skill(root, plugin, "s", meta, body)
+            found = check_tools.check(root, CATALOGUE, "2.0.1", {"ping"})
+        if expected is None and found:
+            problems.append(f"keys-only tool in {plugin}: unexpected {found}")
+        elif expected is not None and not any(expected in f for f in found):
+            problems.append(f"keys-only tool in {plugin}: expected '{expected}', got {found}")
+    cases += 1
+    with tempfile.TemporaryDirectory() as tmp:
+        marked = Path(tmp) / "tools.json"
+        marked.write_text(json.dumps({"tools": [{"name": "ping", "keys_endpoint_only": True}, {"name": "list_devices"}]}))
+        if check_tools.catalogue_keys_only(marked) != {"ping"}:
+            problems.append(f"catalogue_keys_only: {check_tools.catalogue_keys_only(marked)}")
     # Front matter that cannot be read fails a skill that must have the list.
     cases += 1
     found = run_tool_case("ironflock", "", "", "---\nname: s\nmetadata:\n  mcp-tools: ping\n\nBody.\n")
@@ -196,7 +220,8 @@ def check_tool_names() -> tuple[int, list[str]]:
             problems.append(f"vendor of an older API: expected a refusal, got exit {code}: {out}")
     # The real skills against the vendored catalogue.
     cases += 1
-    found = check_tools.check(REPO, check_tools.catalogue_names(check_tools.CATALOGUE))
+    found = check_tools.check(REPO, check_tools.catalogue_names(check_tools.CATALOGUE), None,
+                              check_tools.catalogue_keys_only(check_tools.CATALOGUE))
     problems += [f"this repository: {f}" for f in found]
     return cases, problems
 

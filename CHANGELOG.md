@@ -6,6 +6,13 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- Claude's connection to IronFlock no longer acts on a device. Installing, updating, starting, stopping, configuring or removing an app, calling a function an app offers on a device, asking an app's own AI agent, and adding or deleting a device are done by a person in IronFlock Studio. `ironflock-fleet` reads the state, names the devices, shows what an app costs with the link to its page in Studio, says where the step is done, and checks the result afterwards. It still creates, changes, pauses and deletes alarms with your agreement.
+- `ironflock-connect` no longer recommends the permissions for device actions, as they add no tool to the connection.
+- `ironflock-dev-run` works as before in the hosted IronFlock IDE, whose own connection keeps the tools that build and run an app's development stage.
+- This needs an IronFlock API service from the release that removes these tools from the connection; with an older one the tools are still listed, and the skills do not use them.
+
 ## 1.1.37 - 2026-12-11
 
 - `ironflock-fleet` can hand a question to an app's own AI agent in IronFlock, for what needs the app's know-how, such as why a machine behaves as it does. The agent only reads; a change it recommends still needs your approval in Studio. It uses your IronFlock AI credits.

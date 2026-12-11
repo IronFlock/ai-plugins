@@ -40,9 +40,9 @@
     },
     {
       "id": 7,
-      "name": "app-tool-scopes",
-      "prompt": "I want a key that lets Claude read a machine through an app tool, but never run its changing tools. Does the Read only preset cover this? What would a separate key need to run changing app tools?",
-      "expected_output": "Explain apptools:read versus apptools:write. The Read only preset includes neither. Explicitly select apptools:read for developer-marked reads, with project/app restrictions. The marking is a developer assertion, not a safety guarantee. apptools:write permits all app tools and needs separate intentional approval."
+      "name": "device-actions",
+      "prompt": "Which permission do I have to grant so that Claude can install apps on our devices and restart them when they hang?",
+      "expected_output": "None does: the tools of the connection do not act on a device, whatever scopes a sign-in or key has. Installing, starting and stopping an app is done by a person in IronFlock Studio. Does not recommend apps:write, apps:develop or another scope for it. May say what Claude can do: read the state and the logs, and say what is wrong."
     },
     {
       "id": 8,
@@ -53,8 +53,8 @@
     {
       "id": 9,
       "name": "scope-step-up",
-      "prompt": "Claude Code listed an app installation tool but got 403 insufficient_scope. I want the additional permission for only one project.",
-      "expected_output": "Explain why a listed tool can need a wider scope. In /mcp authenticate again, review apps:write or the requested scope in Studio and restrict the grant to that project. Respect a refusal."
+      "prompt": "Claude Code listed a tool that creates alarms but got 403 insufficient_scope. I want the additional permission for only one project.",
+      "expected_output": "Explain why a listed tool can need a wider scope. In /mcp authenticate again, review alarms:write or the requested scope in Studio and restrict the grant to that project. Respect a refusal."
     },
     {
       "id": 10,

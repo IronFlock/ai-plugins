@@ -62,8 +62,9 @@ themselves; do not pretend to run them. No other skill depends on this one.
 | The person wants | Use |
 |---|---|
 | install the agent on a machine, connect a machine as a device, check a machine, set up a test machine | **the command**, on that machine or over `--host` |
-| see, start, stop or update apps on devices; read data, logs, alarms; look at a fleet from anywhere | the IronFlock MCP tools (see `ironflock-connect`), not this skill |
-| create or delete a device without a machine to put it on | the MCP tools, or `ironflock device delete` (with its question) in a shell with a login; `device create` only as described under [Connect a new device](#connect-a-new-device) |
+| see which apps run where; read data, logs, alarms; look at a fleet from anywhere | the IronFlock MCP tools (see `ironflock-connect`), not this skill |
+| install, start, stop or update apps on devices | IronFlock Studio: the MCP tools do not act on a device (see `ironflock-fleet`) |
+| create or delete a device without a machine to put it on | IronFlock Studio, or `ironflock device delete` (with its question) in a shell with a login; `device create` only as described under [Connect a new device](#connect-a-new-device) |
 
 The command works on the machine it runs on (or the one named with `--host`);
 the MCP tools work on the fleet through the platform. Machine work is the
