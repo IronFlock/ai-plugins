@@ -6,6 +6,14 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## 1.1.37 - 2026-12-11
+
+- `ironflock-fleet` can hand a question to an app's own AI agent in IronFlock, for what needs the app's know-how, such as why a machine behaves as it does. The agent only reads; a change it recommends still needs your approval in Studio. It uses your IronFlock AI credits.
+- `ironflock-data` has a board built or changed by IronFlock's AI, after you agreed what it is to show (this needs the permission to change data and uses your IronFlock AI credits), and reads how a board and its widgets are set up.
+- `ironflock-data` reads the SQL behind a transform in full before it changes it.
+- `ironflock-fleet` answers questions about IronFlock itself from the documentation, and can estimate hardware and engineering costs with typical rates when you have no prices of your own.
+- These need an IronFlock API service that offers the new tools; with an older one the skills work as before.
+
 ## 1.1.36 - 2026-12-11
 
 - `ironflock-data` shows a board or a chart inside the chat, in the IronFlock cloud, where the client shows views (Claude, ChatGPT). The agent shows a board when you ask to see one, and composes a chart when figures over time or across categories read better as a chart: live from the tables and transforms of the project's apps, or as a snapshot of rows it already has, such as a query result. It reads the chart types and their rules from IronFlock first, saves a computed figure as a transform before it charts it live (with your yes), and always gives the link into IronFlock in its answer, as not every client shows views. Views only show; they change nothing. The new reference is `references/views.md`.
