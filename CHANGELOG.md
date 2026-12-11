@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.37 - 2026-12-11
 
 - `ironflock-fleet` can hand a question to an app's own AI agent in IronFlock, for what needs the app's know-how, such as why a machine behaves as it does. The agent only reads; a change it recommends still needs your approval in Studio. It uses your IronFlock AI credits.
 - `ironflock-data` has a board built or changed by IronFlock's AI, after you agreed what it is to show (this needs the permission to change data and uses your IronFlock AI credits), and reads how a board and its widgets are set up.
