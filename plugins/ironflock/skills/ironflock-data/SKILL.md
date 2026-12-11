@@ -1,8 +1,8 @@
 ---
 name: ironflock-data
-description: Answer questions from an IronFlock project's data through IronFlock's MCP tools - find the right tables, query the project database (PostgreSQL with TimescaleDB) with read-only SQL, read the files apps store, save custom transforms that keep a derived figure live for boards, and show a board or a chart of the data inside the chat. Use this whenever the user asks what data a project collects, asks for values, trends, averages, counts, totals, the current state of machines or assets, a comparison over time, wants data from an app's tables or files, wants a KPI such as OEE, availability or a shift total on a board, wants to see a board or a chart of the data in the conversation, or wants to create, change or delete a transform. For devices, apps, alarms and logs use ironflock-fleet.
+description: Answer questions from an IronFlock project's data through IronFlock's MCP tools - find the right tables, query the project database (PostgreSQL with TimescaleDB) with read-only SQL, read the files apps store, save custom transforms that keep a derived figure live for boards, read how a board is built, have a board built or changed, and show a board or a chart of the data inside the chat. Use this whenever the user asks what data a project collects, asks for values, trends, averages, counts, totals, the current state of machines or assets, a comparison over time, wants data from an app's tables or files, wants a KPI such as OEE, availability or a shift total on a board, wants to see a board or a chart of the data in the conversation, wants a dashboard created or changed or asks what a widget on it shows, or wants to create, change or delete a transform. For devices, apps, alarms and logs use ironflock-fleet.
 metadata:
-  mcp-tools: list_projects list_devices check_app_status get_schema execute_sql save_transform delete_transform list_dashboards get_dashboard_image list_app_files read_app_file
+  mcp-tools: list_projects list_devices check_app_status get_schema execute_sql save_transform delete_transform list_dashboards get_dashboard_image get_dashboard_details get_widget_details ask_board_builder show_board describe_chart_types show_chart list_app_files read_app_file
   min-api-version: 2.0.0
 ---
 
@@ -40,7 +40,8 @@ Select the instance before looking up a project. Name it in the findings and in 
   day, per device or machine.
 - **Mind the result size.** A query answers 100 rows unless you ask for more,
   1,000 at most, and an answer too large for the reply is cut. Never page
-  through history to collect raw rows.
+  through history to collect raw rows. An image stored in a column comes back
+  as a note of its size, not as the picture.
 - **Queries only read.** Only `SELECT` and `WITH` queries run, under the
   person's own rights. A refusal is the answer; do not look for a way around
   it.
@@ -50,8 +51,9 @@ Select the instance before looking up a project. Name it in the findings and in 
 - **Talk about apps, not schemas.** Name apps by their display name and
   values by what they mean, with their units. Internal names such as
   `databackend_123` belong in SQL, not in the answer.
-- **Changes to transforms need a yes.** Saving and deleting a transform
-  change what boards show. Show what you will save or delete and wait for
+- **Changes to transforms and boards need a yes.** Saving and deleting a
+  transform change what boards show, and a board that is built or changed is
+  changed at once. Say what you will save, delete or have built and wait for
   the person's explicit agreement.
 
 ## Find the project and its tables
@@ -59,9 +61,12 @@ Select the instance before looking up a project. Name it in the findings and in 
 1. When the person has not named the project, `list_projects`; with several,
    ask which.
 2. `get_schema` describes the project: each app with its display name and its
-   schema, the tables with their columns, types, units and descriptions, the
-   transforms with their definitions, and notes with rules for SQL against
-   them. Read the notes. When you know which app holds the data, ask for that
+   schema, the tables and transforms with their columns, types, units and
+   descriptions, and notes with rules for SQL against them. Read the notes.
+   The SQL behind a view or transform is not in this listing: ask for it with
+   `objects`, the names of the ones you need, in one call. That is also the way
+   to see the full columns of a few tables of a large project. Do not query
+   `information_schema` or `pg_catalog`; `execute_sql` refuses them. When you know which app holds the data, ask for that
    app's schema only: it is complete and shorter. For a project with many
    apps the first answer is an index of table and column names only; then ask
    again for the app you need before writing SQL.
@@ -174,6 +179,29 @@ The project database and its tables:
 define their tables,
 [Data Backend](https://ironflock.com/docs/app-development/data-backend/).
 
+## Read, build and change boards
+
+Where the server offers these tools:
+
+- **What a board shows.** `list_dashboards`, then `get_dashboard_details` for
+  its pages and widgets and `get_widget_details` for one widget's settings and
+  the data it reads. `get_dashboard_image` shows what it looks like. Use them
+  to explain a figure on a board or to find out where it comes from.
+- **Build or change one.** `ask_board_builder` hands the job to IronFlock's AI,
+  which knows the widgets and their layout. First agree with the person what the
+  board is to show, then send one complete request: the purpose and audience,
+  the figures, the apps and tables they come from (from `get_schema`), and for a
+  change the `dashboard_key` and what to leave as it is. The builder cannot ask
+  back, and it acts at once, without a further approval.
+- A run takes a while and uses the account's IronFlock AI credits. While the
+  answer says `status: "running"`, call `ask_board_builder` again with the
+  `conversation_id` and no `request`; never send the request again meanwhile.
+  Corrections go into the same conversation.
+- **Check the result** with `get_dashboard_image` before you report it, and
+  give the person the link.
+
+Without these tools, boards are built in Studio's board editor.
+
 ## Files that apps store
 
 Apps also store files: reports, exports, images, logs written as files.
@@ -209,7 +237,9 @@ the others read it; the steps of one computation stay in one query.
 
 1. `get_schema`: the source tables, and the transforms that exist. Saving
    under an existing name replaces that transform, its SQL and its
-   descriptions; choose a new name unless replacing is the point.
+   descriptions; choose a new name unless replacing is the point. Before you
+   change one, read its current SQL with `get_schema` and its name in
+   `objects`.
 2. Write one `SELECT` (or `WITH`) that:
    - reads the sources schema-qualified;
    - bounds its own time range (`WHERE tsp > now() - interval '30 days'`):
@@ -238,8 +268,10 @@ give the lower one a schedule at least as frequent.
 
 `delete_transform` removes it for good, and the widgets bound to it stop
 showing data. Check its name in `get_schema`, name the boards of the project
-that might use it (`list_dashboards`; whether a board's widgets read it is
-visible in Studio's board editor), and delete only after an explicit yes.
+that might use it (`list_dashboards`; `get_dashboard_details` and
+`get_widget_details` show what a board's widgets read, where the server offers
+them, otherwise Studio's board editor does), and delete only after an explicit
+yes.
 
 Custom transforms in Studio:
 [Custom Transforms](https://ironflock.com/docs/data-handling/#custom-transforms).

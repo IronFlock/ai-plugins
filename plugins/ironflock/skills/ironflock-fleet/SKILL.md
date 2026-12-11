@@ -1,8 +1,8 @@
 ---
 name: ironflock-fleet
-description: Look after an IronFlock fleet through IronFlock's MCP tools - devices, the apps on them, alarms, logs and the audit log - and find out why something does not work. Use this whenever the user asks which devices are online, what runs where, why a device or an app is not working or sends no data, wants to read an app's or a device's logs, asks who changed something, wants to install, update, start, stop or remove an app, create or delete a device, create, change, pause or delete an alarm, asks what an app costs, or wants an app's own tools to read or change something on a machine. In the hosted IDE, route unqualified requests for the current app’s logs or status to ironflock-dev-run. For questions about the data itself (tables, SQL, transforms) use ironflock-data.
+description: Look after an IronFlock fleet through IronFlock's MCP tools - devices, the apps on them, alarms, logs and the audit log - and find out why something does not work. Use this whenever the user asks which devices are online, what runs where, why a device or an app is not working or sends no data, wants to read an app's or a device's logs, asks who changed something, wants to install, update, start, stop or remove an app, create or delete a device, create, change, pause or delete an alarm, asks what an app costs, wants an app's own tools to read or change something on a machine or its own AI agent to look into a question, or asks how something in IronFlock works. In the hosted IDE, route unqualified requests for the current app’s logs or status to ironflock-dev-run. For questions about the data itself (tables, SQL, transforms) use ironflock-data.
 metadata:
-  mcp-tools: list_projects list_devices list_project_apps check_app_status get_app_logs get_device_logs get_appliance_health get_appliance_logs query_audit_log list_alarms create_alarm update_alarm delete_alarm get_schema list_app_tools read_app_tool call_app_tool set_app_state update_app uninstall_app search_apps get_app_details get_install_quote install_app sync_app_to_store estimate_project_cost create_device delete_device
+  mcp-tools: list_projects list_devices list_project_apps check_app_status get_app_logs get_device_logs get_appliance_health get_appliance_logs query_audit_log list_alarms create_alarm update_alarm delete_alarm get_schema list_app_tools read_app_tool call_app_tool ask_app_agent docs_search get_reference_rates set_app_state update_app uninstall_app search_apps get_app_details get_install_quote install_app sync_app_to_store estimate_project_cost create_device delete_device
   min-api-version: 2.2.0
 ---
 
@@ -243,6 +243,40 @@ way to ask an app about its machine.
 
 The result is the app's answer; report it in plain words.
 
+### Hand the question to the app's agent
+
+`ask_app_agent` runs the app's own agent in IronFlock: it has the developer's
+instructions and picks the app's tools and data itself. Where the server offers
+it:
+
+| The question | Do this |
+|---|---|
+| one reading or value you know the tool for | `read_app_tool` |
+| needs the app's know-how: why a machine behaves so, what a fault code means here, what to check next | `ask_app_agent` |
+| changes something | `call_app_tool`, with the person's approval |
+
+- Write the request so that it stands on its own: the agent sees nothing of
+  your conversation and cannot ask back. Name the device, the machine, the time
+  and what you already know.
+- The agent only reads. When it recommends a change, tell the person, and make
+  it with `call_app_tool` if they want it.
+- A run uses the account's IronFlock AI credits. One good request is better
+  than several vague ones.
+- An answer with `status: "running"` is not finished: call `ask_app_agent`
+  again with the same app, the `conversation_id` and no `request`, until it is
+  `done` or `failed`. Never send the request a second time meanwhile. A follow-up
+  question goes into the same conversation, with `conversation_id` and a new
+  `request`.
+- The answer is an agent's reading of the app's data, not proof. Check what
+  matters with the data or the logs before you act on it.
+
+## Questions about IronFlock itself
+
+For how something in IronFlock works (setup, features, SDKs, licensing,
+installation), search the documentation with `docs_search` where the server
+offers it, in the person's language, and give the links it returns. Do not
+answer from memory what the documentation can say.
+
 ## Change apps on devices
 
 Before every change: `list_devices` (and `list_project_apps` for the app's
@@ -301,7 +335,9 @@ app from a device group is changed through the group in Studio.
 
 For a price without installing, or the cost of a whole project, use
 `estimate_project_cost`. It never invents prices: hardware and services
-outside IronFlock enter it only with prices the person gave. On an appliance,
+outside IronFlock enter it only with prices the person gave. When they have
+none and want an estimate anyway, `get_reference_rates` has typical ranges for
+edge hardware and engineering days; say that these are assumptions, not quotes. On an appliance,
 `sync_app_to_store` adds an app from the IronFlock cloud store to the
 appliance's own store without installing it, and makes it available to
 everyone on that appliance. Use it only when the person wants exactly that,

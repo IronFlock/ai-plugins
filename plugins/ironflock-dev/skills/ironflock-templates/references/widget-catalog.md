@@ -33,17 +33,17 @@ A versatile chart widget for visualizing data as line charts, bar charts, or sca
 
 **Not for:**
 - Parts of a whole, shares, or percentages that add up to 100%, when the parts are a fixed set that arrive as columns of one row (or as one value each) — use widget-doughnut. When the categories are ROWS of the result (one row per cause or program, e.g. a GROUP BY), the doughnut cannot show them; this widget's own bar mode can (dataseries[].type: 'bar', axis.timeseries: false, the category on the x axis).
-- A single current number, reading or KPI with no second dimension to plot — use widget-value, or widget-gauge when it should be read against a min/max range.
+- A single current number, reading or KPI with no second dimension to plot — use a widget-markdown card, or widget-gauge when it should be read against a min/max range.
 - Records the user needs to read row by row, or data with more columns than an x and a y — use widget-table.
 - Intensity or density across two categorical dimensions at once, i.e. a matrix or calendar grid — use widget-heatmap.
 - How long an entity stayed in each discrete state over time (state timelines, machine mode history, up/down periods drawn as spans). A bar chart of state durations is the wrong shape — use widget-statehistory.
 - Anything positioned by geographic coordinates — use widget-mapbox.
 - A single binary or few-valued status shown as an indicator rather than plotted — use widget-signal, or widget-switch when the user must also be able to toggle it.
-- Free text, headings or explanatory prose — use widget-label, widget-textbox or widget-markdown.
+- Free text, headings or explanatory prose — use widget-markdown or widget-textbox, or widget-label for a short heading.
 
 ### widget-value
 
-A simple numeric value display widget for showing key metrics with labels and units. Use this widget to prominently display important numbers like sensor readings, KPIs, or any scalar value that already exists in the data — the widget performs NO aggregation (no count/sum/avg; the only reduction is averaging the latest N readings via advanced.averageLatest).
+A simple numeric value display widget for showing key metrics with labels and units. It shows a scalar value that already exists in the data and is set up in the board editor without markup — the widget performs NO aggregation (no count/sum/avg; the only reduction is averaging the latest N readings via advanced.averageLatest).
 
 **Data shape:** One number per entry: dataseries[].data[].value, with an optional timestamp for freshness checks (advanced.maxLatency) and averaging over the latest N readings. Label, unit and decimal precision are set per entry. A pivot column produces one readout per distinct value. The subtitle can be bound as well, and shown as a local date and time when it holds a timestamp (subTitleType).
 
@@ -58,7 +58,7 @@ A simple numeric value display widget for showing key metrics with labels and un
 - Its share of a total — use widget-doughnut when the parts are a fixed set that arrive as columns of one row (or as one value each); when the parts are rows of the result (one row per cause or program), use widget-linechart with dataseries[].type: 'bar'.
 - A figure, or several figures that belong together, shown in their context — a KPI card, the current readings of one machine, one shift's output and scrap — use widget-markdown, laid out in HTML, with valueType 'number' and precision for the decimals, a bound tsp with maxLatency to hide stale readings, and text sized to the tile with container units (cqh, cqw).
 - Several fields of many entities side by side — use widget-table.
-- Text rather than a figure — use widget-label.
+- Text rather than a figure — use widget-markdown, or widget-label for a simple short text.
 
 ### widget-gauge
 
@@ -72,7 +72,7 @@ A circular gauge widget for displaying single numeric values within a defined ra
 - One gauge per machine or site should be generated from one column (bind it to data[].pivot).
 
 **Not for:**
-- A number with no natural minimum and maximum — a total, a count, a price. Use widget-value; an invented range makes the dial meaningless.
+- A number with no natural minimum and maximum — a total, a count, a price. Use a widget-markdown card; an invented range makes the dial meaningless.
 - How the value got here or where it is heading — a gauge shows only the latest point. Use widget-linechart.
 - A share of a total — use widget-doughnut when the parts are a fixed set that arrive as columns of one row (or as one value each); when the parts are rows of the result (one row per cause or program), use widget-linechart with dataseries[].type: 'bar'.
 - A tank, pump, valve or other industrial asset that should be drawn as itself rather than as a dial — use widget-scada.
@@ -91,7 +91,7 @@ A signal indicator widget for displaying status using colored shapes. Use this w
 
 **Not for:**
 - An indicator the user must also be able to switch — use widget-switch; this widget is display-only.
-- The number behind the status — use widget-value, or widget-gauge to show it against a range.
+- The number behind the status — use a widget-markdown card, or widget-gauge to show it against a range.
 - How long it has been in that state, or when it last changed — use widget-statehistory.
 - An industrial asset that should look like itself — use widget-scada.
 - A one-off event announcement rather than a standing condition — use widget-toast.
@@ -113,7 +113,7 @@ A doughnut/pie chart widget for visualizing proportional data as circular segmen
 - Shares whose categories are ROWS of the result — one row per cause, program or machine, such as a GROUP BY cause with summed minutes — or whose categories are not known in advance. The slices are a fixed list written in the config and the widget never turns rows into slices, so such data draws one 100% slice. Use widget-linechart with dataseries[].type: 'bar' and axis.timeseries: false (the category on the x axis), or widget-table when the exact numbers matter.
 - A quantity changing over time — a doughnut has no time dimension. Use widget-linechart.
 - Which state something was in over time, and when — use widget-statehistory. Total time per state, once aggregated into columns of one row, can be shown here as shares.
-- A single figure with no parts — use widget-value, or widget-gauge when it has a meaningful minimum and maximum; a doughnut of one slice is always 100%.
+- A single figure with no parts — use a widget-markdown card, or widget-gauge when it has a meaningful minimum and maximum; a doughnut of one slice is always 100%.
 - Reading exact numbers rather than proportions — use widget-table, or a bar chart with dataseries[].styling.showValueLabels enabled.
 
 ### widget-table
@@ -132,7 +132,7 @@ A data table widget for displaying structured information in rows and columns. U
 
 **Not for:**
 - Spotting a trend, comparing magnitudes, or seeing a distribution — use widget-linechart; a table makes the reader do the work a chart does for them.
-- One number that matters more than the rest — use widget-value, or widget-gauge to read it against a range.
+- One number that matters more than the rest — use a widget-markdown card, or widget-gauge to read it against a range.
 - Shares of a total — use widget-doughnut when the parts are a fixed set that arrive as columns of one row (or as one value each); when the parts are rows of the result (one row per cause or program), use widget-linechart with dataseries[].type: 'bar'.
 - Text written by hand rather than queried — use widget-markdown.
 - One record — a single row such as an asset's current settings or the record a detail page shows (a tableRef with limit 1, or filtered to one key) — use widget-markdown with HTML laid out for that record, one data[] entry per field; a table of one row reads like a spreadsheet cell.
@@ -187,7 +187,7 @@ A Mapbox-powered geospatial visualization widget for displaying location-based d
 **Not for:**
 - Coordinates that are only incidental, where the real question is a measured value over time — use widget-linechart.
 - Positions on a floor plan, schematic or photo rather than on the earth — use widget-overlay.
-- Distance, speed or dwell time presented as numbers — use widget-value or widget-table.
+- Distance, speed or dwell time presented as numbers — use a widget-markdown card or widget-table.
 - How long an asset stayed in each place or state — use widget-statehistory.
 
 ### widget-scada
@@ -207,22 +207,23 @@ A SCADA symbol widget that renders interactive industrial SVG symbols from the T
 - A bounded reading that only needs a dial — use widget-gauge.
 - A plain on/off indicator with no industrial meaning — use widget-signal, or widget-switch when it must be toggled.
 - The history of the asset's values or states — use widget-linechart or widget-statehistory.
+- Text on the drawing — a part's name, or one short reading beside its symbol — use widget-label placed on or next to it.
 
 ## Content and media
 
 ### widget-label
 
-A lightweight label widget for displaying a single configurable text string. Use this widget for headings, captions, status indicators, KPI labels, or any place a dashboard needs simple styled text.
+A lightweight label widget for displaying a single configurable text string. Use this widget for headings, captions, section titles, short standing notes and labels on a SCADA drawing.
 
-**Data shape:** A single text string, static or bound to one data value, plus typography and background styling. No series and no records.
+**Data shape:** A single short text string, fixed or bound to one data value, plus typography and background styling. No series and no records.
 
 **Use when:**
-- A dashboard needs a heading, caption, section title or short standing note.
-- One short data-driven string should be shown prominently — a current mode, an operator name, a status word.
-- Styling must be controlled directly (size, weight, alignment, colour, background) without writing markup.
+- Really only a simple short text is needed — a heading, a caption, a section title, a short standing note.
+- A label on a widget-scada drawing: a part's name, or one short reading placed on or beside its symbol.
+- Styling must be controlled directly (size, weight, alignment, colour, background) through settings.
 
 **Not for:**
-- A number that deserves emphasis with a unit and a precision — use widget-value.
+- A value that needs its context — its label, unit, period, target or a state colour — or that belongs with other values: a KPI, a machine's current readings, a status panel. Use a widget-markdown card laid out in HTML.
 - Several paragraphs, or a title / subtitle / body structure — use widget-textbox.
 - Lists, links, tables, code or any markup, or prose interpolating several live values — use widget-markdown.
 - A short-lived message announcing that something just happened — use widget-toast.
@@ -239,14 +240,14 @@ A rich text display widget with three configurable sections: title, subtitle, an
 - The text is partly static and partly data-driven, and the sections should be coloured or sized differently.
 
 **Not for:**
-- One line of text — use widget-label.
+- One simple short text, such as a heading or a caption — use widget-label.
 - Markup: lists, links, tables, code, or several interpolated values in running prose — use widget-markdown.
-- Numbers that should read as figures with units — use widget-value.
+- Numbers that should read as figures with units — use a widget-markdown card (valueType 'number', precision).
 - A transient message about something that just happened — use widget-toast.
 
 ### widget-markdown
 
-A markdown rendering widget for displaying formatted text with dynamic variable substitution. Use this widget for documentation, instructions, dynamic reports, or any rich text content on dashboards.
+A markdown rendering widget for displaying formatted text with dynamic variable substitution: documentation, instructions, reports, and cards that show live values. Supports full Markdown syntax including headers, lists, tables, links, and code blocks, plus HTML and CSS.
 
 **Data shape:** A Markdown document (HTML allowed), with {{variableName}} placeholders substituted from data[] entries that each bind a label to a live value — in the text, and in HTML attribute values such as style, class, href and src.
 
@@ -256,10 +257,10 @@ A markdown rendering widget for displaying formatted text with dynamic variable 
 - A narrative should incorporate live numbers, e.g. 'Line 3 produced {{units}} units today'.
 - Hand-written HTML should follow the data — a banner whose colour comes from a column (style="background: {{stateColor}}"), a link or image whose address does.
 - The fields of ONE record — an asset's current settings, a machine's nameplate, the record a detail page shows — laid out as a card in HTML (a heading with its name, labels and values in two columns, units next to the values, a state as a badge from a colour column), each field one data[] entry bound with a valueRef filtered to that record. Never a widget-table of one row.
-- A figure, or several figures that belong together, shown in their context — a KPI card, the current readings of one machine, one shift's output and scrap. data[].valueType 'number' with data[].precision rounds a reading, 'timestamp' shows a time as a local date and time, and a bound data[].tsp with data[].maxLatency leaves out a stale reading. Text follows the tile's size with container units in a <style> element (font-size: 30cqh).
+- A value from the data that needs its context, or several values that belong together: a KPI card, the current readings of one machine, one shift's output and scrap. Prefer this card to widget-value, and to widget-label unless a simple short text is enough. data[].valueType 'number' with data[].precision rounds a reading, 'timestamp' shows a time as a local date and time, and a bound data[].tsp with data[].maxLatency leaves out a stale reading. Text follows the tile's size with container units in a <style> element (font-size: 30cqh).
 
 **Not for:**
-- A single styled string with no markup — use widget-label; a Markdown renderer is overkill.
+- A simple short text that needs nothing around it — a heading, a caption, a label on a widget-scada drawing — use widget-label.
 - Fixed title / subtitle / body sections with per-section typography — use widget-textbox.
 - Several rows of queried records — use widget-table. One queried record is a card in this widget (see useWhen).
 - A figure averaged over its latest readings, or one readout per distinct value of a column for however many there are — use widget-value (advanced.averageLatest, multiChart with data[].pivot).
@@ -297,7 +298,7 @@ An image overlay widget for displaying data-driven annotations on top of backgro
 - Positions on the earth rather than on a picture — use widget-mapbox.
 - A standard industrial component (tank, pump, valve, meter) that the platform can already draw and animate — use widget-scada, which needs no background image.
 - An image with no data on it — use widget-image.
-- Values compared against each other rather than placed in space — use widget-linechart, widget-value or widget-gauge.
+- Values compared against each other rather than placed in space — use widget-linechart, widget-gauge or a widget-markdown card.
 
 ### widget-embed
 
@@ -312,7 +313,7 @@ An iframe embed widget for displaying external web content within the dashboard.
 - Previewing a device's or kiosk's screen UI at its real resolution inside a smaller tile, portrait screens included: set viewportWidth and viewportHeight to the screen's size in CSS pixels, and the page lays out as on that screen and is scaled down to fit.
 
 **Not for:**
-- Data held in the platform's own tables — build the visualization natively so it themes, filters and refreshes with the rest of the dashboard (widget-linechart, widget-table, widget-value and so on).
+- Data held in the platform's own tables — build the visualization natively so it themes, filters and refreshes with the rest of the dashboard (widget-linechart, widget-table, a widget-markdown card and so on).
 - A static image or a camera still — use widget-image; an iframe is much heavier and many image hosts refuse to be framed.
 - Formatted text or a written report — use widget-markdown.
 - Pages that refuse framing. Most sites set X-Frame-Options or frame-ancestors and will show blank; this cannot be worked around from the config, so link to them with widget-navbutton instead.
@@ -383,15 +384,17 @@ A bar of controls that users click to change things: buttons, switches, sliders,
 
 A chat tile in which project members talk to one AI agent: an app's own agent from its ai-template.yml, or the IronFlock assistant. Every new conversation writes a row with its ID into a table of the app, so the app can follow it, and the tile lists the viewer's own conversations of this tile and its scope.
 
-**Data shape:** No rows to show. handle.conversationIdColumn names the app table and string column that get one row per new conversation; the other handle columns of that table take the user, the agent, the first prompt and the extraColumns values. An extraColumns value may be bound, such as a record id from the route, and the values also narrow the tile's list of conversations.
+**Data shape:** No rows to show. handle.conversationIdColumn names the app table and string column that get one row per new conversation; the other handle columns of that table take the user, the agent, the first prompt and the extraColumns values. An extraColumns value may be bound, such as a record id from the route, and the values also narrow the tile's list of conversations. fileNamespace names the app's file namespace that stores what users attach.
 
 **Use when:**
 - Board users should talk to an app's AI agent or the IronFlock assistant, such as dictating a case: set agent (agentApp for another app's agent) and bind handle.conversationIdColumn.
 - A page about one record keeps its own conversations: an extraColumns entry bound to that record's id.
+- Users hand the agent a file for its tools, such as a CSV to import or a drawing to check: set fileNamespace.
 
 **Not for:**
 - Showing stored texts or messages of a table — use widget-table or widget-markdown.
 - Entering fixed fields into a table — use widget-form.
+- Storing a file with a record, with no agent involved — use widget-form with a field of type file.
 
 ### widget-filter-dropdown
 
@@ -425,7 +428,7 @@ A date/time range picker filter widget using Flatpickr calendar. Use this widget
 
 **Not for:**
 - Filtering by a category, device, site or status — use widget-filter-dropdown.
-- Displaying a date rather than choosing one — use widget-value or widget-label.
+- Displaying a date rather than choosing one — use widget-markdown (a data[] entry with valueType 'timestamp').
 - Capturing a date that must be stored — a filter only narrows what is displayed and writes nothing back. Use widget-form with a field of type 'datetime'.
 - Pinning the dashboard to a rolling window such as 'the last 24 hours' with no user control — that is each consuming widget's own sliding-window setting and needs no filter widget at all.
 - Note that adding this widget alone changes nothing: every widget meant to follow it must bind timeStartParam/timeEndParam to these key names AND have a complete sliding time window configured, or the chosen range is discarded.
@@ -509,7 +512,7 @@ A transient toast / notification widget. The backend publishes rows into a data-
 - Severity should be conveyed by colour and icon for a moment rather than kept on screen.
 
 **Not for:**
-- A message that must remain readable — toasts disappear after displayTime. Use widget-label, widget-textbox or widget-markdown.
+- A message that must remain readable — toasts disappear after displayTime. Use widget-markdown or widget-textbox.
 - The history of what happened, browsable after the fact — use widget-table.
 - A standing condition rather than an event — use widget-signal.
 - How often events occur, or their distribution — use widget-linechart with dataseries[].type: 'bar'.
