@@ -16,7 +16,7 @@ platform:
 |---|---|
 | `ironflock-connect` | connecting Claude to IronFlock in the cloud or on an appliance, checking the connection, and what a sign-in or API key lets Claude do |
 | `ironflock-fleet` | devices, the apps on them, alarms, logs and the audit log: what runs where, why something does not work, and changing apps, devices and alarms with the person's agreement |
-| `ironflock-data` | a project's data: finding its tables, read-only SQL on the project database, the files apps store, and custom transforms for boards |
+| `ironflock-data` | a project's data: finding its tables, read-only SQL on the project database, the files apps store, custom transforms for boards, and a board or a chart of the data shown in the chat |
 | `ironflock-production-figures` | production figures of machines: OEE with availability, performance and quality, stops ranked by minutes and by count, losses, and why a machine stopped; the figures of ISO 22400, technical availability (VDI 3423), packaging lines (PackML), semiconductor tools (SEMI E10, E79), failures and reliability, energy, control charts and capability; for answers from an instance and for an app's transforms and board |
 | `ironflock-cli` | machine work with the `ironflock` command in a shell: install the agent, connect a machine as a new device, log in, check a machine (`status`, `doctor`), work on another machine with `--host`; needs a shell, so Claude Code |
 | `ironflock-templates` | IronFlock apps: their architecture, a starter app, and the integration templates in the app's `.ironflock/` folder |
@@ -38,9 +38,10 @@ audit log), alarms, the apps' own tools, and changes to apps, devices and
 alarms. `ironflock-data` answers questions from a project's data: it reads the
 project's tables first, queries the project database (PostgreSQL with
 TimescaleDB) read-only with a time range and aggregation, reads the files
-apps store, and saves custom transforms for boards. Both read before they
-change anything and ask before every change, deletions and paid installs
-included. Both need version 2.0.0 or later of the IronFlock API service.
+apps store, saves custom transforms for boards, and shows a board or a chart
+of the data in the chat where the client shows views (IronFlock cloud only).
+Both read before they change anything and ask before every change, deletions
+and paid installs included. Both need version 2.0.0 or later of the IronFlock API service.
 
 `ironflock-production-figures` computes production figures from the rows
 machines write: OEE with its three parts shown apart, stops ranked by minutes
@@ -244,7 +245,9 @@ plugins/ironflock/
 └── skills/
     ├── ironflock-connect/SKILL.md       connect, check, what a sign-in or key lets Claude do
     ├── ironflock-fleet/SKILL.md         devices, apps, alarms, logs, diagnosis, the apps' own tools
-    ├── ironflock-data/SKILL.md          tables, read-only SQL, files, transforms
+    ├── ironflock-data/
+    │   ├── SKILL.md                     tables, read-only SQL, files, transforms
+    │   └── references/views.md          a board or a composed chart shown in the chat
     ├── ironflock-production-figures/
     │   ├── SKILL.md                     which reference for which task, the rules
     │   ├── references/

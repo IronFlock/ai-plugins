@@ -32,7 +32,8 @@ transform. For an app that costs money it shows the price before it asks.
   alarms with your agreement.
 - `ironflock-data`: finds a project's tables, queries the project database
   (PostgreSQL with TimescaleDB) with read-only SQL, reads the files apps
-  store, and saves transforms that keep a derived figure live for boards.
+  store, saves transforms that keep a derived figure live for boards, and
+  shows a board or a chart of the data in the chat (IronFlock cloud only).
 - `ironflock-production-figures`: OEE with availability, performance and
   quality shown apart, stops and downtime ranked by minutes and by count,
   losses, and why a machine stopped. It asks for what the data does not hold,

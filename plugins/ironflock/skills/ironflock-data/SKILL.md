@@ -1,8 +1,8 @@
 ---
 name: ironflock-data
-description: Answer questions from an IronFlock project's data through IronFlock's MCP tools - find the right tables, query the project database (PostgreSQL with TimescaleDB) with read-only SQL, read the files apps store, and save custom transforms that keep a derived figure live for boards. Use this whenever the user asks what data a project collects, asks for values, trends, averages, counts, totals, the current state of machines or assets, a comparison over time, wants data from an app's tables or files, wants a KPI such as OEE, availability or a shift total on a board, or wants to create, change or delete a transform. For devices, apps, alarms and logs use ironflock-fleet.
+description: Answer questions from an IronFlock project's data through IronFlock's MCP tools - find the right tables, query the project database (PostgreSQL with TimescaleDB) with read-only SQL, read the files apps store, save custom transforms that keep a derived figure live for boards, and show a board or a chart of the data inside the chat. Use this whenever the user asks what data a project collects, asks for values, trends, averages, counts, totals, the current state of machines or assets, a comparison over time, wants data from an app's tables or files, wants a KPI such as OEE, availability or a shift total on a board, wants to see a board or a chart of the data in the conversation, or wants to create, change or delete a transform. For devices, apps, alarms and logs use ironflock-fleet.
 metadata:
-  mcp-tools: list_projects list_devices check_app_status get_schema execute_sql save_transform delete_transform list_dashboards list_app_files read_app_file
+  mcp-tools: list_projects list_devices check_app_status get_schema execute_sql save_transform delete_transform list_dashboards get_dashboard_image list_app_files read_app_file
   min-api-version: 2.0.0
 ---
 
@@ -149,6 +149,25 @@ there.
 **Answer** with the figures, their units, the time range and the time zone,
 and per device or machine by name. Offer the SQL when the person may want to
 reuse it, for example in the query console; keep the answer about the data.
+
+## Show a board or a chart in the chat
+
+In the IronFlock cloud, the server can show a board, or one chart that you
+compose from the project's data, inside the conversation: `show_board`,
+`describe_chart_types` and `show_chart`. Read references/views.md before
+the first call of one of them.
+
+- Show a view when seeing helps: the person asks to see a board, or figures
+  over time or across categories read better as a chart than as numbers.
+  One figure, a short list or a yes or no is an answer in text.
+- A chart is either bound to tables or transforms of the installed apps
+  (live), or carries rows you already have, such as an `execute_sql` result
+  (a snapshot). A computed figure that should stay live is saved as a
+  transform first.
+- You do not see the view, and not every client shows one. Always answer
+  in text as well, with the link the result gives.
+- Without these tools (on an appliance, or with an older IronFlock API
+  service), answer in text.
 
 The project database and its tables:
 [Data Handling](https://ironflock.com/docs/data-handling/) and, for how apps
