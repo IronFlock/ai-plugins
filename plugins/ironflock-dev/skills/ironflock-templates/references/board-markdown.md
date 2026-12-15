@@ -1,8 +1,8 @@
 # Markdown and HTML
 
 This reference covers widget-markdown in board-template.yml: placeholders and
-their `data` entries, what HTML may contain, HTML blocks, one record as a card,
-how a value is shown, and figures as cards. When a card is the right widget is
+their `data` entries, what HTML may contain, HTML blocks, a layout that fills
+the tile, one record as a card, how a value is shown, and figures as cards. When a card is the right widget is
 in board-design.md, "What goes where". It assumes the board's anatomy and the
 literal prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy"
 and "Literal values". Each `data` entry binds its value with a valueRef
@@ -79,6 +79,39 @@ Keep a status pill short ("In range", "2 alerts"). Put the affected names and
 explanation in ordinary text that can wrap below it. Give the pill its own
 padding on all four sides, in em so it grows with its label. Leave a gap to
 adjacent text and let that text move to the next line.
+
+## A layout that fills the tile
+
+From widget-markdown 1.1.4 on, with `verticalScroll` off (the default), the
+content area is exactly as tall as the tile's usable height. `height:100%` then
+works, so a drawing or a centred figure fills the tile at any size:
+
+```yaml
+markdown: |
+    <div style="height:100%;display:flex;flex-direction:column;gap:.4em">
+    <svg viewBox="0 0 200 100" style="flex:1;min-height:0;width:100%"><rect width="200" height="100" rx="8" fill="currentColor" opacity=".15"/></svg>
+    <div style="text-align:center">Tank level {{level}} %</div>
+    </div>
+```
+
+- **One root element with `height:100%`.** Lay out everything else inside it
+  with flex or grid (`display:grid; place-items:center` centres a figure). A
+  block next to the root, such as a heading above it, adds its own height and
+  pushes the root out of the tile.
+- **The root starts an HTML block.** Its opening tag is at the start of a line
+  and the HTML has no blank lines. An `<svg>` whose opening tag runs over
+  several lines is not an HTML block: Markdown puts it in a paragraph, and it
+  loses the height. Put a drawing in a `<div>`.
+- **A drawing takes the space that is left.** Give the `<svg>` a `viewBox` and
+  `flex:1; min-height:0; width:100%` in a flex column. It scales to fit both
+  dimensions and keeps its proportions, and a caption below it stays visible.
+- **Never derive a height from the width** (`width:100%` alone, `aspect-ratio`,
+  a padding in percent). On a wide, short tile the content grows taller than
+  the tile and is clipped.
+- **With `verticalScroll` on, and up to 1.1.3,** the content area is as tall as
+  its content, and `height:100%` has no effect. Give the root
+  `height:calc(100cqh - 24px)` there: the tile's height less the widget's inset
+  of 12px above and below.
 
 ## One record as a card
 

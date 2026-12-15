@@ -273,10 +273,13 @@ widget for a request. It is not JSON Schema; every other reader ignores it.
   routes a case to another, check that the other routes the converse back.
 - Update it whenever a change alters what the widget can do, not only how it
   looks.
-- **Keep it short.** The descriptions and `aiSelection` blocks of all widgets go
-  into the AI's prompt together, and they already use about 44,000 of the 50,000
-  characters available for them. Aim for under 2,000 characters for `description`
-  and `aiSelection` combined.
+- **Keep it short.** The AI gets the descriptions and `aiSelection` blocks of all
+  widgets as one list, sorted by package name. They use about 53,000 of the
+  60,000 characters available for it (December 2026); beyond that, the AI
+  service cuts the end of the list off for the agent that plans a board. Aim for
+  under 2,000 characters for `description` and `aiSelection` combined; the
+  checker warns above 2,500. Leave out what the settings' own descriptions say:
+  the AI reads those before it configures the widget.
 
 ## layout
 
