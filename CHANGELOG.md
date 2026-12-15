@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.40 - 2026-12-15
 
 - `ironflock-templates` describes `widget-linechart` and `widget-doughnut` in its widget catalog more briefly and clearly, so the agent picks between them more reliably. A doughnut's slices are a fixed list set in the configuration, so shares whose categories are the rows of a result (a GROUP BY) go to the bars of `widget-linechart`; the catalog says so up front.
 
