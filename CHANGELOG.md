@@ -6,9 +6,11 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.39 - 2026-12-15
 
 - The app starter pins `idna` to a current release and its Dockerfile has a `HEALTHCHECK` on the live view's port, so a stuck starter shows as unhealthy.
+- `ironflock-widgets` states the right size limit for the texts the AI chooses widgets by: 60,000 characters for all widgets together, not 50,000, and what happens above it.
+- `ironflock-templates` says how HTML in a widget-markdown fills its tile, so a drawing or a centred figure fits a tile of any proportions instead of being clipped: one root element with `height:100%` from widget-markdown 1.1.4 on, and what to write on older versions and on tiles that scroll.
 
 ## 1.1.38 - 2026-12-11
 

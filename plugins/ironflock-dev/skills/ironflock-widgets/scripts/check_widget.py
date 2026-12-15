@@ -135,7 +135,7 @@ INERT = {
 }
 
 AI_SCHEMA_BUDGET = 60_000  # characters of the schema + default config the AI gets in full (ai: MAX_WIDGET_SCHEMA_CHARS)
-AI_ROUTING_BUDGET = 2_500  # characters of description + aiSelection, a share of a shared prompt
+AI_ROUTING_BUDGET = 2_500  # characters of description + aiSelection, a share of the list of all widgets (ai: MAX_TOOL_RESULT_CHARS, 60,000)
 
 
 @dataclass
