@@ -19,27 +19,27 @@ are not listed here because they change with widget releases.
 
 ### widget-linechart
 
-A versatile chart widget for visualizing data as line charts, bar charts, or scatter plots. Despite the package name, this is also THE bar chart widget: set dataseries[].type to 'bar' for vertical bars and axis.orientation to 'horizontal' for horizontal ones.
+A chart for lines, bars and scatter plots, over time or over categories. Despite the package name, this is also THE bar chart widget: set dataseries[].type to 'bar' for vertical bars and axis.orientation to 'horizontal' for horizontal ones.
 
-**Data shape:** One or more series of (x, y) pairs. x is a timestamp, a number, or a category label and defines the position along the x-value dimension; y is the measured quantity. All series in a chart share one x dimension. An optional third column bound to data[].pivot splits a single series into one line or bar per distinct value of that column, and an optional data[].r sizes the marker for a bubble chart. Needs at least two columns of data; a single scalar has no shape to plot.
+**Data shape:** One or more series of (x, y) pairs: x is a timestamp, a number or a category label, y the measured quantity. All series share one x dimension. A column bound to data[].pivot splits a series into one line or bar per distinct value; data[].r sizes the markers of a bubble chart. Needs at least two columns; a single scalar has no shape to plot.
 
 **Use when:**
-- A quantity is measured repeatedly over time and the trend, shape or direction of change is the point (axis.timeseries: true, dataseries[].type: 'line').
-- A quantity is compared across a handful of discrete categories — counts, totals, frequency distributions, per-machine or per-site comparisons (dataseries[].type: 'bar', axis.timeseries: false). This is the correct widget for any bar chart; there is no separate bar chart widget.
-- Categories are being ranked, or their names are long enough to be unreadable side by side under a vertical axis (dataseries[].type: 'bar', axis.orientation: 'horizontal').
-- Two numeric variables are being correlated as a cloud of individual points (dataseries[].type: 'scatter'), optionally with data[].r encoding a third variable as marker size.
-- Several quantities with different units or wildly different ranges belong on one chart (assign the second group dataseries[].yAxis: 'right').
-- The same measurement is broken down by an entity — one line per machine, per site, per program (bind the breakdown column to data[].pivot).
+- A quantity measured repeatedly over time, where the trend or shape is the point (axis.timeseries: true, dataseries[].type: 'line').
+- A quantity compared across discrete categories: counts, totals, frequency distributions, per machine or per site (dataseries[].type: 'bar', axis.timeseries: false). There is no separate bar chart widget.
+- Ranked categories, or category names too long to stand side by side (dataseries[].type: 'bar', axis.orientation: 'horizontal').
+- Two numeric variables correlated as a cloud of points (dataseries[].type: 'scatter').
+- Several quantities with different units or ranges on one chart (dataseries[].yAxis: 'right' for the second group).
+- The same measurement broken down by machine, site or program (data[].pivot).
 
 **Not for:**
-- Parts of a whole, shares, or percentages that add up to 100%, when the parts are a fixed set that arrive as columns of one row (or as one value each) — use widget-doughnut. When the categories are ROWS of the result (one row per cause or program, e.g. a GROUP BY), the doughnut cannot show them; this widget's own bar mode can (dataseries[].type: 'bar', axis.timeseries: false, the category on the x axis).
-- A single current number, reading or KPI with no second dimension to plot — use a widget-markdown card, or widget-gauge when it should be read against a min/max range.
-- Records the user needs to read row by row, or data with more columns than an x and a y — use widget-table.
-- Intensity or density across two categorical dimensions at once, i.e. a matrix or calendar grid — use widget-heatmap.
-- How long an entity stayed in each discrete state over time (state timelines, machine mode history, up/down periods drawn as spans). A bar chart of state durations is the wrong shape — use widget-statehistory.
-- Anything positioned by geographic coordinates — use widget-mapbox.
-- A single binary or few-valued status shown as an indicator rather than plotted — use widget-signal, or widget-switch when the user must also be able to toggle it.
-- Free text, headings or explanatory prose — use widget-markdown or widget-textbox, or widget-label for a short heading.
+- Shares of a total when the parts are a fixed set that arrive as columns of one row (or as one value each): use widget-doughnut. When each part is a ROW (a GROUP BY), use this widget's bars (axis.timeseries: false, the category on the x axis).
+- A single current number or KPI: use a widget-markdown card, or widget-gauge to read it against a min/max range.
+- Records read row by row, or more columns than an x and a y: use widget-table.
+- Intensity across two categorical dimensions (a matrix or calendar grid): use widget-heatmap.
+- How long something stayed in each state over time (state timelines, up/down periods drawn as spans): use widget-statehistory, not bars of durations.
+- Anything positioned by geographic coordinates: use widget-mapbox.
+- A status shown as an indicator rather than plotted: use widget-signal, or widget-switch when the user must also toggle it.
+- Free text: use widget-markdown or widget-textbox, or widget-label for a short heading.
 
 ### widget-value
 
@@ -98,45 +98,45 @@ A signal indicator widget for displaying status using colored shapes. Use this w
 
 ### widget-doughnut
 
-A doughnut/pie chart widget for visualizing proportional data as circular segments. Use this widget to display part-to-whole relationships, such as market share percentages, budget allocations, or the split of a total into a fixed set of parts (good vs scrap, running vs idle time).
+A doughnut or pie chart that shows the shares of a total as segments, such as good and scrap parts or running and idle time. The slices are a fixed list set in the configuration, each with its own value, so the parts must be known in advance.
 
-**Data shape:** A fixed list of named parts written in the config, each with one numeric size: dataseries[].sections[][] holds the slices as {name, value, color?, pivot?} (slices live at sections[][], not sections[], and use `name`, not `label`). The parts are drawn as shares of their common total, so the values must be summable quantities (counts, amounts, durations) rather than rates or averages. When sections is bound with a tableRef, EACH ROW of the result is one whole doughnut: the format is a list with one entry per slice, each `value` a column of that row and `name` usually a `$str:` constant, e.g. [{name: '$str:Good', value: 'good_parts'}, {name: '$str:Scrap', value: 'scrap_parts'}]. Only the NEWEST row is drawn, or with dataseries[].settings.averageLatest = N each slice is the mean of that slice over the newest N rows (matched by position). A slice's value can instead be its own valueRef. The widget never turns rows into slices: data with one row per category (e.g. a GROUP BY cause with summed minutes) draws one 100% slice. Binding the same column to sections[][].pivot on every slice draws one separate doughnut per distinct value; each dataseries[] entry is a doughnut of its own, titled with its label. Reads best with 2-8 slices.
+**Data shape:** dataseries[].sections[][] holds a fixed list of slices, {name, value, color?, pivot?}. Their values must be summable quantities (counts, amounts, durations), not rates or averages. Bound with a tableRef, EACH ROW is one whole doughnut: one entry per slice, its value a column of that row, its name usually a `$str:` constant. Only the newest row is drawn, or the mean of the newest N (dataseries[].settings.averageLatest). Rows never become slices: one row per category (a GROUP BY cause) draws one 100% slice. Reads best with 2-8 slices.
 
 **Use when:**
-- The question is what share each of a fixed, known set of parts has of a whole, and each part's size is a column of one row or a value of its own — good vs scrap parts, running / idle / fault minutes already totalled into columns, budget allocation.
-- The numbers are parts of one total and the proportions matter more than the absolute values.
-- A pie chart is asked for rather than a doughnut: same widget, set dataseries[].settings.cutout to '0%'.
-- One doughnut per machine, site or period should be generated from a single column — bind it to sections[][].pivot on every slice (e.g. a Good/Scrap doughnut per machine) — or a few separate breakdowns should sit side by side, one dataseries[] entry each.
+- The question is what share each of a fixed, known set of parts has of a total, and each part is a column of one row or a value of its own: good vs scrap parts, running / idle / fault minutes already totalled into columns, budget allocation.
+- A pie chart is asked for: set dataseries[].settings.cutout to '0%'.
+- One doughnut per machine, site or period from a single column (bind it to sections[][].pivot on every slice), or a few separate breakdowns side by side (one dataseries[] entry each).
 
 **Not for:**
-- Comparing magnitudes across categories that are not shares of a total, or where there are more than about eight of them — use widget-linechart with dataseries[].type: 'bar'. Bars compare lengths, which the eye judges far better than angles.
-- Shares whose categories are ROWS of the result — one row per cause, program or machine, such as a GROUP BY cause with summed minutes — or whose categories are not known in advance. The slices are a fixed list written in the config and the widget never turns rows into slices, so such data draws one 100% slice. Use widget-linechart with dataseries[].type: 'bar' and axis.timeseries: false (the category on the x axis), or widget-table when the exact numbers matter.
-- A quantity changing over time — a doughnut has no time dimension. Use widget-linechart.
-- Which state something was in over time, and when — use widget-statehistory. Total time per state, once aggregated into columns of one row, can be shown here as shares.
-- A single figure with no parts — use a widget-markdown card, or widget-gauge when it has a meaningful minimum and maximum; a doughnut of one slice is always 100%.
-- Reading exact numbers rather than proportions — use widget-table, or a bar chart with dataseries[].styling.showValueLabels enabled.
+- Comparing magnitudes that are not shares of a total, or more than about eight categories: use widget-linechart with dataseries[].type: 'bar'.
+- Shares whose categories are ROWS of the result (one row per cause, program or machine, such as a GROUP BY) or are not known in advance: use widget-linechart with dataseries[].type: 'bar' and axis.timeseries: false (the category on the x axis), or widget-table when the exact numbers matter.
+- A quantity changing over time: use widget-linechart.
+- Which state something was in, and when: use widget-statehistory. Total time per state, once aggregated into columns of one row, can be shown here.
+- A single figure with no parts: use a widget-markdown card, or widget-gauge when it has a meaningful minimum and maximum.
+- Reading exact numbers rather than proportions: use widget-table, or widget-linechart bars with dataseries[].styling.showValueLabels.
 
 ### widget-table
 
-A data table widget for displaying structured information in rows and columns. Use this widget to present lists, records, or any tabular data with customizable column types and formatting.
+A table of records in rows and columns. A column shows text, numbers, timestamps, states with colours, yes/no values, images, link buttons, an edit button that hands the row's key to a form or another widget on the page, or a switch that stores yes or no for its row.
 
-**Data shape:** Rows and columns. Each columns[] entry binds one column of the source data and declares how to render it — string, number with precision, timestamp with format, boolean, state with a colour map, image, or a clickable button with a link. The row count is whatever the query returns. An 'edit' column shows one icon button per row: its values are the record key, and a click writes that key into the page URL under styling.parameterKey, so a widget-form opening on that parameter, or any widget filtering on it, shows the clicked record.
+**Data shape:** One row per record; each columns[] entry binds one source column and sets how it is drawn (columns[].type). An 'edit' column's values are the record key; a click writes it into the page URL under styling.parameterKey. A 'switch' column writes its row's toggled yes/no into targetColumn; selectionActions write one value for every ticked row; both need keyColumns, each row's record id.
 
 **Use when:**
-- The user needs to read individual records — event logs, device inventories, order lists, alarm histories — sorted by any columns (columns[].sortDirection).
-- Several rows, each with more than two or three fields that matter, so no chart can carry them all.
-- Exact values matter more than trends or comparisons.
-- Each row should offer a link or action of its own (a column of type 'button').
+- Reading individual records, such as event logs, device inventories, order lists or alarm histories, sorted by any columns (columns[].sortDirection).
+- Several rows with more than two or three fields each, where exact values matter more than trends.
 - Records on a phone or in a narrow column: rendition 'auto' shows one entry per row; styling.listRole picks the columns, styling.rowAction makes the entry tappable.
-- Each row needs an edit or open action that hands the record to another widget on the page — a column of type 'edit' with styling.parameterKey, next to a widget-form opening on that parameter or a detail widget bound with a Parameter filter on that key.
+- Each row needs an edit or open action: an 'edit' column, next to a widget-form opening on styling.parameterKey or a detail widget filtered on it.
+- Something per row to turn on or off in place, such as an alarm rule: a 'switch' column with targetColumn, plus keyColumns.
+- One action on several ticked records, such as Disable, Delete or Acknowledge: selectionActions, plus keyColumns.
 
 **Not for:**
-- Spotting a trend, comparing magnitudes, or seeing a distribution — use widget-linechart; a table makes the reader do the work a chart does for them.
-- One number that matters more than the rest — use a widget-markdown card, or widget-gauge to read it against a range.
-- Shares of a total — use widget-doughnut when the parts are a fixed set that arrive as columns of one row (or as one value each); when the parts are rows of the result (one row per cause or program), use widget-linechart with dataseries[].type: 'bar'.
-- Text written by hand rather than queried — use widget-markdown.
-- One record — a single row such as an asset's current settings or the record a detail page shows (a tableRef with limit 1, or filtered to one key) — use widget-markdown with HTML laid out for that record, one data[] entry per field; a table of one row reads like a spreadsheet cell.
-- Entering or changing a record's fields — use widget-form; an 'edit' column only selects the record for a form on the same page.
+- Spotting a trend, comparing magnitudes or seeing a distribution: use widget-linechart.
+- One number that matters more than the rest: use a widget-markdown card, or widget-gauge to read it against a range.
+- Shares of a total: use widget-doughnut for a fixed set of parts (columns of one row), widget-linechart with dataseries[].type 'bar' when each part is a row.
+- Text written by hand rather than queried: use widget-markdown.
+- One record (limit 1, or filtered to one key), such as an asset's settings or a detail page: use widget-markdown with HTML laid out for it, one data[] entry per field.
+- Entering or changing a record's texts, numbers, dates or files: use widget-form; an 'edit' column only selects the record for that form.
+- One on/off control or command for the page's record, not per row: use widget-toolbar, or widget-switch for a device function.
 
 ### widget-heatmap
 
