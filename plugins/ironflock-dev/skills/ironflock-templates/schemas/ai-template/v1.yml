@@ -110,11 +110,13 @@ definitions:
         type: boolean
         default: false
         description: >
-          If true, this agent gets one built-in tool: web_search. It
+          If true, this agent gets two built-in tools: web_search, which
           searches the public internet and returns a summarised answer
-          with source links — for datasheets, manufacturer documentation,
-          error codes, standards or anything else your app's own data
-          cannot answer. The search query is sent to an external search
+          with source links, and read_web_page, which reads a public web
+          page or PDF at a URL and answers a question about it — for
+          datasheets, manufacturer documentation, error codes, standards
+          or anything else your app's own data cannot answer. The search
+          query and the question about a page are sent to an external
           service, so say in your system_prompt what the agent may search
           for; an agent that also has data_access, file_access
           or log_access could otherwise put what it read into a query.
