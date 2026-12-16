@@ -182,7 +182,7 @@ definitions:
         enum: [low, medium, high]
         description: >
           How much reasoning the model spends on each turn of this agent's
-          conversation. Lower is faster and cheaper; high is the platform
+          conversation. Lower is faster and cheaper; medium is the platform
           default when omitted. Pick the level by measurement: run your
           agent's typical tasks at each level and keep the lowest one that
           still gets every task right.
