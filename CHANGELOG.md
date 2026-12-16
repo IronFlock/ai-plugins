@@ -6,6 +6,10 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## 1.1.41 - 2026-12-16
+
+- `ironflock-templates` describes `web_search: true` in `ai-template.yml` as giving an app's agent two tools: `web_search`, and `read_web_page`, which reads a public web page or PDF at a URL and answers a question about it, such as a datasheet a user links to. Its schema says that the query and the question about a page go to an external service. An IronFlock release with `read_web_page` is needed for the agent to get it; with an older one it gets `web_search` only.
+
 ## 1.1.40 - 2026-12-15
 
 - `ironflock-templates` describes `widget-linechart` and `widget-doughnut` in its widget catalog more briefly and clearly, so the agent picks between them more reliably. A doughnut's slices are a fixed list set in the configuration, so shares whose categories are the rows of a result (a GROUP BY) go to the bars of `widget-linechart`; the catalog says so up front.
