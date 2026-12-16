@@ -345,8 +345,11 @@ evals/results/<version>.md               eval results, recorded when someone ran
 `bun run schemas:vendor` in `ironflock-landingpage` (with this repo checked out next
 to it), then commit the copies here. `bun run schemas:check` reports drift.
 
-**Widget catalog.** Run `python3 tools/build_widget_catalog.py` when a widget is
-added or removed, or when its `aiSelection` text or `layout` changes. The widget list in that
+**Widget catalog.** Every release (`just release-<level>`) regenerates it with
+`tools/build_widget_catalog.py` from the widgets published on npm and commits it
+with the version, so a released catalog is never older than its release. Run the
+script by hand to see a widget change on main before the next release. Add or remove
+a widget in its `CATEGORIES` list when the platform registers or drops one. The widget list in that
 script mirrors the widgets the platform registers. Widget property names are never copied into this repo:
 `widget.py` and the validator read them live from npm, so widget releases need no
 change here.

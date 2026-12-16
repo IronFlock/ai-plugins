@@ -7,7 +7,9 @@ widget's `src/definition-schema.json` (its `description`, `aiSelection` and
 the widget authors wrote for agents. Exact property names are not copied here on
 purpose: they change with widget releases, and scripts/widget.py reads them live.
 
-Run after a widget is added, removed, or its aiSelection or layout changes:
+Every release runs it (`just _write-version`, called by `just release-<level>`)
+and commits the result with the version. Run it by hand to bring a widget
+change to main before the next release:
 
     python3 tools/build_widget_catalog.py
 

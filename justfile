@@ -1,9 +1,12 @@
 # One version for the repository: VERSION, written into the plugin.json of
 # all marketplace plugins and into CHANGELOG.md by the release (tools/release.py). The
-# tag is v<version>.
+# tag is v<version>. Every release also regenerates the widget catalog from the
+# widgets published on npm (tools/build_widget_catalog.py), so the release
+# commit carries it up to date.
 RELEASE_NAME := "ai-plugins"
 VERSION_FILE := "VERSION"
-VERSION_FILES := "VERSION CHANGELOG.md plugins/ironflock/.claude-plugin/plugin.json plugins/ironflock-dev/.claude-plugin/plugin.json plugins/ironflock-appliance/.claude-plugin/plugin.json"
+WIDGET_CATALOG := "plugins/ironflock-dev/skills/ironflock-templates/references/widget-catalog.md"
+VERSION_FILES := "VERSION CHANGELOG.md plugins/ironflock/.claude-plugin/plugin.json plugins/ironflock-dev/.claude-plugin/plugin.json plugins/ironflock-appliance/.claude-plugin/plugin.json " + WIDGET_CATALOG
 # PyYAML and jsonschema, the validator's two dependencies, pinned in a
 # throwaway environment.
 PY := "uv run --no-project --python 3.13 --with pyyaml==6.0.3 --with jsonschema==4.25.1 -- python -I"
@@ -72,10 +75,12 @@ refresh-plugin:
 #                        .github/workflows/release.yml, which checks the same
 #                        and sets the tag.
 
-# Writes the version (called by pr.sh with the next version); the release
-# commit holds exactly VERSION_FILES.
+# Writes the version and regenerates the widget catalog (called by pr.sh with
+# the next version, on every run); the release commit holds exactly
+# VERSION_FILES. A widget that cannot be fetched from npm stops the release.
 _write-version version:
     python3 -I tools/release.py write {{version}}
+    python3 -I tools/build_widget_catalog.py
 
 # Claude Code's check of the marketplace and the plugins, with the plugin
 # directory's submission checks; warnings fail (tools/validate_plugins.sh).
