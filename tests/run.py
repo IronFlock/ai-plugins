@@ -50,7 +50,9 @@ Then tool annotations: every mutation in AI_MUTATIONS plants one mistake in the
 annotations of the starter's AI tools, and validate.py must report exactly the
 findings it lists, nothing else (the starter's tool without a title and
 annotations gets only the warning about readOnlyHint); every case in
-AI_ACCEPTED must produce no findings.
+AI_ACCEPTED must produce no findings. Among them are the values the release
+build does not read as a text although they look like one: an unquoted date
+and `!!binary`.
 
 Needs network access for the widget schemas (cached after the first run).
 """
@@ -629,6 +631,28 @@ AI_MUTATIONS: dict[str, tuple[SkillMutation, list[tuple[str, str, str, str]]]] =
         lambda a: edit(a, AI, lambda t: re.sub(r"      annotations:\n(        .*\n)+", "      annotations:\n", t, count=1)),
         [("ERROR", "ai-template.yml", f"{TOOL}.annotations", "null is not of type 'object'")],
     ),
+    # js-yaml, which the release build parses the file with, reads these as a
+    # date (a day that does not exist, too) and as binary data.
+    "a title that is an unquoted date": (
+        lambda a: edit(a, AI, lambda t: t.replace("title: Current reading", "title: 2026-01-01", 1)),
+        [("ERROR", "ai-template.yml", f"{TOOL}.title", "reads the unquoted 2026-01-01 as a date, not as string")],
+    ),
+    "a title that is an unquoted date with a time": (
+        lambda a: edit(a, AI, lambda t: t.replace("title: Current reading", "title: 2026-01-01 10:00:00", 1)),
+        [("ERROR", "ai-template.yml", f"{TOOL}.title", "reads the unquoted 2026-01-01 10:00:00 as a date")],
+    ),
+    "a title that is a day that does not exist": (
+        lambda a: edit(a, AI, lambda t: t.replace("title: Current reading", "title: 2026-02-30", 1)),
+        [("ERROR", "ai-template.yml", f"{TOOL}.title", "reads the unquoted 2026-02-30 as a date")],
+    ),
+    "a title that is !!binary": (
+        lambda a: edit(a, AI, lambda t: t.replace("title: Current reading", "title: !!binary Q3VycmVudA==", 1)),
+        [("ERROR", "ai-template.yml", f"{TOOL}.title", "a !!binary value as binary data, not as string")],
+    ),
+    "an explicit !!timestamp that is none": (
+        lambda a: edit(a, AI, lambda t: t.replace("title: Current reading", "title: !!timestamp Current", 1)),
+        [("ERROR", "ai-template.yml", "(root)", "not valid YAML")],
+    ),
     "an empty title": (
         lambda a: edit(a, AI, lambda t: t.replace("      title: Current reading\n", '      title: ""\n', 1)),
         [("ERROR", "ai-template.yml", f"{TOOL}.title", "should be non-empty")],
@@ -640,6 +664,10 @@ AI_ACCEPTED: dict[str, SkillMutation] = {
     "same topic across agents with consistent markings": topic_alias("readOnlyHint: true\nopenWorldHint: true", other_agent=True),
     "different topics may have different markings": topic_alias("readOnlyHint: false\ndestructiveHint: true", topic="reset_counter"),
     "a tool with a title and every hint": every_hint,
+    "a title that is a date in quotes": lambda a: edit(
+        a, AI, lambda t: t.replace("title: Current reading", 'title: "2026-01-01"', 1)),
+    "a title that only looks like a date": lambda a: edit(
+        a, AI, lambda t: t.replace("title: Current reading", "title: 2026-1-1", 1)),
     "readOnlyHint: false with destructiveHint and nothing else": lambda a: edit(a, AI, lambda t: t.replace(
         READ_ONLY + "        openWorldHint: true\n", "        readOnlyHint: false\n        destructiveHint: true\n", 1)),
 }

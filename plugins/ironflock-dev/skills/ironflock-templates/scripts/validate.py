@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.9"
-# dependencies = ["pyyaml>=6.0", "jsonschema>=4.18"]
+# dependencies = ["pyyaml==6.0.3", "jsonschema==4.25.1"]
 # ///
 """Validate an IronFlock app's .ironflock templates before the platform sees them.
 
@@ -22,9 +22,10 @@ and the agents that list them.
 Prints one line per finding as `LEVEL file:line path: message` and exits 1 if
 there is any ERROR. Warnings point at things that are legal but probably wrong.
 
-Needs PyYAML and jsonschema. Without them it re-runs itself through `uv run`
-(which installs both from the header above); otherwise install them with
-`python3 -m pip install pyyaml jsonschema`.
+Needs PyYAML and jsonschema. Without them it re-runs itself through `uv run`,
+which installs the versions in validate.py.lock from PyPI into uv's cache.
+Without uv, or where PyPI cannot be reached directly, install them with
+`python3 -m pip install pyyaml==6.0.3 jsonschema==4.25.1`.
 """
 
 from __future__ import annotations
@@ -46,10 +47,12 @@ def _bootstrap() -> None:
     if shutil.which("uv") and not os.environ.get("IRONFLOCK_VALIDATE_REEXEC"):
         os.environ["IRONFLOCK_VALIDATE_REEXEC"] = "1"
         script = str(Path(__file__).resolve())
-        os.execvp("uv", ["uv", "run", "--quiet", "--script", script, *sys.argv[1:]])
+        # --frozen, not --locked: the lock file as it is, whatever the user's own
+        # uv settings are (with exclude-newer set, --locked refuses to run).
+        os.execvp("uv", ["uv", "run", "--quiet", "--frozen", "--script", script, *sys.argv[1:]])
     sys.exit(
         "validate.py needs PyYAML and jsonschema. Run it with `uv run validate.py`, "
-        "or install them: python3 -m pip install pyyaml jsonschema"
+        "or install them: python3 -m pip install pyyaml==6.0.3 jsonschema==4.25.1"
     )
 
 
@@ -79,23 +82,49 @@ BOARDS = {"board-template": False, "mobile-board-template": True}  # name -> mob
 
 
 # --------------------------------------------------------------------------
-# YAML loading. The platform parses templates with js-yaml (YAML 1.2), where
-# `yes`/`no`/`on`/`off` are strings, dates stay strings and a bare `=` is just
-# a string. PyYAML follows YAML 1.1, so align it — otherwise `valueList: [on,
-# off]` would turn into booleans here, and the `operator: =` the board editor
-# writes would not load at all.
+# YAML loading. The platform's release build parses templates with js-yaml's
+# default schema (YAML 1.2), where `yes`/`no`/`on`/`off` are strings and a bare
+# `=` is just a string. PyYAML follows YAML 1.1, so align it — otherwise
+# `valueList: [on, off]` would turn into booleans here, and the `operator: =`
+# the board editor writes would not load at all. What that schema does share
+# with YAML 1.1: an unquoted date (2026-01-01, with or without a time) is a
+# date and `!!binary` is binary data. Neither is a text, so the schemas refuse
+# them where they ask for one, as the release build does.
 # --------------------------------------------------------------------------
 
 
+class Timestamp:
+    """An unquoted date, as it is written in the file. Not a str, and not a
+    datetime either: js-yaml also takes days that do not exist (2026-02-30)."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    def __repr__(self) -> str:
+        return self.text
+
+
 class Yaml12Loader(yaml.SafeLoader):
-    pass
+    def construct_timestamp(self, node: yaml.Node) -> Timestamp:
+        text = self.construct_scalar(node)
+        if not self.timestamp_regexp.match(text):  # an explicit !!timestamp
+            raise yaml.constructor.ConstructorError(None, None, f"{text!r} is not a timestamp", node.start_mark)
+        return Timestamp(text)
+
+    def construct_mapping(self, node: yaml.Node, deep: bool = False) -> dict:
+        """Keys are texts: js-yaml writes a date key out as one."""
+        mapping = super().construct_mapping(node, deep=deep)
+        return {str(key) if isinstance(key, Timestamp) else key: value for key, value in mapping.items()}
+
+
+Yaml12Loader.add_constructor("tag:yaml.org,2002:timestamp", Yaml12Loader.construct_timestamp)
 
 
 Yaml12Loader.yaml_implicit_resolvers = {
     first: [
         (tag, rx)
         for tag, rx in resolvers
-        if tag not in ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:timestamp", "tag:yaml.org,2002:value")
+        if tag not in ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:value")
     ]
     for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
@@ -219,6 +248,12 @@ def check_schema(name: str, doc: Doc, report: Report) -> bool:
         # The ai-template's only if/then forbids annotations on a delegate tool;
         # check_ai reports that with a sentence that says what to do.
         if name == "ai-template" and list(best.schema_path)[-2:] == ["then", "properties"]:
+            ok = False
+            continue
+        if best.validator == "type" and isinstance(best.instance, (Timestamp, bytes)):
+            expected_type = " or ".join([best.validator_value] if isinstance(best.validator_value, str) else best.validator_value)
+            kind = f"the unquoted {best.instance!r} as a date" if isinstance(best.instance, Timestamp) else "a !!binary value as binary data"
+            report.error(doc, list(best.absolute_path), f"the platform reads {kind}, not as {expected_type}; write a text in quotes")
             ok = False
             continue
         message = re.sub(r"\bNone\b", "null", re.sub(r"\bTrue\b", "true", re.sub(r"\bFalse\b", "false", best.message)))

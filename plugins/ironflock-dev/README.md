@@ -106,7 +106,8 @@ Sign in when Claude needs to look at your instance, which is what
 - Python 3.9 or later.
 - [`uv`](https://docs.astral.sh/uv/) is recommended. The validator needs
   PyYAML and jsonschema and gets them through `uv run` by itself. Without uv,
-  run `python3 -m pip install pyyaml jsonschema`.
+  or where PyPI cannot be reached directly, run
+  `python3 -m pip install pyyaml==6.0.3 jsonschema==4.25.1`.
 - Network access to `registry.npmjs.org` and `cdn.jsdelivr.net` for the
   widgets' schemas. `validate.py --offline` skips the checks that need them.
 - For widget work: Node.js 24 and npm, as the widget repositories require.
@@ -138,8 +139,9 @@ What the plugin sends, runs and fetches:
   script tries `curl`. These requests carry a package name and a version,
   nothing of yours.
 - **What the scripts install.** When PyYAML or jsonschema is missing and uv
-  is installed, `validate.py` runs itself again through `uv run`, which
-  downloads these two packages from PyPI into uv's cache.
+  is installed, `validate.py` runs itself again through `uv run --frozen`,
+  which downloads these two packages and what they need, in the versions and
+  with the checksums of `validate.py.lock`, from PyPI into uv's cache.
 - **What `check_widget.py` runs.** With `--since` it reads an earlier
   revision of the widget repository through `git archive`, into a temporary
   folder. When that repository's `node_modules` are installed, it runs

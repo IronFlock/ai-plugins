@@ -656,7 +656,7 @@
     {
       "name": "create_app",
       "title": "Create an app",
-      "description": "Create a new app owned by the key's owner, with its repository on the platform: an empty one with a README, or with_template for the platform's Python starter app. The app has no release yet; build one with create_release. Only call it when the user asked for a new app.\n\nThe answer is the new app with its app_key. A name that is taken is refused. Not available on an appliance: apps are developed in the IronFlock cloud.",
+      "description": "Create a new app owned by the key's owner, with its repository on the platform: an empty one with a README, or with_template for the platform's Python starter app. The app has no release yet; build one with create_release. Only call it when the user asked for a new app.\n\nThe answer is the new app with its app_key and the name it got: the name is stored in lower case, and one that is taken gets a suffix (name_1), so calling this again creates a second app. If a call seems to have failed, look at list_my_apps before you repeat it. Not available on an appliance: apps are developed in the IronFlock cloud.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {

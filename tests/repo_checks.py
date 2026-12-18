@@ -25,6 +25,10 @@
    that shows the skill to the run without it, misses it in the run with it,
    or lists a foreign MCP server is refused; the commands and environments
    load the plugins only with the skill and nothing personal.
+4. The validator's libraries: validate.py's header, its lock file, its pip
+   command, the justfile and the READMEs name the same versions; without the
+   libraries validate.py starts itself through uv from the lock file alone,
+   and says what to install when there is no uv.
 
 Offline, standard library only.
 """
@@ -33,6 +37,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -577,12 +582,48 @@ def check_eval_runner() -> tuple[int, list[str]]:
     return cases, problems
 
 
+VALIDATE = REPO / "plugins/ironflock-dev/skills/ironflock-templates/scripts/validate.py"
+PIN = re.compile(r"\b(pyyaml|jsonschema)==([0-9][0-9.]*[0-9])", re.I)
+
+
+def check_validator_libraries() -> tuple[int, list[str]]:
+    problems = []
+    header = VALIDATE.read_text(encoding="utf-8").split("# ///", 2)[1]
+    pins = dict(PIN.findall(header))
+    if set(pins) != {"pyyaml", "jsonschema"}:
+        return 1, [f"validate.py's header does not pin both libraries: {pins}"]
+    for path in (VALIDATE, REPO / "justfile", REPO / "README.md", REPO / "plugins/ironflock-dev/README.md"):
+        if (found := set(PIN.findall(path.read_text(encoding="utf-8")))) != set(pins.items()):
+            problems.append(f"{path.relative_to(REPO)} names {sorted(found)}, validate.py's header {sorted(pins.items())}")
+    lock = VALIDATE.with_name("validate.py.lock").read_text(encoding="utf-8")
+    for name, version in pins.items():
+        for line in (f'{{ name = "{name}", specifier = "=={version}" }}', f'name = "{name}"\nversion = "{version}"\n'):
+            if line not in lock:
+                problems.append(f"validate.py.lock is not locked to {name} {version}: run `uv lock --script` on validate.py")
+
+    # -S: a Python without site-packages, so without the libraries.
+    with tempfile.TemporaryDirectory() as tmp:
+        uv = Path(tmp) / "uv"
+        uv.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+        uv.chmod(0o755)
+        start = [sys.executable, "-I", "-S", str(VALIDATE), "my app", "--offline"]
+        done = subprocess.run(start, capture_output=True, text=True, env={"PATH": tmp + ":/usr/bin:/bin"})
+        if (ran := done.stdout.splitlines()) != ["run", "--quiet", "--frozen", "--script", str(VALIDATE), "my app", "--offline"]:
+            problems.append(f"without its libraries validate.py ran uv with {ran}: {done.stderr}")
+        uv.unlink()
+        done = subprocess.run(start, capture_output=True, text=True, env={"PATH": tmp})
+        if done.returncode != 1 or dict(PIN.findall(done.stderr)) != pins:
+            problems.append(f"without uv validate.py does not say what to install: {done.stderr}")
+    return 7, problems
+
+
 def main() -> int:
     failed = 0
     for label, run in (
         ("MCP tool names", check_tool_names),
         ("version, changelog and eval results", check_release),
         ("eval runner", check_eval_runner),
+        ("the validator's libraries", check_validator_libraries),
     ):
         cases, problems = run()
         print(f"{'ok  ' if not problems else 'FAIL'} {label}: {cases} case(s)")

@@ -4,7 +4,7 @@ description: "Build IronFlock apps: their architecture (edge containers that kee
 metadata:
   mcp-tools: list_projects list_project_apps list_dashboards execute_sql check_app_status get_app_logs get_device_logs get_dev_dashboard_image get_dashboard_image
   min-api-version: 2.1.2
-allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/*), Bash(uv run ${CLAUDE_SKILL_DIR}/scripts/*)
+allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/*), Bash(uv run --frozen ${CLAUDE_SKILL_DIR}/scripts/*)
 ---
 
 # IronFlock apps and their templates
@@ -188,8 +188,8 @@ in it is described.
    reports only at install time, and each board widget against the widget's
    published schema. It checks both boards, the mobile one on its own grid.
    Each finding names the file, line and path. If it reports a
-   missing module, run it as `uv run ${CLAUDE_SKILL_DIR}/scripts/validate.py <app-dir>`,
-   or install `pyyaml` and `jsonschema`. Warnings are judgment calls. Read each one
+   missing module, run it as `uv run --frozen ${CLAUDE_SKILL_DIR}/scripts/validate.py <app-dir>`,
+   or install `pyyaml` and `jsonschema` as its message says. Warnings are judgment calls. Read each one
    and fix it unless it is deliberate. The validator has its own test suite, so a
    clean run is enough; there is no need to seed mistakes to test it.
 8. **Report** what you created, the entities and their tables, which look you
