@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.43 - 2026-12-18
 
 - The validator of `ironflock-templates` reports an unquoted date, such as `title: 2026-01-01`, and a `!!binary` value where a text is needed. The platform reads the first as a date and refuses the release; until now such a template passed the validator. Write the date in quotes.
 - When the validator installs its two libraries through `uv`, everyone gets the same versions: PyYAML 6.0.3 and jsonschema 4.25.1, with what they need, from a lock file with checksums. Where PyPI cannot be reached directly, install the two with the `pip` command the validator names.
