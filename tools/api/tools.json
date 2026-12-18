@@ -4248,6 +4248,94 @@
       "limits": {
         "characters": 50000
       }
+    },
+    {
+      "name": "update_dev_agents",
+      "title": "Update an app's AI agents for development",
+      "description": "Apply an app's AI agents in development to a project: .ironflock/ai-template.yml and the skills in .ironflock/skills/ as the key's owner's working copy of the app in the cloud IDE has them, with uncommitted changes, become the owner's own development agents of the app in that project, as \"Update AI agents\" in Studio's DevStudio does, without a release. Each developer has their own development agents: they answer only that developer, in the app's development chat and to ask_app_agent with stage DEV. The agents of the installed release are not touched.\n\nCall it after ai-template.yml or a skill changed. The working copy first gets the checks of a release build; when one fails nothing is changed and the answer says what is wrong in the file, in the platform's words: correct it and call the tool again. The answer names the owner's development agents after the update (\"agents\") and those removed because the template no longer has them (\"removed\"). A development chat that is open uses the updated agents from its next message on.\n\nIt needs the app's development data backend in the project (update_dev_data_structure or build_dev_app adds it), the key's owner's cloud IDE running with the app's working copy in it (get_app_repository says whether: ide_running), and the owner's privileges DEVELOP on the app and MANAGE on that data backend. While the cloud IDE is not running the update is refused with a conflict, and nothing is changed: open the app in Studio's DevStudio to start it. Not available on an appliance.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "app_key": {
+            "description": "The app's app_key.",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "instance": {
+            "description": "The instance from list_instances. Omit for the connected instance.",
+            "pattern": "^(local|[1-9][0-9]{0,18})$",
+            "type": "string"
+          },
+          "swarm_key": {
+            "description": "The project whose development agents of the app are updated: the project of the device the app's development run is on (list_dev_devices names it).",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app_key",
+          "swarm_key"
+        ],
+        "type": "object"
+      },
+      "scope": "apps:develop",
+      "place": "app_in_project",
+      "mutating": true,
+      "destructive": true,
+      "idempotent": true,
+      "open_world": false,
+      "appliance_only": false,
+      "cloud_only": true,
+      "keys_endpoint_only": true,
+      "limits": {
+        "characters": 50000
+      }
+    },
+    {
+      "name": "update_dev_data_structure",
+      "title": "Update an app's data structure for development",
+      "description": "Apply the data structure of an app in development to its development data backend in a project: the tables and transforms of .ironflock/data-template.yml as the key's owner's working copy of the app in the cloud IDE has it, with its uncommitted changes, as \"Update Data Structure\" in Studio's DevStudio does. The app's development run in that project (stage DEV) writes to these tables and its development board reads them; the installed release and its data (stage PROD) are not touched.\n\nCall it after data-template.yml changed, before the development run writes to a new table or column. The update adds the tables and columns the template has and the backend lacks, changes those that differ, and removes the tables and columns the template no longer has, with their data. The answer lists each change (\"changes\": a table or transform added, removed or changed, with the columns by their ids) and the tables and transforms the backend has afterwards. When the project has no development data backend for the app yet, it is added from the template (\"data_backend\": \"added\").\n\nA template the platform does not accept is not applied, and the answer says why in the platform's words: correct the file and call the tool again.\n\nIt needs the key's owner's cloud IDE running, with the app's working copy in it (get_app_repository says whether: ide_running), and the owner's privilege MANAGE on the development data backend; adding one needs DEVELOP on the app and READ on the project. While the cloud IDE is not running the update is refused with a conflict, and nothing is changed: open the app in Studio's DevStudio to start it. Not available on an appliance.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "app_key": {
+            "description": "The app's app_key.",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "instance": {
+            "description": "The instance from list_instances. Omit for the connected instance.",
+            "pattern": "^(local|[1-9][0-9]{0,18})$",
+            "type": "string"
+          },
+          "swarm_key": {
+            "description": "The project whose development data backend of the app is updated: the project of the device the app's development run is on (list_dev_devices names it).",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app_key",
+          "swarm_key"
+        ],
+        "type": "object"
+      },
+      "scope": "apps:develop",
+      "place": "app_in_project",
+      "mutating": true,
+      "destructive": true,
+      "idempotent": true,
+      "open_world": false,
+      "appliance_only": false,
+      "cloud_only": true,
+      "keys_endpoint_only": true,
+      "limits": {
+        "characters": 50000
+      }
     }
   ]
 }
