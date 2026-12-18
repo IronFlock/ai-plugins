@@ -207,8 +207,10 @@ in it is described.
 ## Checking the app on a device
 
 In a hosted IronFlock IDE working copy, use the `ironflock-dev-run` skill for
-builds, build output, app logs and status. Use the workspace MCP connection and
-explicit `stage: "DEV"` for the app's logs and status.
+builds, build output, app logs and status, and to apply a changed
+`data-template.yml` or a changed `ai-template.yml` or skill to the app's
+development environment. Use the workspace MCP connection and explicit
+`stage: "DEV"` for the app's logs and status.
 
 For an installed release, select the instance before looking up a project. Name it in the findings and in any requested change. Use the cloud connection without an `instance` selector for cloud work. For a paired appliance through the cloud, use the online, cloud-enabled appliance’s identifier from the instance list, as a string, on every related call. On a direct appliance connection omit the selector. Project and device keys are local to each installation; resolve them again when the target changes. Ask if the target is ambiguous.
 

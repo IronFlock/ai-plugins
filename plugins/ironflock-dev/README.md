@@ -35,8 +35,14 @@ with an existing hero or a collage of its populated development boards.
 `ironflock-dev-run` handles “build the app”, “show the app logs” and “is it
 running?” in the hosted IronFlock IDE. It uses the IDE's own IronFlock
 connection to build the current working copy on the development device and
-inspect its DEV run. Outside the hosted IDE, the connection of the `ironflock`
-plugin has no tool that builds or starts an app on a device.
+inspect its DEV run. It also applies a changed `data-template.yml` to the
+app's development data and a changed `ai-template.yml` or skill to the app's
+development AI agents, as “Update Data Structure” and “Update AI agents” in
+DevStudio do, and asks the development agent a question. With these Claude
+tests a change on its own: change, apply, build, run, read the logs, correct.
+Outside the hosted IDE, the connection of the `ironflock` plugin has no tool
+that builds or starts an app on a device or updates its development
+environment.
 
 `ironflock-templates` is for apps:
 
