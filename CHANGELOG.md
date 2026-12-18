@@ -8,6 +8,7 @@ abilities, a patch for fixes.
 
 ## Unreleased
 
+- In the hosted IronFlock IDE, `ironflock-dev-run` applies a changed `data-template.yml` to the app's development data and a changed `ai-template.yml` or skill to the app's development AI agents, as "Update Data Structure" and "Update AI agents" in DevStudio do, and asks the development agent a question to check it. With these Claude tests a change to an app on its own: change, apply, build, run, read the logs and correct, and it asks before a table or column the task did not call for is removed. An IronFlock release with the two update tools is needed; with an older one the user applies both in DevStudio as before.
 - The widget catalog of `ironflock-templates`, from which the agent chooses widgets for a board, is rebuilt from the widgets published on npm at every release. A widget's changed description or new guidance on when to use it now reaches the agent with the next plugin release, without waiting for someone to update the catalog by hand.
 
 ## 1.1.41 - 2026-12-16
