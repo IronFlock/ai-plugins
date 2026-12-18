@@ -6,6 +6,11 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- The validator of `ironflock-templates` reports an unquoted date, such as `title: 2026-01-01`, and a `!!binary` value where a text is needed. The platform reads the first as a date and refuses the release; until now such a template passed the validator. Write the date in quotes.
+- When the validator installs its two libraries through `uv`, everyone gets the same versions: PyYAML 6.0.3 and jsonschema 4.25.1, with what they need, from a lock file with checksums. Where PyPI cannot be reached directly, install the two with the `pip` command the validator names.
+
 ## 1.1.42 - 2026-12-18
 
 - In the hosted IronFlock IDE, `ironflock-dev-run` applies a changed `data-template.yml` to the app's development data and a changed `ai-template.yml` or skill to the app's development AI agents, as "Update Data Structure" and "Update AI agents" in DevStudio do, and asks the development agent a question to check it. With these Claude tests a change to an app on its own: change, apply, build, run, read the logs and correct, and it asks before a table or column the task did not call for is removed. An IronFlock release with the two update tools is needed; with an older one the user applies both in DevStudio as before.

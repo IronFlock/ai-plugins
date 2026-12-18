@@ -1,9 +1,9 @@
 # -----------------------------------------------------------------------------
-# CANONICAL SOURCE  ironflock-landingpage/public/schemas/data-template/v1.yml
+# CANONICAL SOURCE  website/public/schemas/data-template/v1.yml
 # PUBLISHED AT      https://ironflock.com/schemas/data-template/v1.yml
 #
 # Copies in other repos are vendored verbatim. Edit the canonical file, then run
-# `bun run schemas:vendor` in ironflock-landingpage. Never edit a vendored copy.
+# `bun run schemas:vendor` in website. Never edit a vendored copy.
 #
 # This URL rolls forward: additive changes only. A breaking change (new required
 # field, removed property, tightened enum) must ship as v2.yml — data templates

@@ -226,8 +226,9 @@ Or add `"ironflock-dev@ironflock": true` to `enabledPlugins` next to
 
 - Python 3.9 or later.
 - [`uv`](https://docs.astral.sh/uv/) is recommended. The validator needs PyYAML and
-  jsonschema and installs them through `uv run` by itself. Without uv, run
-  `python3 -m pip install pyyaml jsonschema`.
+  jsonschema and installs the versions in its lock file through `uv run` by itself.
+  Without uv, or where PyPI cannot be reached directly, run
+  `python3 -m pip install pyyaml==6.0.3 jsonschema==4.25.1`.
 - Network access to `registry.npmjs.org` and `cdn.jsdelivr.net` for widget schemas.
   `validate.py --offline` skips the widget checks.
 - For widget work: Node.js 24 and npm, as the widget repositories require.
@@ -305,6 +306,7 @@ plugins/ironflock-dev/
     │   ├── schemas/<name>/v1.yml        JSON Schemas (vendored, see below)
     │   └── scripts/
     │       ├── validate.py              validates a whole .ironflock folder
+    │       ├── validate.py.lock         the libraries it installs, locked with uv
     │       ├── board_checks.py          the board-specific part of it
     │       ├── skill_checks.py          the app-skill part of it
     │       ├── widget.py                prints a widget's published schema
@@ -340,10 +342,16 @@ evals/results/<version>.md               eval results, recorded when someone ran
 ## Maintenance
 
 **Schemas are vendored, never edited here.** The canonical files live in
-`ironflock-landingpage/public/schemas/` and are published at
+`public/schemas/` of the `website` repository and are published at
 `https://ironflock.com/schemas/<name>/v1.yml`. After changing one there, run
-`bun run schemas:vendor` in `ironflock-landingpage` (with this repo checked out next
-to it), then commit the copies here. `bun run schemas:check` reports drift.
+`bun run schemas:vendor` in `website` (with this repo checked out next to it as
+`ai-plugins`), then commit the copies here. `bun run schemas:check` reports drift.
+
+**The validator's libraries.** `validate.py` pins PyYAML and jsonschema in its header and
+locks them, with what they need, in `validate.py.lock`. To update them, change the
+versions in the header, the `justfile`, the pip commands in `validate.py` and the two
+READMEs, then run `uv lock --script` on the script; `just test` reports a place that was
+missed.
 
 **Widget catalog.** Every release (`just release-<level>`) regenerates it with
 `tools/build_widget_catalog.py` from the widgets published on npm and commits it
@@ -378,8 +386,8 @@ workflow sets the tags reliably. Every change goes through a pull request:
 **The first release.** Before 1.0.0, main has no `VERSION`, so `pr.sh` has no
 version to count from and `just merge` refuses the new file. The pull request
 that brings 1.0.0 is opened by hand with the title
-`release agent-skills v1.0.0` (`gh pr create --base main --title "release
-agent-skills v1.0.0"`, then `gh pr merge --squash --auto`). Before it can
+`release ai-plugins v1.0.0` (`gh pr create --base main --title "release
+ai-plugins v1.0.0"`, then `gh pr merge --squash --auto`). Before it can
 merge, the repository needs its
 `release` environment and tag ruleset, as the other IronFlock repositories
 have them; without them the tag job of the release fails. After that, every
