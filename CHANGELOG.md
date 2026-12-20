@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.44 - 2026-12-20
 
 - `ironflock-templates` no longer builds boards with two rows of tabs on top of each other. Where a page needs a main menu and the tabs of the open machine or line, the main menu is a `widget-sidenav` down the side and only the tabs are a `widget-navbar`. The layout the skill suggests for boards that manage assets had two such rows and is corrected, and the check of a finished board looks for them.
 - `ironflock-templates` gives each app a look of its own. The look comes from the board as it is, from the product the app wraps or from the user's brand; the eight presets are checked starting points for an app that has none of these, no longer the look of every board. The rules on contrast and on the meaning of the state colours hold for every look.
