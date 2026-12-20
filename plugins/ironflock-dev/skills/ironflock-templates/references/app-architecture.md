@@ -148,6 +148,16 @@ only what the request leaves open, and wait:
   - what must be seen at a glance, what should raise an alarm, and how long
     data is kept;
   - whether a device serves a web page of its own, and who may open it;
+  - **whether an AI agent helps, and what it has to know.** Suggest one, as a
+    conclusion from the answers, where users would ask why something happened
+    or what to do next: "when a machine stops, the operator could ask why and
+    be led through your fault procedure; do you want that?" Build none the
+    user did not agree to. If they want it, ask where they would talk to it
+    (the IronFlock assistant or a chat tile on the board), what it must never
+    do or must confirm first, and which procedures, fault codes or manuals it
+    should follow. Ask for that material itself and never make up a step, a
+    code or a limit. The rules go into the agent's prompt, each procedure or
+    reference into an app skill (app-templates.md, "App skills");
   - what exists already: code, tables, a board, data that must survive.
 
 Write the answers down where the next person finds them: the users, the goal,

@@ -6,6 +6,11 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates` asks about an AI agent when it plans a new app, where one would help the app's users: whether they want it, where they would talk to it, what it must never do, and which procedures, fault codes or manuals it should follow. It builds no agent you did not agree to, and asks for your procedures instead of making them up.
+- `ironflock-templates` says when an app's AI agent should get a skill, and when a part of an existing agent's prompt should move into one. It also names the skills of an app's agent among its tasks, so a request such as "write a skill with our fault codes for the app's agent" leads to it.
+
 ## 1.1.44 - 2026-12-20
 
 - `ironflock-templates` no longer builds boards with two rows of tabs on top of each other. Where a page needs a main menu and the tabs of the open machine or line, the main menu is a `widget-sidenav` down the side and only the tabs are a `widget-navbar`. The layout the skill suggests for boards that manage assets had two such rows and is corrected, and the check of a finished board looks for them.

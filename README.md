@@ -549,18 +549,21 @@ the wall screen, label widgets as card headers among them. The sixth prompt,
 `records-live`, came on 2026-11-01 with the entity-table rules (the latest and
 soft-delete filters show records live, a transform does not) and grades that the
 notes list is bound to the table itself with both filters and that no transform
-cleans it; it has not been run yet. The seventh, `camera-app-interview`, came
+cleans it. The seventh, `camera-app-interview`, came
 the same day with the interview and the entity model: a vague request the agent
 has to ask about first. It grades the first reply for the questions about the
 user's coding experience, the app's goal and its entities, and the app for one
 entity table per entity, lists bound to those tables with both filters, a "New"
-form that opens in a dialog and a delete form (a hidden checkbox on the flag); it has not
-been run yet either. The eighth, `app-skill`, came on 2026-11-19 with app skills:
+form that opens in a dialog and a delete form (a hidden checkbox on the flag).
+The eighth, `app-skill`, came on 2026-11-19 with app skills:
 a fault procedure for the app's AI agent. It grades that the procedure is an
 app skill listed by the main agent, with a description that says to load it for
 a machine in FAULT and instructions that name the app's tables and the warning
 level, while the confirmation rule for changing a speed stays in the system
-prompt and the prompt names the skill as `app/<name>`; it has not been run yet.
+prompt and the prompt names the skill as `app/<name>`. On 2026-11-20 all eight
+prompts passed with the skill, 60/60 checks; without it they scored 55/60, with
+four of those eight runs reading the skill anyway
+([evals/results/1.0.0.md](evals/results/1.0.0.md)).
 
 The ninth, `tool-markings`, checks titles and semantic annotations on a read,
 an additive write and a destructive machine setting, including a read alias in
