@@ -270,6 +270,14 @@ AI agents the app contributes to the IronFlock assistant.
   tables and transforms, like any agent's. If it needs part of one, add a shared
   transform with that part. Its `topic:` tools run in the app's own code, which
   reads private tables normally.
+- **Give the agent a skill** when it should follow a procedure or look up
+  reference material that only some questions need: a diagnosis, a
+  commissioning check, fault codes, the parameters of a machine model. When
+  you change an existing agent, look at its `system_prompt` too: move such a
+  part out of it into a skill when the prompt has grown long with it or is
+  about to get another one. The rules that always apply stay in the prompt.
+  An agent that only answers from the tables needs no skill. "App skills"
+  below says how to write one.
 - No tool may be named `load_skill`: the name is reserved for loading app
   skills, in every app.
 - Give every `topic:` tool a `title` and `annotations` ("Tool titles and
