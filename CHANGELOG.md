@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.45 - 2026-12-20
 
 - `ironflock-templates` asks about an AI agent when it plans a new app, where one would help the app's users: whether they want it, where they would talk to it, what it must never do, and which procedures, fault codes or manuals it should follow. It builds no agent you did not agree to, and asks for your procedures instead of making them up.
 - `ironflock-templates` says when an app's AI agent should get a skill, and when a part of an existing agent's prompt should move into one. It also names the skills of an app's agent among its tasks, so a request such as "write a skill with our fault codes for the app's agent" leads to it.
