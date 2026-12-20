@@ -401,8 +401,9 @@ Some values only exist inside a running platform, and a template cannot know the
    (board-layout-style.md, "Layout").
 6. `design/board.md` holds the board's design and matches the board; the header
    says who looks at the board and where, and which look was chosen.
-   `style` holds a preset's values whole (board-design.md, "Pick a look"),
-   brand colours only where that section allows them. Every state colour means one
+   `style` holds the app's own look, with the contrast that board-design.md,
+   "Pick a look", asks for; brand and accent colours stand only where that
+   section allows them. Every state colour means one
    thing on every widget, and nothing else is coloured (board-design.md;
    the `style` keys in board-layout-style.md).
 7. In widget-markdown (board-markdown.md), every `{{placeholder}}` has a `data` entry, values in CSS are

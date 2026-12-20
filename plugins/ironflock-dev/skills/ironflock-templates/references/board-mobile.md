@@ -97,7 +97,7 @@ and pinned tiles included; only the defaults differ:
   for.
 - **Every style key means the same as on the desktop board**: `overflow`
   (the default for the board's pages), `overflowX`, `scaleToFit`,
-  `aspect_ratio`, `rows` and `gridSnap`. Take the preset's colours as
+  `aspect_ratio`, `rows` and `gridSnap`. Take the look's colours as
   board-design.md, "Pick a look", says, without its `columns` and `rows`.
 - **On a phone held on its side** a fitted mobile page keeps the height it
   has upright and scrolls, instead of squeezing its rows.

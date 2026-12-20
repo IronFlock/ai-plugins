@@ -6,7 +6,7 @@ the picture are in [board-critique.md](board-critique.md).
 With the `ironflock` plugin's connection you can get a picture of a board and
 a report on its widgets. Looking changes nothing. It takes several seconds, up
 to a minute when the service is busy; an account can look once at a time and
-four times a minute. The key needs the scope to read data.
+10 times a minute. The key needs the scope to read data.
 
 - **The app in development:** `get_dev_dashboard_image` with `app_key` and
   `swarm_key`. It shows the working copy's `.ironflock/board-template.yml`

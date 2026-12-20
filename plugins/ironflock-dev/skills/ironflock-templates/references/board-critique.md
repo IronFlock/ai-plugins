@@ -19,16 +19,19 @@ board-interaction.md.
    biggest tile at the top left, and title the tiles so the page's question is
    answered by reading them.
 2. **Usability.** Walk the board as its user. Every page is reached by
-   clicking from home and leads back; every control (a form, a switch, a
+   clicking from home and leads back; no page has two widget-navbars on top of
+   each other, since two rows of tabs confuse; every control (a form, a switch, a
    button) says what its click does and sits on a page or a corner of its
    own, at the top of the area it acts on, never between the readings and
    never in the last rows of the grid; every tile shows data now. Every
    intent takes one step: no value typed twice, no second save, no field for
    a concept users do not have, no rule they have to know, nothing left to
    delete by hand (app-architecture.md, rule 8). Correct: add the missing
-   link, move the control, reword its label, fix the binding of an empty tile
-   or say why it is empty; for a workaround flow, change the form, the table
-   or the code behind it, never the user's steps.
+   link, turn one of two stacked navbars (usually the main menu) into a
+   widget-sidenav on every page it is on, move the control, reword its label,
+   fix the binding of an empty tile or say why it is empty; for a workaround
+   flow, change the form, the table or the code behind it, never the user's
+   steps.
 3. **Hierarchy.** On each page: states first, then the headline figure, then
    trends, then detail; size follows importance; no more tiles than the
    viewing situation carries (six to nine on a wall screen, six to eight on a
@@ -38,24 +41,25 @@ board-interaction.md.
    resize the tiles, split the page, turn the one-row table or the figure into
    a card.
 4. **Consistency.** The same state has the same colour on every widget;
-   nothing else is coloured but the alarm red of a delete and brand colours on
-   the navigation band or the tile border; chart series have the series
-   colours of the preset; the same thing has the same shape (one gauge per
+   nothing else is coloured but the alarm red of a delete, the accent on what
+   people click, and brand colours on the navigation band or the tile border;
+   chart series have the series colours of the look; the same thing has the same shape (one gauge per
    machine, the same size, in the order of the machine list); the same
    quantity has the same unit and precision; every time and date is
    formatted (a widget-table timestamp column has `type` `timestamp` and a
    `styling.timestampFormat`, board-design.md); a form in a dialog sits on a
    transparent tile (board-interaction.md); titles follow one pattern in one
-   language; the style is the preset's, whole. Correct: align the colour maps,
+   language; the style is the one `design/board.md` names. Correct: align the colour maps,
    sizes, units and titles, set the time formats, clear the form tiles.
-5. **Accessibility.** Text and state colours are the preset's, which pass
-   contrast (`lobby` only over a picture no lighter behind the tiles than its
+5. **Accessibility.** Text and state colours are a preset's, which pass
+   contrast, or the app's own with calculated ratios (board-design.md, "Pick a
+   look"; `lobby` only over a picture no lighter behind the tiles than its
    `background_color`); no colour written into markup that the theme cannot
    reach (dark text on a dark board); a state shows its word beside its
    colour; text is no smaller than
    board-design.md's sizes for the viewing distance; on a tablet every
    button and switch has the touch size of board-interaction.md. Correct:
-   take the preset's colours, add the state's word, set the font sizes,
+   take colours that pass, add the state's word, set the font sizes,
    enlarge the tile. For HTML cards, check the narrowest planned size with
    the longest expected value and status detail. All lines should fit inside
    the tile, with visible space around each pill's text. For filters, check the

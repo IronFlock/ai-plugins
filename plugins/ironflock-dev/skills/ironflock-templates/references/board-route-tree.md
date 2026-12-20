@@ -159,7 +159,9 @@ Two things follow:
 - **An entity's aspects are its tabs.** A widget-navbar with absolute routes
   that copy the keys from the current URL (`/stream/*/events`,
   `/stream/*/settings`), titled with the entity's name and linking to its page
-  (`/stream/*`).
+  (`/stream/*`). The main menu is then a widget-sidenav (on a board for phones,
+  the bar at the bottom): two widget-navbars on top of each other are two rows
+  of tabs, which confuse users.
 - **A menu builds each item's absolute route from the keys in its row**: a
   constant route with a `{{placeholder}}` per key in the item's `format`, and
   `variables` binding each placeholder to its key column, never the key column

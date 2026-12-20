@@ -139,10 +139,27 @@ link such as "Home", "Back to the list" or "Manage documents".
   (`/line/LINE-1/<id>`), never below it. Item routes built from the row's keys
   (patterns 2 and 3) are not affected.
 
+## Never two rows of tabs
+
+Never put two widget-navbars on top of each other. Two rows of tabs look alike,
+so users cannot tell which row is the board's menu and which belongs to the
+page, or which of the two highlighted tabs says where they are. When a page
+needs two menus, make one of them a widget-sidenav: usually the main menu goes
+down the left side on every page, and the one widget-navbar holds the tabs of
+the open entity, above that entity's content (pattern 4). The other way round, a
+main menu across the top with the entity's pages in a widget-sidenav, works too.
+On a board for phones, the main menu is the bar pinned to the bottom
+(board-mobile.md); it is not a second row above the tabs.
+
+Decide this before you place the main menu: when any entity of the board gets
+tab pages, start with a widget-sidenav as the main menu, since the menu has to
+keep its position on every page.
+
 ## Navigation patterns
 
-1. **Sections.** One widget-navbar or widget-sidenav on every page. Its title links
+1. **Sections.** One widget-sidenav or widget-navbar on every page. Its title links
    home, and each item opens one section (`/machines`, `/alarms`, `/settings`).
+   Where entities have a tab bar (pattern 4), it is the widget-sidenav.
 
 2. **A list and its detail pages** (`/machines` and `/machines/*`). A data-driven
    menu lists one item per row. Build each item's absolute route in the item's
@@ -211,10 +228,12 @@ link such as "Home", "Back to the list" or "Manage documents".
 
 4. **An entity with an overview and sections** (`/line/*`, with `/line/*/andon`,
    `/line/*/reports` and so on below it). A widget-navbar is the entity's tab
-   bar. Its title is bound to the entity's name and links to the overview
-   (`route: $str:/line/*`), and its items open the sections
-   (`/line/*/andon`). An "Overview" item for `/line/*` may sit next to them
-   (rule 2; before version 1.0.26 leave it out, the title is the way there).
+   bar, and the main menu is then a widget-sidenav, never a second navbar above
+   the tabs ("Never two rows of tabs"). The tab bar's title is bound to the
+   entity's name and links to the overview (`route: $str:/line/*`), and its
+   items open the sections (`/line/*/andon`). An "Overview" item for `/line/*`
+   may sit next to them (rule 2; before version 1.0.26 leave it out, the title
+   is the way there).
    When the tab bar is the only menu on these pages, put a widget-navbutton next
    to it as the way home (`title: $str:Home`, `iconName: $str:home`,
    `route: $str:/`).

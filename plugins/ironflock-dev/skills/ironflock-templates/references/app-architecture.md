@@ -839,6 +839,16 @@ Rules for the page:
   the page, so it works on the device's network, through the tunnel and behind a
   reverse proxy path.
 - **Push, never poll.** Send updates over a websocket; the tunnel carries it.
+- **It fits where it is shown.** Embedded in the board, the page takes the
+  board's colours and leaves out a header of its own. A page that opens inside
+  another app's screen takes that screen's look, repeats nothing the screen
+  already shows, and learns from a parameter in its address where it is.
+- **It brings everything along.** Fonts, icons, scripts and pictures come from
+  the container, never from the internet: the network of a plant may have none.
+- **It suits the hands that use it.** On a touch screen the sizes of
+  board-interaction.md hold. For work with gloves start at 56 px with 12 px
+  between two targets, without hover, drag or small close crosses, and have it
+  tried with the gloves people wear there.
 - **No platform credentials in the browser.** The page talks to its own server,
   and the server holds the SDK session.
 - **A machine's own HMI.** To show the web HMI a machine serves on the plant
