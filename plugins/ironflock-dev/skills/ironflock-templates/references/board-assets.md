@@ -27,11 +27,13 @@ prescribes.
 
 ## 1. The main menu: the asset types
 
-The asset types are the main menu. A widget-navbar (or widget-sidenav) has one
+The asset types are the main menu. A widget-sidenav down the left side has one
 fixed item per route at the top of the route tree: the asset types that belong
 to no other (`/machine`, `/line`, `/recipe`), and the views across all assets.
 Its title links home, and it is on every page. Each item opens the page of that
-asset type.
+asset type. Use a widget-navbar across the top only when no asset has tab pages
+(section 8): the main menu and the tab bar would be two rows of tabs on top of
+each other, and users could not tell them apart.
 
 ## 2. The type's page: the list of its assets
 
@@ -215,10 +217,11 @@ form or the asset's title.
 Other aspects of an asset get their own pages, behind tabs. The selected asset's
 history, KPIs or alarms live on pages below its detail page
 (`/machine/*/history`, `/machine/*/kpis`). A widget-navbar above the detail area
-works as the tab bar, with absolute item routes (`/machine/*/history`). The
-sidenav stays on these pages, and its item for the asset stays highlighted on
-all of them, because its item routes are absolute (section 2) and a menu
-highlights an absolute item on its page and every page below it, as long as no
+works as the tab bar, with absolute item routes (`/machine/*/history`). It is
+the only widget-navbar on the page: the main menu is a widget-sidenav (section
+1). The list's sidenav stays on these pages, and its item for the asset stays
+highlighted on all of them, because its item routes are absolute (section 2)
+and a menu highlights an absolute item on its page and every page below it, as long as no
 more specific item of the same menu matches there (widget-navbar and
 widget-sidenav 1.0.26 and later). The tab bar's title is bound to the asset's
 name and leads to its detail page (`route: $str:/machine/*`), and an "Overview"
@@ -261,21 +264,22 @@ from a page directly below it.
 An asset's tab page on a 96 × 64 grid:
 
 ```text
-types   x=0  y=0  w=96 h=5   widget-navbar: Machines · Lines · Recipes (fixedHeight)
-list    x=0  y=5  w=16 h=59  widget-sidenav of the machines (fixedWidth)
-new     x=9  y=5  w=7  h=7   widget-form, floating action button, z: 1 (over the list)
-tabs    x=16 y=5  w=80 h=5   widget-navbar: title = machine name; History · KPIs
-content x=16 y=10 w=80 h=54  the tab's widgets
+types   x=0  y=0  w=16 h=64  widget-sidenav: Machines · Lines · Recipes (fixedWidth)
+list    x=16 y=0  w=16 h=64  widget-sidenav of the machines (fixedWidth)
+new     x=25 y=0  w=7  h=7   widget-form, floating action button, z: 1 (over the list)
+tabs    x=32 y=0  w=64 h=5   widget-navbar: title = machine name; History · KPIs (fixedHeight)
+content x=32 y=5  w=64 h=59  the tab's widgets
 ```
 
 On a board people touch, the "New" button takes a band above the list
 instead:
 
 ```text
-new     x=0  y=5  w=20 h=7   widget-form, button with text, fixedWidth, fixedHeight
-list    x=0  y=12 w=20 h=52  widget-sidenav of the machines (fixedWidth), style.fontSize 22
-tabs    x=20 y=5  w=76 h=5   widget-navbar: title = machine name; History · KPIs
-content x=20 y=10 w=76 h=54  the tab's widgets
+types   x=0  y=0  w=16 h=64  widget-sidenav: Machines · Lines · Recipes (fixedWidth), style.fontSize 22
+new     x=16 y=0  w=20 h=7   widget-form, button with text, fixedWidth, fixedHeight
+list    x=16 y=7  w=20 h=57  widget-sidenav of the machines (fixedWidth), style.fontSize 22
+tabs    x=36 y=0  w=60 h=5   widget-navbar: title = machine name; History · KPIs (fixedHeight)
+content x=36 y=5  w=60 h=59  the tab's widgets
 ```
 
 The band is as wide as the list; the label "New machine" needs

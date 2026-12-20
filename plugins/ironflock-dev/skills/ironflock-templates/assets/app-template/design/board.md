@@ -12,7 +12,9 @@ header carries the short version; both change together.
 - **What they look for first:** whether every machine is within its limit, and
   which one is not.
 - **What they change:** the temperature limit, on its own page.
-- **Look:** the `office` preset, since the board is read at a desk.
+- **Look:** the starter's, the `office` preset for a board read at a desk. Give
+  the app its own (board-design.md, "Pick a look"), and say here where it comes
+  from.
 - **States and colours, the same on every widget:** OK green `#16a34a`,
   TOO_HOT red `#dc2626`, NO_READING grey `#64748b`.
 

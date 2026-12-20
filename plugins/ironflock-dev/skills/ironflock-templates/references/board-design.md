@@ -129,7 +129,8 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
 ## One colour, one meaning
 
 Colour on a board carries state, and in a chart which series is which. The
-board's chrome (the four style colours) is neutral, chart series take the
+board's chrome (the four style colours) is quiet, what people click may take the
+one accent colour of the app's look ("Pick a look"), chart series take the
 series colours of board-charts.md, and a state colour appears only where it
 means something:
 
@@ -164,10 +165,35 @@ means something:
 
 ## Pick a look
 
-Every board is built on one of the eight presets below. The preset is the
-basis of the design decisions: the style values, the state colours, and how
-many tiles a page carries. Choose it by the design direction: who looks at the
-board and where, light or dark, and brand colours.
+A board looks like the app it belongs to. Apps for different people and
+subjects should not come out looking alike, so take the look from the first of
+these that exists:
+
+1. **The board's own look.** A change or a refactor keeps the board's style and
+   the colours of its widgets, unless the user asks for a new look.
+2. **The product the app wraps.** When the app brings an existing product with a
+   web UI of its own, the board follows that UI: page and tile colours, corners,
+   shadow, text and brand colour, read from its theme in the source.
+3. **The brand or the look the user names.**
+4. **A look for this app**, when none of these exists: start from the preset of
+   the viewing situation below, and make it the app's own (next paragraph).
+
+The eight presets are checked starting points, not the look of every app: their
+values read well in their situation. What makes a board the app's own is the
+accent colour on what people click, the corners and the tile style, where the
+menu stands, and above all pages built around the job this app does. The layouts
+in these references are examples of a sound arrangement, so never copy one only
+because it is there. An accent suits the app's subject, stays clear of the hues
+of the state colours, reads at 3:1 or better against the tile and at 4.5:1 with
+the text on it, and appears only on buttons, forms and the menu. `design/board.md`
+says where the look comes from.
+
+A look of the app's own keeps what the presets guarantee: text at 4.5:1 or
+better against page and tile, four state colours that differ from each other and
+from the accent, each at 3:1 or better against the tile, and series colours by
+the rules of board-charts.md. Calculate the ratios, do not judge them by eye. The
+rest of this section says how to choose and use a preset. Choose it by the design
+direction: who looks at the board and where, light or dark, and brand colours.
 
 | Preset | For | Not for: take instead |
 |---|---|---|
@@ -210,8 +236,9 @@ take the preset of that theme that is closest to the viewing situation:
 `control-room` for dark, `office` for light at a desk, `daylight` for light in
 a bright place.
 
-Copy the preset's style values whole into the board's style (a key marked `-`
-is left out, and removed on a restyle), and its state colours into the widgets.
+Start from all of the preset's style values (a key marked `-` is left out, and
+removed on a restyle), and take its state colours into the widgets. Then change
+what the app's own look needs, and check the contrast of every pair you changed.
 On a restyle to another preset, the chart series take that preset's series
 colours too (board-charts.md, "Colour"): the old ones lose their contrast on
 the new tiles. A restyle of an existing board keeps the board's grid (`columns`
@@ -221,8 +248,9 @@ When you report the board, say which preset you took and why: the user's
 answer, what the request, the app or its other boards showed, or `office`
 because nothing showed the direction.
 
-Brand colours go to the navigation band and the tile border, never to a state;
-the preset's text, tile and state colours stay. On the band
+On a preset, brand colours go to the navigation band, the tile border and, as
+the accent, to buttons and forms, never to a state; the preset's text, tile and
+state colours stay. On the band
 (board-interaction.md, "Contrast"), the label takes the preset's text colour or
 white, whichever reads better, at 4.5:1 or better, else the band stays neutral.
 The tile border takes the brand colour only at 3:1 or better against the page,

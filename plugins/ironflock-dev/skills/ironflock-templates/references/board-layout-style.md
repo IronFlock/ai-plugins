@@ -194,10 +194,10 @@ text, `#ffffff80` tiles with a `#fefefe` border.
 
 Eight presets, each a complete `style` block plus the four state colours for
 the widgets, are in [board-design.md](board-design.md), "Pick a look", with the
-situation each one is for and its values. Pick one by the viewing situation,
-copy all its values into `style`, leave out the keys it marks `-` (on a
-restyle, remove them), and change it only for brand colours as that section
-says. Two presets as they stand in the file: control-room, and showroom with
+situation each one is for and its values. They are starting points for a board
+without a look of its own: pick one by the viewing situation, take all its
+values into `style`, leave out the keys it marks `-` (on a restyle, remove
+them), and make it the app's own as that section says. Two presets as they stand in the file: control-room, and showroom with
 keys the first three leave out:
 
 ```yaml

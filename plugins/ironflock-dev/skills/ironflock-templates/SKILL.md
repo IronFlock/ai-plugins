@@ -116,9 +116,10 @@ in it is described.
 5. **Design the board before you write it.** Read
    [references/board-design.md](references/board-design.md). Decide who looks
    at the board and where, what question each page answers, what people look for
-   first, and which look (one of its eight presets) suits that viewing
-   situation; when nothing shows the direction, ask the user once, as "Pick a
-   look" says. Then lay out the route tree
+   first, and which look is this app's own: the board's present one, that of the
+   product it wraps, the user's brand, or one made for its users from the
+   preset of the viewing situation. Apps should not all look the same. When
+   nothing shows the direction, ask the user once, as "Pick a look" says. Then lay out the route tree
    with [references/board-route-tree.md](references/board-route-tree.md), before
    any page gets a widget: the pages follow
    the entity tree (a type segment and a key segment per entity, a child's
@@ -388,10 +389,10 @@ complete reference.
 - **Reach a device's web UI through its tunnel.** Declare the port in
   port-template.yml, write the URL from `getRemoteAccessUrlForPort` into a table,
   and bind widget-embed to it. Never hard-code a device's address, port or URL.
-- **One colour, one meaning.** The chosen preset's four state colours mark ok,
+- **One colour, one meaning.** The look's four state colours mark ok,
   warning, alarm and idle, with the same value on every widget. The board's chrome
-  stays neutral, chart series take board-charts.md's series colours, and nothing
-  else is coloured. board-design.md, "One colour, one
+  stays quiet, what people click may take one accent colour, chart series take
+  board-charts.md's series colours, and nothing else is coloured. board-design.md, "One colour, one
   meaning", has the rules and the key each widget takes its colours from.
 - **Bind, don't paste.** If a value lives in a table, bind the widget to it with a
   data reference. Pasted numbers go stale the moment the board is installed.
@@ -417,6 +418,9 @@ complete reference.
   widget-sidenav 1.0.26 or later: they highlight only the most specific matching
   item, so a Home item, and an overview next to its sections, are highlighted on
   their own pages only (older versions light up an item for `/` on every page).
+  Never put two widget-navbars on top of each other: two rows of tabs confuse
+  users. Make one of them a widget-sidenav, usually the main menu, and keep the
+  navbar for the open entity's tabs.
   board-navigation.md has the rules and the patterns (sections, list and
   detail pages, records with edit pages), and the validator walks every link to
   check.
