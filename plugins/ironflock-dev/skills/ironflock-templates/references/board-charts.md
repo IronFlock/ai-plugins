@@ -58,8 +58,9 @@ written: board-design.md and widget-catalog.md.
 ## Words
 
 - `title` names what is measured, of what ("Output, line 2"), not a finding
-  that live data can undo; `subTitle` the unit and the window's period
-  ("parts per hour, last 24 h"). Both get cut at 300 px.
+  that live data can undo. Leave `subTitle` out unless it adds what the
+  title, axes and legend do not show ("hourly average"): it takes height
+  from the chart. Both get cut at 300 px.
 - `axis.yAxisLabel` and `axis.yAxisLabelRight` name the figure and its unit
   ("Temperature (°C)"); `axis.xAxisLabel` names the categories ("Cause") and
   stays empty on a time axis.

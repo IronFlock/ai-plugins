@@ -136,9 +136,8 @@ settings are those of `widget-linechart`; take them from `settings`):
 {
   "swarm_key": 42,
   "widget_type": "widget-linechart",
-  "title": "Temperature, press 3",
+  "title": "Temperature, press 3, last 24 h",
   "config": {
-    "subTitle": "°C, last 24 h",
     "axis": {"timeseries": true, "yAxisLabel": "Temperature (°C)"},
     "dataseries": [{
       "label": "Temperature",
