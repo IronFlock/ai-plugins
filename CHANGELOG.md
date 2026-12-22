@@ -6,6 +6,10 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- A new widget from `new_widget.py` no longer starts with IronFlock's internal working agreements in its `AGENTS.md`, such as whom to ask before a commit. The file now holds only what concerns the widget: its commands, architecture and schema rules.
+
 ## 1.1.45 - 2026-12-20
 
 - `ironflock-templates` asks about an AI agent when it plans a new app, where one would help the app's users: whether they want it, where they would talk to it, what it must never do, and which procedures, fault codes or manuals it should follow. It builds no agent you did not agree to, and asks for your procedures instead of making them up.
