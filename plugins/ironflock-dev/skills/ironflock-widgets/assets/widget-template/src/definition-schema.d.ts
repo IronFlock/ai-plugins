@@ -10,7 +10,7 @@
  */
 export type Title = string;
 /**
- * Smaller text below the title, for context such as the location or the data source.
+ * Smaller text below the title. It takes height from the content, so leave it empty unless it adds something the viewer needs and the tile does not already show, such as a filter. Do not repeat the title, the labels or the unit.
  */
 export type Subtitle = string;
 /**

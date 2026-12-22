@@ -31,7 +31,6 @@ widgets:
       version: 1.1.39
       chartconfig:
           title: $str:Temperature now
-          subTitle: $str:Latest reading per device
           dataseries:
               - label: $str:Temperature
                 unit: $str:°C

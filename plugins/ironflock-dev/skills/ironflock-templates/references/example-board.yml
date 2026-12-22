@@ -32,7 +32,6 @@ widgets:
       version: 1.7.45
       chartconfig:
           title: $str:Spindle temperature
-          subTitle: $str:°C, latest reading per machine
           dataseries:
               - label: $str:Temperature
                 unit: $str:°C
@@ -64,7 +63,6 @@ widgets:
       version: 1.1.39
       chartconfig:
           title: $str:Power draw
-          subTitle: $str:kW, latest reading per machine
           dataseries:
               - label: $str:Power
                 unit: $str:kW
@@ -86,8 +84,8 @@ widgets:
       package_name: widget-linechart
       version: 1.7.15
       chartconfig:
-          title: $str:Highest spindle temperature
-          subTitle: $str:°C, hourly maximum of all machines, last 24 h
+          title: $str:Highest spindle temperature, last 24 h
+          subTitle: $str:Hourly maximum of all machines
           axis:
               timeseries: $bool:true
               yAxisLabel: $str:Temperature (°C)
@@ -264,8 +262,7 @@ widgets:
       package_name: widget-linechart
       version: 1.7.15
       chartconfig:
-          title: $str:Temperature and vibration
-          subTitle: $str:°C and mm/s, last 24 h
+          title: $str:Temperature and vibration, last 24 h
           axis:
               timeseries: $bool:true
               showLegend: $bool:true
