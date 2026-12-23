@@ -168,7 +168,7 @@ in it is described.
    | A card with several values, or one record shown | board-markdown.md, board-bindings.md |
    | A SCADA page | "SCADA pages" in board-template.md, board-layout-style.md, board-bindings.md, board-navigation.md |
    | A form whose entry the app's code checks and may refuse | board-forms.md ("Waiting for the app's answer"), "Answering what the board writes" in app-architecture.md |
-   | Buttons in the rows of a table, or a button that shows only in some states | board-interaction.md ("Buttons that follow the data"), board-bindings.md |
+   | Buttons in the rows of a table, or a button that shows only in some states | board-bindings.md ("Buttons that follow the data"), board-interaction.md |
    | A filter dropdown or a date range | board-bindings.md for wiring, board-layout-style.md for placement and the tile background |
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
    | Let board users talk to an AI agent (widget-aichat) | "AI chat tiles" in board-template.md, then "AI conversations" in app-architecture.md for the conversation row, the tables and the code |

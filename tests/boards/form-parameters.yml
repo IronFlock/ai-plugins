@@ -2,7 +2,6 @@
 # A form field's parameterKey, by which the list of another dropdown is filtered:
 # its name belongs to one field of a page. Also {{name}} in a form's title and an
 # embedded address, and hideWhenEmpty on a tile.
-# offline: the widget versions with these settings may not be published yet
 # expect: ERROR widgets[1].chartconfig.formFields[1].parameterKey :: 'twice' is set by something else on the same page
 # expect: ERROR widgets[1].chartconfig.formFields[2].parameterKey :: 'period' is set by something else on the same page
 # expect: ERROR widgets[1].chartconfig.formFields[3].parameterKey :: 'record' is set by something else on the same page

@@ -6,6 +6,11 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates`: the example and the details for buttons in table rows and for buttons that show or work only in some states are now in `board-bindings.md`, with where each widget takes a plant's time zone and how a table shows long texts and large numbers. `board-interaction.md` and `board-design.md` keep the rules in short form, so an agent that only designs a board reads less.
+- The widget catalog describes the widgets as released on 2026-12-23, among them tables with buttons that write a row, menus filled and ordered from a table, and embedded pages that follow the current record.
+
 ## 1.1.46 - 2026-12-23
 
 - A new widget from `new_widget.py` no longer starts with IronFlock's internal working agreements in its `AGENTS.md`, such as whom to ask before a commit. The file now holds only what concerns the widget: its commands, architecture and schema rules.
