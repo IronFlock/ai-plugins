@@ -21,7 +21,7 @@ are not listed here because they change with widget releases.
 
 A chart for lines, bars and scatter plots, over time or over categories. Despite the package name, this is also THE bar chart widget: set dataseries[].type to 'bar' for vertical bars and axis.orientation to 'horizontal' for horizontal ones.
 
-**Data shape:** One or more series of (x, y) pairs: x is a timestamp, a number or a category label, y the measured quantity. All series share one x dimension. A column bound to data[].pivot splits a series into one line or bar per distinct value; data[].r sizes the markers of a bubble chart. Needs at least two columns; a single scalar has no shape to plot.
+**Data shape:** One or more series of (x, y) pairs: x is a timestamp, a number or a category label, y the measured quantity. All series share one x dimension. A column bound to data[].pivot splits a series into one line or bar per distinct value; data[].r sizes the markers of a bubble chart. axis.timeZone fixes the time axis to one zone, such as the plant's. Needs at least two columns; a single scalar has no shape to plot.
 
 **Use when:**
 - A quantity measured repeatedly over time, where the trend or shape is the point (axis.timeseries: true, dataseries[].type: 'line').
@@ -45,7 +45,7 @@ A chart for lines, bars and scatter plots, over time or over categories. Despite
 
 A simple numeric value display widget for showing key metrics with labels and units. It shows a scalar value that already exists in the data and is set up in the board editor without markup — the widget performs NO aggregation (no count/sum/avg; the only reduction is averaging the latest N readings via advanced.averageLatest).
 
-**Data shape:** One number per entry: dataseries[].data[].value, with an optional timestamp for freshness checks (advanced.maxLatency) and averaging over the latest N readings. Label, unit and decimal precision are set per entry. A pivot column produces one readout per distinct value. The subtitle can be bound as well, and shown as a local date and time when it holds a timestamp (subTitleType).
+**Data shape:** One number per entry: dataseries[].data[].value, with an optional timestamp for freshness checks (advanced.maxLatency) and averaging over the latest N readings. Label, unit and decimal precision are set per entry. A pivot column produces one readout per distinct value. The subtitle can be bound as well, and shown as a date and time when it holds a timestamp (subTitleType), in the viewer's time zone or in the one timeZone names.
 
 **Use when:**
 - A figure should be the average of its latest N readings rather than the newest one (advanced.averageLatest).
@@ -117,17 +117,17 @@ A doughnut or pie chart that shows the shares of a total as segments, such as go
 
 ### widget-table
 
-A table of records in rows and columns. A column shows text, numbers, timestamps, states with colours, yes/no values, images, link buttons, an edit button that hands the row's key to a form or another widget on the page, or a switch that stores yes or no for its row.
+A table of records in rows and columns. A column shows text, numbers, timestamps, states with colours, yes/no values, images, link buttons, an edit button that hands the row's key to a form or widget, a switch, or a button that writes a value to its row.
 
-**Data shape:** One row per record; each columns[] entry binds one source column and sets how it is drawn (columns[].type). An 'edit' column's values are the record key; a click writes it into the page URL under styling.parameterKey. A 'switch' column writes its row's toggled yes/no into targetColumn; selectionActions write one value for every ticked row; both need keyColumns, each row's record id.
+**Data shape:** One row per record; each columns[] entry binds one source column and sets how it is drawn (columns[].type). An 'edit' column's values are the record key; a click writes it into the page URL under styling.parameterKey. Into targetColumn, a 'switch' column writes its row's toggled yes/no and an 'action' column's button action.value; selectionActions write one value for every ticked row; all need keyColumns, each row's record id. A timestamp's values[].timeZone shows it in its row's own time zone, such as the plant's.
 
 **Use when:**
-- Reading individual records, such as event logs, device inventories, order lists or alarm histories, sorted by any columns (columns[].sortDirection).
+- Reading individual records, such as event logs, order lists or alarm histories, sorted by any columns (columns[].sortDirection).
 - Several rows with more than two or three fields each, where exact values matter more than trends.
 - Records on a phone or in a narrow column: rendition 'auto' shows one entry per row; styling.listRole picks the columns, styling.rowAction makes the entry tappable.
 - Each row needs an edit or open action: an 'edit' column, next to a widget-form opening on styling.parameterKey or a detail widget filtered on it.
-- Something per row to turn on or off in place, such as an alarm rule: a 'switch' column with targetColumn, plus keyColumns.
-- One action on several ticked records, such as Disable, Delete or Acknowledge: selectionActions, plus keyColumns.
+- Something to do or switch per row, such as Start: an 'action' or 'switch' column with targetColumn; values[].visibleWhen and enabledWhen fit it to the row's state.
+- One action on several ticked records, such as Delete: selectionActions.
 
 **Not for:**
 - Spotting a trend, comparing magnitudes or seeing a distribution: use widget-linechart.
@@ -159,7 +159,7 @@ A heatmap chart widget for visualizing data intensity across two categorical or 
 
 A state history timeline chart widget for visualizing discrete state changes over time. Use this widget to display how entities transition between states (e.g., machine operating states, device connectivity, task status).
 
-**Data shape:** State-over-time rows: dataseries[].data[] entries of (tsp, state, label), where state is a discrete name matched against stateMap[] for its colour and label identifies the entity. Each entity becomes a row of coloured spans along a shared time axis. A pivot column can generate the entities.
+**Data shape:** State-over-time rows: dataseries[].data[] entries of (tsp, state, label), where state is a discrete name matched against stateMap[] for its colour and label identifies the entity. Each entity becomes a row of coloured spans along a shared time axis. A pivot column can generate the entities. axis.timeZone fixes the time axis to one zone, such as the plant's.
 
 **Use when:**
 - The question is what state something was in, and for how long — machine mode, running / idle / fault, connectivity, job status.
@@ -257,7 +257,7 @@ A markdown rendering widget for displaying formatted text with dynamic variable 
 - A narrative should incorporate live numbers, e.g. 'Line 3 produced {{units}} units today'.
 - Hand-written HTML should follow the data — a banner whose colour comes from a column (style="background: {{stateColor}}"), a link or image whose address does.
 - The fields of ONE record — an asset's current settings, a machine's nameplate, the record a detail page shows — laid out as a card in HTML (a heading with its name, labels and values in two columns, units next to the values, a state as a badge from a colour column), each field one data[] entry bound with a valueRef filtered to that record. Never a widget-table of one row.
-- A value from the data that needs its context, or several values that belong together: a KPI card, the current readings of one machine, one shift's output and scrap. Prefer this card to widget-value, and to widget-label unless a simple short text is enough. data[].valueType 'number' with data[].precision rounds a reading, 'timestamp' shows a time as a local date and time, and a bound data[].tsp with data[].maxLatency leaves out a stale reading. Text follows the tile's size with container units in a <style> element (font-size: 30cqh).
+- A value from the data that needs its context, or several values that belong together: a KPI card, the current readings of one machine, one shift's output and scrap. Prefer this card to widget-value, and to widget-label unless a simple short text is enough. data[].valueType 'number' with data[].precision rounds a reading, 'timestamp' shows a time as a local date and time (data[].timeZone: in the plant's zone instead of the viewer's), and a bound data[].tsp with data[].maxLatency leaves out a stale reading. Text follows the tile's size with container units in a <style> element (font-size: 30cqh).
 
 **Not for:**
 - A simple short text that needs nothing around it — a heading, a caption, a label on a widget-scada drawing — use widget-label.
@@ -310,6 +310,7 @@ An iframe embed widget for displaying external web content within the dashboard.
 - An existing web page, third-party dashboard, documentation site or internal tool should appear inside the dashboard instead of being rebuilt.
 - The content is served by another system and is already visual — a Grafana board, a camera web UI, a report page.
 - Several such pages should sit side by side in a responsive grid (multiEmbed: true).
+- A page per record of an external system (an ERP order, a machine's Grafana view): put {{name}} in the address and bind that variable to the current record.
 - Previewing a device's or kiosk's screen UI at its real resolution inside a smaller tile, portrait screens included: set viewportWidth and viewportHeight to the screen's size in CSS pixels, and the page lays out as on that screen and is scaled down to fit.
 
 **Not for:**
@@ -327,14 +328,17 @@ A form that stores what people enter as a row in a table, shown in the tile or i
 **Data shape:** Writes rather than reads: each formFields[] entry maps one input to a table column (targetColumn), and a save stores one row. Entries of type section head groups of fields, and width puts fields side by side.
 
 **Use when:**
-- Creating an asset (a machine, a camera) from a 'New' button: a hidden field with generateId on the entity table's key column, so the form makes the new ID, and a field for the name.
-- Data a person enters or corrects — manual readings, maintenance notes, quality checks, configuration values — with validation, defaults or fields shown only for some answers (conditionalDisplay).
+- Creating an asset (a machine, a camera) from a 'New' button: a hidden field with generateId on the entity table's key column, and a field for the name.
+- Data a person enters or corrects — manual readings, maintenance notes, quality checks — with validation, defaults or fields shown only for some answers (conditionalDisplay).
 - Settings that apply as soon as they change, with no Submit button: autoSubmit on a form shown in the tile.
+- A form that stays open until the app accepts the entry: answer.
 - A record with a file such as a PDF (type 'file'), or a password or token (type 'secret', into a 'secret: true' column).
 - Several photos taken on a phone as evidence (type 'media'): each a row of a photo table linked to the record, optionally with where and when it was taken.
 - Editing the record a table's 'edit' column picked: openParameter 'edit', and preFilledValue bound to the latest row filtered by it.
+- A dropdown whose list follows another field, such as an asset's open cases: parameterKey.
+- An open button hidden or greyed out by a bound value: visibleWhen, enabledWhen.
 - A long form as a compact sheet: fields side by side (width), headed groups (type section), fieldLayout.density compact.
-- Deleting a record (soft delete), with a confirmation dialog: a separate form with Submit labelled 'Delete' (buttonLabels) that writes the record's key and deleted = true from hidden fields.
+- Deleting a record (soft delete), with a confirmation dialog: a separate form with Submit labelled 'Delete' (buttonLabels) that writes the record's key and deleted = true from hidden fields, its title naming the record: 'Remove {{name}}?' with variables.
 
 **Not for:**
 - Narrowing what other widgets show — use widget-filter-dropdown or widget-filter-calendar.
@@ -372,6 +376,7 @@ A bar of controls that users click to change things: buttons, switches, sliders,
 **Use when:**
 - The controls of an app page in one bar: commands, modes, set points and view filters together, such as Start/Stop buttons, an Auto switch and a speed slider writing to a commands table the backend subscribes to.
 - A view bar whose switches, choice groups (Day | Week | Month) and dropdowns set URL parameters that filter the other widgets: each filtered widget gets a filterAnd condition with useFilter: true and the parameterKey as value.
+- Commands that fit only some states of a record or machine: visibleWhen hides a tool and enabledWhen greys it out by a bound value.
 
 **Not for:**
 - One stand-alone on/off control, or a direct call of a device function — use widget-switch.
@@ -447,7 +452,7 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 - A multi-page dashboard needs consistent top-level navigation across its pages.
 - A header combining branding (the title) with links to the main sections is wanted.
 - Route parameters should be carried along per item (variables[]).
-- A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); 'auto' drops the labels only when the items do not fit; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
+- A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); 'auto' drops only the labels that do not fit; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
 
 **Not for:**
 - Navigation down the side of the page — use widget-sidenav.
@@ -461,7 +466,7 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 
 A vertical side navigation widget for creating sidebar menus in dashboards. Use this widget to provide hierarchical or list-based navigation along the side of the dashboard.
 
-**Data shape:** Navigation structure only: a title with a route, plus navItems[] each carrying a label, an icon and a route. No data input.
+**Data shape:** Navigation structure only: a title with a route, plus navItems[] each carrying a label, an icon and a route. The items can be bound to a table, one per row, ordered by sortValue.
 
 **Use when:**
 - A dashboard has enough sections to need a persistent menu that does not consume header height.

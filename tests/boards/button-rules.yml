@@ -1,7 +1,6 @@
 # yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
 # Rules that show or enable a button (visibleWhen, enabledWhen), buttons that
 # write a row (type action) and the time zone of a time.
-# offline: the widget versions with these settings may not be published yet
 # expect: ERROR widgets[0].chartconfig.columns[1].values.tableRef.format.visibleWhen.oneOf :: write $str:IDLE,FAULT
 # A list that is also a column's name is wrong as well, and nothing else would say so:
 # expect: ERROR widgets[0].chartconfig.columns[1].values.tableRef.format.enabledWhen.oneOf :: write $str:state

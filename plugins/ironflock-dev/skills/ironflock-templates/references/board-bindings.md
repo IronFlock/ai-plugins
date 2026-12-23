@@ -3,10 +3,11 @@
 This reference covers how a widget of board-template.yml reads the app's data:
 valueRef and tableRef, queryParams, filters (the latest row per entity, the
 route, filter widgets, the delete flag), aggregation, what a binding can and
-cannot read, the filter widgets that set URL parameters, and the widget-embed
-binding that shows a device's web UI. It assumes the board's anatomy and the
-literal prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy"
-and "Literal values".
+cannot read, buttons that write a row or follow a state, times in a plant's time
+zone, long texts and large numbers in a table, the filter widgets that set URL
+parameters, and the widget-embed binding that shows a device's web UI. It assumes
+the board's anatomy and the literal prefixes (`$str:`, `$num:`, `$bool:`) from
+board-template.md, "Anatomy" and "Literal values".
 
 ## Binding data
 
@@ -276,6 +277,85 @@ state with the SDK"). A filter on the table needs neither, so use a transform
 only for what no filter can do. The current
 row of each entity and the hiding of deleted records are filters (see above),
 never a transform.
+
+## Buttons that follow the data
+
+**A button in every row that writes** is a widget-table column of type `action`
+(1.6.0), such as "Release" on an order. A click writes `action.value` (true
+without one) into `targetColumn` for the record of that row:
+
+```yaml
+keyColumns:                                   # which record a row is; required
+    - targetColumn: {tablename: orders, column: order_no, dataType: string}
+      values: {tableRef: {tablename: orders, format: {value: order_no}, queryParams: {limit: 50, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}}}
+columns:
+    - type: $str:string
+      header: $str:Order
+      values: {tableRef: {tablename: orders, format: {value: order_no}, queryParams: {limit: 50, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}}}
+    - type: $str:action
+      header: $str:Release
+      targetColumn: {tablename: orders, column: state, dataType: string}
+      action: {label: $str:Release, value: $str:released, confirmText: '$str:Release {row}?'}
+      values:
+          tableRef:
+              tablename: orders
+              format: {visibleWhen: {value: state, oneOf: '$str:open,planned'}}
+              queryParams: {limit: 50, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}
+```
+
+`keyColumns` and all columns have the same table, filters and limit, so keys and
+rows line up. Without the `latest` filter, old versions of a record are rows too
+and keep their button. Use `confirmText` for what is hard to undo; `{row}` in it is
+the row's value in the first text column, or in the one whose `styling.listRole`
+is `$str:title`. `action` also takes `icon` and `color`, and `format.value` gives a
+row a label of its own. For more than one value to enter, use an `edit` column and a form
+(board-assets.md).
+
+**A button that shows or works only in some states** has a rule: `visibleWhen`
+hides it, `enabledWhen` greys it out. Both are `{value, oneOf}`: `value` is bound
+to the state, `oneOf` is a comma-separated text of the states in which the rule
+holds, compared exactly. An empty value matches nothing; without a list the rule
+always holds.
+
+| Where | The rule stands in | `value` is |
+|---|---|---|
+| widget-table (1.6.0): columns of type `action`, `button`, `edit`, `switch` | the row's `format` | a column of the same table |
+| widget-toolbar (1.2.0) | the entry of `tools` | a valueRef |
+| widget-form (2.6.0): the button that opens it, not with `openParameter` | the top level | a valueRef |
+
+- **In a row's `format`, `oneOf` needs `$str:`.** Without it the list is read as
+  the name of a column, and the whole table does not load.
+- **A rule is display only.** The app's code still refuses what is not allowed in
+  a state: somebody else may have changed it a second before.
+
+## Times in a plant's time zone
+
+When viewers sit in other zones than the machines, `timeZone` shows a time in the
+plant's zone, with the zone's short name behind it. It takes an IANA name
+(`Europe/Berlin`), `UTC` or `GMT`, as a literal or bound to a text column beside the
+time. An offset or an abbreviation (`+01:00`, `CET`) has no effect. Give a table
+column about 75 px more for the zone's name.
+
+| Widget | Where it stands |
+|---|---|
+| widget-table (1.6.0) | the row's `format`: a column, or `$str:Europe/Berlin` |
+| widget-markdown (1.1.5) | the `data[]` entry |
+| widget-value (1.2.2) | the top level, for the subtitle |
+| widget-linechart (1.8.3), widget-statehistory (1.1.2) | `axis`, one zone per chart |
+| widget-form (2.6.0) | a `datetime` field, which also reads what is typed in that zone (board-forms.md, "Dates and times in a plant's time zone") |
+
+The day and week buckets of an aggregation still begin at the viewer's midnight.
+
+## Long texts and large numbers in a table
+
+`columns[].styling.longText` (widget-table 1.6.0) is `wrap` for names, notes and
+messages people read in full, or `ellipsis` to keep one line per row and show the
+full text on demand; without it a text longer than its column is cut off without a
+sign. With `horizontalOverflow` on, or the width `auto`, the column grows with its
+text, so give it a `styling.width`. `styling.thousandsSeparator: $bool:true` groups
+the digits of large amounts as the viewer's language does (not of order numbers or
+years); so does `data[].thousandsSeparator` in widget-markdown (1.1.5). In a
+`timestampFormat`, `MMM` is the month's short name in the viewer's language.
 
 ## Filter widgets
 

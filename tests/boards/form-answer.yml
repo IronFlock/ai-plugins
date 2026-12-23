@@ -1,6 +1,5 @@
 # yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
 # A form that waits for the app's answer, and the names in the page it opens next.
-# offline: the widget versions with these settings may not be published yet
 # expect: ERROR widgets[1].chartconfig.answer :: answer needs a hiddenField with generateId
 # expect: ERROR widgets[1].chartconfig.answer.column :: answer points to the column answer_key
 # expect: ERROR widgets[1].chartconfig.answer.tablename :: has no column answer_key and no column result, which

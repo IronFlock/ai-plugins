@@ -4,8 +4,8 @@ This reference covers the file side of boards on which users create, edit and
 delete records (master data, settings, assets): how the shape of
 board-assets.md maps onto the navigation patterns of board-navigation.md, the
 delete form in YAML, lists and fields that follow another field, dates and
-times in a plant's time zone, forms that wait for the app's answer, uploading
-files with a form, and photos taken with a form. The rules themselves (the lists, the "New" form, the edit and delete forms and where they go) are in
+times in a plant's time zone, what happens to what is typed while a form
+saves, forms that wait for the app's answer, uploading files with a form, and photos taken with a form. The rules themselves (the lists, the "New" form, the edit and delete forms and where they go) are in
 board-assets.md: read it first. It assumes the board's anatomy and the literal
 prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy" and
 "Literal values".
@@ -150,8 +150,8 @@ over when the page changes to another record.
 
 A `datetime` field shows and reads a time in the viewer's zone. With `timeZone`
 (widget-form 2.6.0) it does so in the zone of the plant, whose short name stands
-under the field. The names it takes are in board-design.md, "A plant's own time
-zone"; bind it to the text column that holds the zone:
+under the field. The names it takes are in board-bindings.md, "Times in a plant's
+time zone"; bind it to the text column that holds the zone:
 
 ```yaml
 - label: $str:Stopped at
@@ -171,6 +171,14 @@ zone"; bind it to the text column that holds the zone:
   twice the first one is saved.
 - A default or pre-filled text without an offset is read in the zone too.
 - The "now" button of the browser's date picker takes the viewer's clock.
+
+## Typing while a form saves
+
+What is typed or scanned during a save does not belong to that entry, and the form
+says so. Once the entry is saved, it is not kept; after a refusal the field may
+still hold it, so people check the field before they save again. If the save opens
+another page, it is dropped without a message. With `autoSubmit` it is saved next.
+Escape cancels a dialog, after a question if something was entered.
 
 ## Waiting for the app's answer
 

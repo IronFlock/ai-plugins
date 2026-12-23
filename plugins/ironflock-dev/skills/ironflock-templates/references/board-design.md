@@ -62,19 +62,15 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   that page.
 - **Fewer, bigger tiles.** A wall screen carries six to nine tiles, a tablet
   next to the machine six to eight. A page read at a desk carries up to about
-  twelve. Even a page within that count can feel crowded. Combine readings
-  people compare in one card with a shared heading. Give the chart or table
-  the extra width. If filters, a status summary and several narrow cards
-  compete on one row, move the summary beside its readings or start a new row.
-  Beyond that, split the page by question
-  and link the pages through the board's menu. Every page still fills its whole
-  grid: a cell no widget covers shows as empty screen, and users read that as
-  unfinished.
+  twelve. Combine readings people compare in one card with a shared heading,
+  and give the chart or table the extra width. If filters, a status summary and
+  several narrow cards compete on one row, move the summary beside its readings
+  or start a new row. Beyond that, split the page by question and link the
+  pages through the board's menu. Every page still fills its whole grid: users
+  read an empty cell as unfinished.
 - **Text big enough for the distance.** Give text a font size of at least
   1/150 of the viewing distance, live values and states 1/120, titles and
-  headline figures 1/80 (the minimum symbol heights of 16, 20 and 30 minutes
-  of arc in FHWA-RD-98-057, chapter 3, with capitals at 0.7 of the font
-  size). Convert with the screen's millimetres per CSS pixel: a live value
+  headline figures 1/80 (from FHWA-RD-98-057, chapter 3). Convert with the screen's millimetres per CSS pixel: a live value
   read from 1 m needs 8.3 mm, 43 to 49 px on a 10 to 11 inch tablet (0.17 to
   0.19 mm per pixel) and 13 px on a 55 inch 1080p wall screen (0.63 mm). Set
   it with widget-label `fontSize`, widget-textbox `title.fontSize`,
@@ -106,41 +102,28 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   (`multiChart` with `pivot`). widget-label stays the light choice for a simple
   short text: a heading, a caption, a label on a widget-scada drawing (a part's
   name, or one short reading beside its symbol), fixed or bound.
-- **Table texts stay readable.** A text longer than its column is cut off
-  without a sign. From widget-table 1.6.0 on, `columns[].styling.longText` is
-  `wrap` for names, notes and messages people read in full, or `ellipsis` to
-  keep one line per row and show the full text on demand. With `horizontalOverflow`
-  on, or the width `auto`, the column grows with its text: give it a `styling.width`. `styling.thousandsSeparator: $bool:true` groups the digits of
-  large amounts as the viewer's language does (not of order numbers or years);
-  so does `data[].thousandsSeparator` in widget-markdown 1.1.5.
+- **Table texts stay readable.** A longer text is cut off without a sign:
+  `columns[].styling.longText` (widget-table 1.6.0) `wrap` shows it all,
+  `ellipsis` on demand, both with a `styling.width`. `thousandsSeparator`
+  groups the digits of large amounts.
 - **Times and dates are always formatted.** Every time or date on a board
   reads as a date and time in the viewer's time zone, never as a raw value
   (epoch milliseconds, or ISO 8601 in UTC such as `2026-11-15T13:32:05.000Z`).
   A widget-table column of a timestamp has `type: $str:timestamp`, a
   `styling.timestampFormat` and a `styling.width` that fits it: `yyyy-MM-dd
   HH:mm` as a rule, `dd.MM.yyyy HH:mm` on a German board, `HH:mm:ss` where all
-  rows fall on one day, `yyyy-MM-dd` for a date; `MMM` is the month's short name
-  in the viewer's language (widget-table 1.6.0). Never show a timestamp column
+  rows fall on one day, `yyyy-MM-dd` for a date. Never show a timestamp column
   as `type: $str:string`. In widget-markdown a time is a `data[]` entry with
   `valueType: $str:timestamp`, and a widget-value subtitle bound to a time has
   `subTitleType: $str:timestamp`. Keep times as timestamp columns in transforms
   and let the widget format them: text made in SQL (`to_char`) shows the
   database's time zone, not the viewer's.
-- **A plant's own time zone** goes into `timeZone`, where viewers sit in other
-  zones than the machines: an IANA name (`Europe/Berlin`), `UTC` or `GMT`, fixed
-  or bound to a text column beside the time. An offset or an abbreviation (`+01:00`, `CET`)
-  has no effect. The zone's name then stands behind the time, so give a table
-  column about 75 px more. It is a key of the row's `format` in widget-table
-  (1.6.0; `$str:Europe/Berlin` when fixed), of the `data[]` entry in
-  widget-markdown (1.1.5), of widget-value (1.2.2, for the subtitle) and of
-  `axis` in widget-linechart (1.8.3) and widget-statehistory (1.1.2): one zone
-  per chart. The day and week buckets of an aggregation still begin at the
-  viewer's midnight. A form field takes it too and reads what is typed in that
-  zone (board-forms.md, "Dates and times in a plant's time zone").
+- **A plant's own time zone** goes into `timeZone` where viewers sit in other
+  zones than the machines: an IANA name (`Europe/Berlin`), fixed or from a
+  column (board-bindings.md, "Times in a plant's time zone").
 - **An agent to talk to is a tile.** A board shows no AI assistant in view
-  mode. Where its users should talk to an agent, such as dictating a report
-  at the machine, place a widget-aichat on the page of what the talk is
-  about (board-template.md, "AI chat tiles"). It is read and typed into like
+  mode. Where its users should talk to an agent, place a widget-aichat on the
+  page of what the talk is about (board-template.md, "AI chat tiles"). It is read and typed into like
   a form, so it does not belong on a wall screen.
 - **Repeat the same shape for the same thing.** One gauge per machine, all the
   same size, in one row, in the same order as the machine list and the table.
@@ -159,8 +142,6 @@ means something:
   `$str:'RUNNING': '#22c55e', 'IDLE': '#94a3b8', 'FAULT': '#ef4444'`),
   widget-statehistory `stateMap[].color`, widget-gauge
   `sections.sectionLimits[].sectionColor`, and widget-toast's severity colours.
-  A fault that is red in the table and orange on the signal is two states to
-  the reader.
 - **Nothing else gets a state colour.** Text stays in the board's text colour
   (no `fontColor`, `valueColor` or `labelColor` unless the colour is a state),
   tiles keep the preset's tile colour (a widget's own `custom_style` colours
@@ -200,9 +181,8 @@ these that exists:
 The eight presets are checked starting points, not the look of every app: their
 values read well in their situation. What makes a board the app's own is the
 accent colour on what people click, the corners and the tile style, where the
-menu stands, and above all pages built around the job this app does. The layouts
-in these references are examples of a sound arrangement, so never copy one only
-because it is there. An accent suits the app's subject, stays clear of the hues
+menu stands, and above all pages built around the job this app does. Never copy
+a layout of these references only because it is there. An accent suits the app's subject, stays clear of the hues
 of the state colours, reads at 3:1 or better against the tile and at 4.5:1 with
 the text on it, and appears only on buttons, forms and the menu. `design/board.md`
 says where the look comes from.
@@ -235,8 +215,8 @@ Look for the direction before you ask for it. It can come from:
 - a brand the user or the app names, with its colours.
 
 When none of these shows the direction, ask the user before you build: in your
-reply, together with any other open question, or, where you cannot write to the
-user yourself, as your surface's instructions say. Ask once per board, in one
+reply, with any other open question, or, where you cannot write to the user
+yourself, as your surface's instructions say. Ask once per board, in one
 question with concrete choices: the viewing situations, each naming its preset
 and whether it is light or dark; an answer that leaves the choice to you; and
 room for brand colours. Offer at most four situations, those the app makes
@@ -250,8 +230,7 @@ change to the look or the layout of a whole board or page), never for a change
 that keeps the board's look, such as what one widget shows. An answer, or no
 answer, settles the look: do not ask again for that board.
 
-When the user wants a dark board at a desk, or a light one on a wall screen,
-take the preset of that theme that is closest to the viewing situation:
+When the user wants another theme than the situation's preset has, take
 `control-room` for dark, `office` for light at a desk, `daylight` for light in
 a bright place.
 
@@ -263,9 +242,8 @@ colours too (board-charts.md, "Colour"): the old ones lose their contrast on
 the new tiles. A restyle of an existing board keeps the board's grid (`columns`
 and `rows`), because its widgets are placed on it; when it changes `grid_gap`,
 recount the cells of every fixed-size widget (board-layout-style.md, "Layout").
-When you report the board, say which preset you took and why: the user's
-answer, what the request, the app or its other boards showed, or `office`
-because nothing showed the direction.
+When you report the board, say which preset you took and why, also when it is
+`office` because nothing showed the direction.
 
 On a preset, brand colours go to the navigation band, the tile border and, as
 the accent, to buttons and forms, never to a state; the preset's text, tile and

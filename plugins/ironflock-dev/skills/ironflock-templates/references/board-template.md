@@ -26,8 +26,9 @@ What each file holds:
   every way a board is built, so their fragments are JSON, which is valid YAML
   as it stands.
 - [board-bindings.md](board-bindings.md): valueRef, tableRef, queryParams,
-  filters, aggregation, what a binding can and cannot read, filter widgets,
-  embedding a web UI the app serves.
+  filters, aggregation, what a binding can and cannot read, buttons in table
+  rows and buttons that show by state, the time zone of a plant,
+  long texts and large numbers in a table, filter widgets, embedding a web UI the app serves.
 - [board-navigation.md](board-navigation.md): the page tree, reachability,
   highlighting, how a link resolves, the navigation patterns.
 - [board-forms.md](board-forms.md): the file side of boards that manage
