@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.46 - 2026-12-23
 
 - A new widget from `new_widget.py` no longer starts with IronFlock's internal working agreements in its `AGENTS.md`, such as whom to ask before a commit. The file now holds only what concerns the widget: its commands, architecture and schema rules.
 - Boards built with `ironflock-templates` get fewer subtitles that only repeat what a tile already shows, such as the unit, "latest reading" or "newest first", so more of the tile is left for its content. The chart rules, the example board and the starter app no longer put the unit and the period in the subtitle, and the settings of a new widget from `new_widget.py` say when a subtitle is worth its space. The widgets themselves say so from their next releases on.
