@@ -141,6 +141,18 @@ class Doc:
     data: Any
     root: yaml.Node | None
 
+    def node(self, path: list) -> yaml.Node | None:
+        """The node at a path, None when there is none."""
+        node = self.root
+        for part in path:
+            if isinstance(node, yaml.MappingNode):
+                node = next((value for key, value in node.value if key.value == str(part)), None)
+            elif isinstance(node, yaml.SequenceNode) and isinstance(part, int) and part < len(node.value):
+                node = node.value[part]
+            else:
+                return None
+        return node
+
     def line(self, path: list) -> int | None:
         node = self.root
         if node is None:
@@ -306,6 +318,8 @@ class DataModel:
     transform_sql: dict[str, str] = field(default_factory=dict)  # name -> its SQL
     consumes: set[str] = field(default_factory=set)
     entity_keys: dict[str, list[str]] = field(default_factory=dict)  # table -> maintainLatestFlagFor
+    # (table, column) -> the addresses its `# opens:` comments name (read_opens).
+    opens: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     # FleetFiles namespaces (files.namespaces): name -> {"contentTypes", "maxObjectBytes"}.
     # None without a data template.
     namespaces: dict[str, dict] | None = None
@@ -319,6 +333,85 @@ def check_name(doc: Doc, path: list, name: Any, what: str, report: Report) -> No
         report.error(doc, path, f"{what} '{name}' is an SQL reserved word; the platform refuses it")
     if len(name.encode()) > 63:
         report.error(doc, path, f"{what} '{name}' is longer than 63 bytes")
+
+
+OPENS = re.compile(r"(?:^|\s)#+\s*opens:[ \t]*(.*?)\s*$", re.I)
+#: A page of the board ('/machines/{machine_id}'), a page of another app's
+#: board ('/@app_name/...') or a web address ('https:').
+OPENS_ADDRESS = re.compile(r"^(?:/|[A-Za-z][A-Za-z0-9+.-]*:)\S*$")
+
+
+def read_opens(doc: Doc, relations: list[tuple[list, dict]], report: Report) -> dict[tuple[str, str], list[str]]:
+    """(table, column) -> the addresses the column holds, as a comment names them:
+    `- id: page_route   # opens: /machines/{machine_id}`. Several are separated by
+    commas. The comment stands on a line of the column's entry or on the line
+    above it. Only the app's code knows what it writes into a column, so a link
+    bound to one cannot be followed without this.
+
+    relations: the path and the content of each table and transform."""
+    text = doc.root.start_mark.buffer.rstrip("\0") if doc.root else ""
+    if not re.search(r"#\s*opens:", text, re.I):
+        return {}
+    source = text.splitlines()
+    # What is left without the scalars is structure and comments: a description
+    # may hold the same words.
+    rest, at = [], 0
+    for start, end in sorted((n.start_mark.index, n.end_mark.index) for n in scalars(doc.root)):
+        if start >= at:
+            rest += [text[at:start], re.sub(r"[^\r\n]", "_", text[start:end])]
+            at = end
+    lines = "".join([*rest, text[at:]]).splitlines()
+
+    owners: dict[int, tuple[list, str, str]] = {}  # line -> path of the column's id, table, column
+    for path, relation in relations:
+        node = doc.node(path + ["columns"])
+        columns = relation.get("columns")
+        if not isinstance(node, yaml.SequenceNode) or not isinstance(columns, list):
+            continue
+        for j, (entry, column) in enumerate(zip(node.value, columns)):
+            if not isinstance(column, dict) or not isinstance(column.get("id"), str) or not isinstance(relation.get("tablename"), str):
+                continue
+            first, last = entry.start_mark.line, min(entry.end_mark.line, len(lines) - 1)
+            # A block entry ends where the next thing starts, past the comments in between.
+            if not entry.flow_style and last > first and lines[last][entry.end_mark.column :].strip():
+                last -= 1
+            while last > first and (not lines[last].strip() or lines[last].lstrip().startswith("#")):
+                last -= 1
+            while first > 0 and lines[first - 1].lstrip().startswith("#"):
+                first -= 1
+            for n in range(first, last + 1):
+                owners[n] = (path + ["columns", j, "id"], relation["tablename"], column["id"])
+
+    found: dict[tuple[str, str], list[str]] = {}
+    for n, line in enumerate(lines):
+        if not OPENS.search(line):
+            continue
+        comment = OPENS.search(source[n]).group(1)
+        if n not in owners:
+            report.at("WARN", doc.file, n + 1, [], f"'# opens: {comment}' belongs to no column: write it behind the column's id "
+                      "or on the line above the column")
+            continue
+        path, table, column = owners[n]
+        addresses = [a.strip() for a in comment.split(",") if a.strip()]
+        right = [a for a in addresses if OPENS_ADDRESS.match(a)]
+        if not right or right != addresses:
+            report.warn(doc, path, f"'# opens: {comment}' names no address: write the pages the column's "
+                        "links open, separated by commas, such as '# opens: /machines/{machine_id}', or 'https:' for a web address")
+        if right:
+            found.setdefault((table, column), []).extend(right)
+    return found
+
+
+def scalars(node: yaml.Node | None) -> Iterator[yaml.ScalarNode]:
+    if isinstance(node, yaml.ScalarNode):
+        yield node
+    elif isinstance(node, yaml.SequenceNode):
+        for item in node.value:
+            yield from scalars(item)
+    elif isinstance(node, yaml.MappingNode):
+        for key, value in node.value:
+            yield from scalars(key)
+            yield from scalars(value)
 
 
 def check_data(doc: Doc, report: Report) -> DataModel:
@@ -399,6 +492,13 @@ def check_data(doc: Doc, report: Report) -> DataModel:
                 for c in transform.get("columns") or []
                 if isinstance(c, dict)
             }
+
+    model.opens = read_opens(doc, [
+        (["data", kind, i], relation)
+        for kind in ("tables", "transforms")
+        for i, relation in enumerate(root.get(kind) or [])
+        if isinstance(relation, dict)
+    ], report)
 
     seen_apps = set()
     for i, consume in enumerate(data.get("consumes") or []):

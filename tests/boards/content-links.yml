@@ -1,0 +1,175 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Links in table cells, text cards and forms: ways to a page, and checked for the
+# page they lead to. Every page below is reached by one of them only.
+# offline: checks what the widgets do with their links, not their settings
+# expect: ERROR widgets[1].chartconfig.columns[3].values.tableRef.format.link :: the link '/nosuch/page' matches no page
+# expect: ERROR widgets[1].chartconfig.columns[4].values.tableRef.format.link :: is opened as it is written
+# expect: WARN  widgets[1].chartconfig.columns[5].values.tableRef.format.link :: machine_cases.gone_route opens /tickets/{…}, which this board does not have
+# expect: ERROR widgets[2].chartconfig.markdown :: line 3: the link '/missing' matches no page
+# expect: ERROR widgets[2].chartconfig.markdown :: line 4: the link '/nowhere/{…}' matches no page
+# expect: ERROR widgets[4].chartconfig.submitNavigationRoute :: route '/no-list' matches no page; after a save
+# expect: WARN  widgets[5].chartconfig.columns[0].values.tableRef.format.link :: widget-table opens board pages from 1.4.0 on
+# expect: WARN  widgets[6].chartconfig.markdown :: widget-markdown opens board pages from 1.1.5 on
+# A page nothing links to stays an error, also when only links the widgets do not open name it:
+# expect: ERROR layout.subRoutes.old-table :: cannot be reached by clicking
+# expect: ERROR layout.subRoutes.old-card :: cannot be reached by clicking
+# expect: ERROR layout.subRoutes.in-code :: cannot be reached by clicking
+# expect: ERROR layout.subRoutes.new-tab :: cannot be reached by clicking
+# In links to another app's board a cell fills in nothing, and a menu's '*' takes the wrong segment:
+# expect: ERROR widgets[1].chartconfig.columns[7].values.tableRef.format.link :: is opened as it is written
+# expect: WARN  widgets[7].chartconfig.navItems[1].route :: '*' takes the segment at its own position
+# expect: ERROR widgets[7].chartconfig.navItems[2].route :: 'editor' is a URL parameter Studio keeps for itself
+# Web addresses, links to another app's board, and named or computed addresses are fine:
+# expect-none: widgets[1].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[1].chartconfig.columns[1].values.tableRef.format.link
+# expect-none: widgets[1].chartconfig.columns[2].values.tableRef.format.link
+# expect-none: widgets[1].chartconfig.columns[6].values.tableRef.format.link
+# expect-none: widgets[3].chartconfig.submitNavigationRoute
+# expect-none: widgets[7].chartconfig.navItems[0].route
+# expect-none: layout.subRoutes.cases.subRoutes.*
+# expect-none: layout.subRoutes.cases.subRoutes.*.subRoutes.note
+# expect-none: layout.subRoutes.cases.subRoutes.*.subRoutes.done
+# expect-none: layout.subRoutes.machines.subRoutes.*
+# expect-none: layout.subRoutes.help
+# expect-none: layout.subRoutes.imprint
+# expect-none: layout.subRoutes.contact
+# expect-none: layout.subRoutes.saved
+name: content-links
+widgets:
+    - layout_id: home
+      package_name: widget-navbutton
+      version: 1.0.12
+      chartconfig: {title: $str:Home, route: $str:/}
+    - layout_id: list
+      package_name: widget-table
+      version: 1.5.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: 'page_route'}
+                        queryParams: {limit: 50}
+              - type: $str:image
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: 'any_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_pages
+                        format: {value: machine_id, link: 'page_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/nosuch/page'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/cases/{{case_no}}'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: 'gone_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/@other_app/line/1'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/@other_app/case/{{case_no}}'}
+                        queryParams: {limit: 50}
+    - layout_id: card
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              <a class="x" href="/help?topic=start">Help</a>
+              [Imprint](/imprint "Who we are"), [a site](https://example.com/x), [below](#below), [filter](?x=1)
+              [Broken](/missing), [another app](/@other_app/line/{{case}}), [![logo](/logo.png)](/contact)
+              <a href='/nowhere/{{case}}'>Broken too</a>
+              <a href="/new-tab" target="_blank">New tab</a>
+              `[code](/in-code)` <!-- <a href="/in-code">comment</a> -->
+          data:
+              - {label: $str:case, value: {valueRef: {tablename: machine_cases, column: case_no, queryParams: {limit: 1}}}}
+    - layout_id: form
+      package_name: widget-form
+      version: 1.1.60
+      chartconfig:
+          submitNavigationRoute: $str:/saved
+    - layout_id: bad-form
+      package_name: widget-form
+      version: 1.1.60
+      chartconfig:
+          submitNavigationRoute: $str:/no-list
+    - layout_id: old-table
+      package_name: widget-table
+      version: 1.3.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/old-table'}
+                        queryParams: {limit: 50}
+    - layout_id: old-card
+      package_name: widget-markdown
+      version: 1.1.4
+      chartconfig:
+          markdown: |
+              <a href="/old-card">Page</a>
+    - layout_id: menu
+      package_name: widget-navbar
+      version: 1.0.26
+      chartconfig:
+          navItems:
+              - {label: $str:Other app, route: '$str:/@other_app/line/1?from=list'}
+              - {label: $str:Copied, route: '$str:/@other_app/line/*'}
+              - {label: $str:Reserved, route: '$str:/@other_app/line/1?editor=settings'}
+layout:
+    gridLayout: [{id: list, x: 0, y: 0, w: 12, h: 64}, {id: card, x: 12, y: 0, w: 12, h: 64}, {id: form, x: 24, y: 0, w: 12, h: 64}, {id: bad-form, x: 36, y: 0, w: 12, h: 64}, {id: old-table, x: 48, y: 0, w: 12, h: 64}, {id: old-card, x: 60, y: 0, w: 12, h: 64}, {id: menu, x: 72, y: 0, w: 12, h: 64}, {id: home, x: 84, y: 0, w: 12, h: 64}]
+    subRoutes:
+        cases:
+            gridLayout: []
+            subRoutes:
+                '*':
+                    gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]
+                    subRoutes:
+                        note: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+                        done: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        machines:
+            gridLayout: []
+            subRoutes:
+                '*': {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        help: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        imprint: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        contact: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        saved: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        old-table: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        old-card: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        in-code: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        new-tab: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}

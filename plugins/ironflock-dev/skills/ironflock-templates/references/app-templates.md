@@ -47,6 +47,10 @@ read them.
 - **Give every table one writer, and name it in the table's `description`**: each
   device about itself, the board's form, or one service. app-architecture.md
   explains why, and how a device follows a table the board writes.
+- **A column that holds the address of a board page says which pages**, in a
+  comment behind its `id`: `- id: page_route   # opens: /machines/{machine_id}`. The
+  validator follows the board's links with it (board-navigation.md, "Links whose
+  address comes from a column").
 - **`device_key` and `authid` exist on every table automatically**, so don't declare
   them (the schema reserves those ids). `device_key` identifies the device that
   published the row, which makes it the natural pivot for "one series per device".

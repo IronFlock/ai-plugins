@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A transform that passes a table's column on in one SELECT of a UNION: any page
+# may be behind that column, so a page nothing else links to is a warning.
+# offline: checks what the widgets do with their links, not their settings
+# expect: WARN (root) :: which pages these links open: all_pages.mixed_route.
+# expect: WARN layout.subRoutes.cases.subRoutes.* :: cannot be reached by clicking
+# expect-none: layout.subRoutes.machines.subRoutes.*
+name: passed-address
+widgets:
+    - layout_id: home
+      package_name: widget-navbutton
+      version: 1.0.12
+      chartconfig: {title: $str:Home, route: $str:/}
+    - layout_id: list
+      package_name: widget-table
+      version: 1.5.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: all_pages
+                        format: {value: name, link: 'mixed_route'}
+                        queryParams: {limit: 50}
+layout:
+    gridLayout: [{id: list, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]
+    subRoutes:
+        cases:
+            gridLayout: []
+            subRoutes:
+                '*': {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        machines:
+            gridLayout: []
+            subRoutes:
+                '*': {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}

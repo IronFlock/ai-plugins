@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A form that waits for the app's answer, and the names in the page it opens next.
+# offline: the widget versions with these settings may not be published yet
+# expect: ERROR widgets[1].chartconfig.answer :: answer needs a hiddenField with generateId
+# expect: ERROR widgets[1].chartconfig.answer.column :: answer points to the column answer_key
+# expect: ERROR widgets[1].chartconfig.answer.tablename :: has no column answer_key and no column result, which
+# expect: WARN  widgets[1].chartconfig.answer.tablename :: has no column reason
+# expect: WARN  widgets[1].chartconfig.submitNavigationRoute :: nothing fills in {{Nobody}}
+# expect: ERROR widgets[2].chartconfig.answer :: answer has no effect in a form with autoSubmit
+# expect: ERROR widgets[2].chartconfig.answer.tablename :: 'no_such_table' is not a table in data-template.yml
+# expect: WARN  widgets[3].chartconfig.submitNavigationRoute :: nothing fills in {{record_id}}
+# expect: WARN  widgets[3].chartconfig.submitNavigationRoute :: nothing fills in {{Password}}
+# expect: WARN  widgets[4].chartconfig.submitNavigationRoute :: nothing fills in {{Note}}: widget-form takes the form's own fields and record_id from 2.6.0 on
+# expect: ERROR widgets[5].chartconfig.answer.tablename :: is not a table in data-template.yml
+# expect: ERROR widgets[6].chartconfig.keyColumns[0].targetColumn.tablename :: the name of a table is a text
+# expect: ERROR widgets[6].chartconfig.columns[0].targetColumn.column :: the name of a column is a text
+# expect-none: widgets[0]
+# expect-none: widgets[3].chartconfig.answer
+name: form-answer
+widgets:
+    - layout_id: waits
+      package_name: widget-form
+      chartconfig:
+          answer: {tablename: request_answers, column: answer_key, dataType: string}
+          submitNavigationRoute: $str:/report/{{record_id}}/{{Report ID}}/{{tab}}
+          variables: [{label: $str:tab, value: $str:photos}]
+          formFields: &fields
+              - label: $str:Report ID
+                type: $str:textfield
+                hiddenField: $bool:true
+                generateId: $bool:true
+                targetColumn: {tablename: machine_reports, column: report_id, dataType: string}
+              - label: $str:Note
+                type: $str:textfield
+                targetColumn: {tablename: machine_reports, column: note, dataType: string}
+    - layout_id: no-id
+      package_name: widget-form
+      chartconfig:
+          answer: {tablename: machine_reports, column: report_id, dataType: string}
+          submitNavigationRoute: $str:/report/{{Nobody}}/{{Note}}
+          formFields:
+              - label: $str:Note
+                type: $str:textfield
+                targetColumn: {tablename: machine_reports, column: note, dataType: string}
+    - layout_id: on-change
+      package_name: widget-form
+      chartconfig:
+          autoSubmit: $bool:true
+          answer: {tablename: no_such_table, column: answer_key, dataType: string}
+          formFields: *fields
+    - layout_id: no-answer
+      package_name: widget-form
+      chartconfig:
+          submitNavigationRoute: $str:/report/{{record_id}}/{{Password}}
+          formFields:
+              - {label: $str:Password, type: $str:secret, targetColumn: {tablename: machine_reports, column: note, dataType: string}}
+    - layout_id: older
+      package_name: widget-form
+      version: 2.5.0
+      chartconfig:
+          submitNavigationRoute: $str:/report/{{Note}}/{{tab}}
+          variables: [{label: $str:tab, value: $str:photos}]
+          formFields:
+              - {label: $str:Note, type: $str:textfield, targetColumn: {tablename: machine_reports, column: note, dataType: string}}
+    # Values of the wrong type are reported, not a crash:
+    - layout_id: wrong-types
+      package_name: widget-form
+      chartconfig:
+          title: $str:Report {{a}}
+          submitNavigationRoute: $str:/report
+          variables: 5
+          answer: {tablename: [request_answers], column: answer_key}
+          formFields: *fields
+    - layout_id: wrong-table
+      package_name: widget-table
+      chartconfig:
+          keyColumns: [{targetColumn: {tablename: [machine_status], column: machine_id}}]
+          columns:
+              - {type: $str:action, header: $str:Stop, targetColumn: {tablename: machine_status, column: [state]}}
+layout:
+    gridLayout:
+        - {id: waits, x: 0, y: 0, w: 24, h: 64}
+        - {id: no-id, x: 24, y: 0, w: 24, h: 64}
+        - {id: on-change, x: 48, y: 0, w: 24, h: 64}
+        - {id: no-answer, x: 72, y: 0, w: 8, h: 64}
+        - {id: older, x: 80, y: 0, w: 8, h: 64}
+        - {id: wrong-types, x: 88, y: 0, w: 4, h: 64}
+        - {id: wrong-table, x: 92, y: 0, w: 4, h: 64}
+    subRoutes:
+        report:
+            subRoutes:
+                '*':
+                    subRoutes:
+                        '*':
+                            gridLayout: []
+                            subRoutes:
+                                '*': {gridLayout: []}

@@ -17,15 +17,16 @@ starter app in `assets/app-template/` follows all of them; scaffold it with
 7. [Reading and writing state with the SDK](#reading-and-writing-state-with-the-sdk)
 8. [Entity tables: current state, updates and deletes](#entity-tables-current-state-updates-and-deletes)
 9. [Following what the board writes](#following-what-the-board-writes)
-10. [Reading another app's data](#reading-another-apps-data)
-11. [Commands, device functions and topics](#commands-device-functions-and-topics)
-12. [AI conversations](#ai-conversations)
-13. [The container on the device](#the-container-on-the-device)
-14. [Docker Compose](#docker-compose)
-15. [Web UIs on the device](#web-uis-on-the-device)
-16. [Several devices](#several-devices)
-17. [Devices that register themselves](#devices-that-register-themselves)
-18. [Checklist](#checklist)
+10. [Answering what the board writes](#answering-what-the-board-writes)
+11. [Reading another app's data](#reading-another-apps-data)
+12. [Commands, device functions and topics](#commands-device-functions-and-topics)
+13. [AI conversations](#ai-conversations)
+14. [The container on the device](#the-container-on-the-device)
+15. [Docker Compose](#docker-compose)
+16. [Web UIs on the device](#web-uis-on-the-device)
+17. [Several devices](#several-devices)
+18. [Devices that register themselves](#devices-that-register-themselves)
+19. [Checklist](#checklist)
 
 ## The parts of an app
 
@@ -498,6 +499,69 @@ A table without an entity key holds one setting for all devices: the newest row
 is in force. For settings per device or per machine, key the table by the target
 (see [Several devices](#several-devices)).
 
+## Answering what the board writes
+
+When the code may refuse what a form saves, the form writes a request into a table
+of its own, and the app answers each request in a table the board can read. The
+form waits for that answer (board-forms.md, "Waiting for the app's answer"):
+
+```yaml
+- tablename: request_answers
+  description: The app's answer to each request made on the board.
+  maintainLatestFlagFor: [answer_key]
+  columns:
+    - {id: tsp, name: Timestamp, description: Time of the answer (UTC), dataType: timestamp}
+    - {id: answer_key, name: Request, description: "Table and ID of the request, as part_requests:<request_id>", dataType: string}
+    - {id: result, name: Result, description: "applied, refused or incomplete", dataType: string}
+    - {id: reason, name: Reason, description: What the person is told, dataType: string}
+    - {id: field, name: Field, description: Column of the request the reason is about, dataType: string}
+    - {id: record_id, name: Record, description: ID of the record the request led to, dataType: string}
+```
+
+```python
+one_at_a_time = asyncio.Lock()  # a request can come from the read and the subscription at once
+
+async def find(table, column, value):
+    return await flock.getHistory(table, {"limit": 1, "filterAnd": [{"column": column, "operator": "=", "value": value}]})
+
+async def on_request(row, *args, **kwargs):
+    request_id = row["request_id"]
+    answer = {"answer_key": f"part_requests:{request_id}", "result": "applied", "record_id": request_id}
+    async with one_at_a_time:
+        if await find("request_answers", "answer_key", answer["answer_key"]):
+            return  # answered already
+        if not await find("bookings", "request_id", request_id):  # else booked before a restart
+            if row["quantity"] > await in_stock(row["part_no"]):
+                answer.update(result="refused", reason="There are not enough in stock.", field="quantity", record_id=None)
+            else:
+                await flock.publish_to_table("bookings", {"tsp": now(), "request_id": request_id, "part_no": row["part_no"], "quantity": row["quantity"]})
+        await flock.publish_to_table("request_answers", {"tsp": now(), **answer})
+
+async def follow_requests():  # at the start
+    await flock.subscribe_to_table("part_requests", on_request)
+    for row in await flock.getHistory("part_requests", {"limit": 200}) or []:
+        await on_request(row)
+```
+
+`now()` is the starter's; `in_stock()` is the app's own and counts the bookings.
+
+- **Exactly one answer per request**, for the whole save: `result` is `applied`,
+  `refused` or, when a part was stored and nothing more will follow, `incomplete`.
+  Any other text counts as no answer. `reason` is needed for the last two; `field`
+  and `record_id` are optional.
+- **Store the outcome under the request's ID first, then answer**, within 10
+  seconds. The next page finds the record, and after a restart in between a second
+  pass finds it too and only answers.
+- **Every request counts, not only the newest** as with a setting: at the start, go
+  through as many recent ones as can come in while the app is down. Do so again
+  after an error in the handler, since the SDK does not deliver the row again.
+- **The same row can come twice**, also because the form sends the same ID again
+  when it got no answer. The first answer stands.
+- **With several devices, exactly one answers a request**, such as the one it names
+  in a column; the others return at once.
+- **Everyone who can open the board can read the reasons**, through a share link
+  too: no names, and nothing they may not see.
+
 ## Reading another app's data
 
 An app reads the shared tables of another app in the same project once it lists
@@ -732,7 +796,10 @@ What the device agent gives a container and expects from it:
   ask for less than everything, use a one-service docker-compose.yml with
   `devices: [/dev/ttyUSB0]` (see Docker Compose below).
 - **Logs.** Everything the program writes to stdout and stderr is the app's log
-  in IronFlock. Write it unbuffered (`python -u`).
+  in IronFlock. Write it unbuffered (`python -u`). From device agent 1.6.25 on,
+  registry credentials, sign-in tokens and passwords in addresses are shown as
+  `[redacted]` in app and build logs; never print the app's own secrets, which the
+  platform does not recognise.
 - **Start.** The container must be running 30 seconds after it starts, or the
   start counts as failed.
 - **Crashes.** When a production app exits, the agent starts it again, waiting

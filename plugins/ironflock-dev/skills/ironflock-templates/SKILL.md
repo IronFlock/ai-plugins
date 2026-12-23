@@ -160,13 +160,15 @@ in it is described.
    | Task | Read only |
    |---|---|
    | Build a board from scratch | in this order: board-design.md, board-route-tree.md, board-assets.md when users manage entities, "Designing a board" in board-template.md, [references/example-board.yml](references/example-board.yml), board-navigation.md, board-bindings.md, board-layout-style.md, board-markdown.md, board-charts.md for every chart, board-forms.md and board-interaction.md when users create, edit or delete records or switch something, and board-critique.md, then board-look.md to look at the result before you report |
-   | Change what one widget shows (table, columns, filters, time window, aggregation) | board-bindings.md; for a widget-markdown also board-markdown.md; for a chart also board-charts.md |
-   | Add a widget to a page | board-design.md ("What goes where"), board-bindings.md, board-layout-style.md, board-markdown.md for an HTML card, and board-charts.md for a chart or board-interaction.md for a form or a switch |
+   | Change what one widget shows (table, columns, filters, time window, aggregation) | board-bindings.md; for a widget-markdown also board-markdown.md; for a chart also board-charts.md; for a table, a time or a time zone also board-design.md ("What goes where") |
+   | Add a widget to a page | board-design.md ("What goes where"), board-bindings.md, board-layout-style.md, board-markdown.md for an HTML card, and board-charts.md for a chart or board-interaction.md for a form, a switch or a button |
    | Add a page or change a menu | board-route-tree.md, board-navigation.md, board-layout-style.md |
    | Let users create, edit and delete records | board-assets.md, board-forms.md, board-interaction.md, board-navigation.md, board-bindings.md |
    | Restyle or re-layout a board | board-design.md ("One colour, one meaning", "Pick a look"), board-layout-style.md, board-charts.md ("Colour") when the board has charts, board-interaction.md for a touch screen, and board-critique.md, then board-look.md to look at the result before you report |
    | A card with several values, or one record shown | board-markdown.md, board-bindings.md |
    | A SCADA page | "SCADA pages" in board-template.md, board-layout-style.md, board-bindings.md, board-navigation.md |
+   | A form whose entry the app's code checks and may refuse | board-forms.md ("Waiting for the app's answer"), "Answering what the board writes" in app-architecture.md |
+   | Buttons in the rows of a table, or a button that shows only in some states | board-interaction.md ("Buttons that follow the data"), board-bindings.md |
    | A filter dropdown or a date range | board-bindings.md for wiring, board-layout-style.md for placement and the tile background |
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
    | Let board users talk to an AI agent (widget-aichat) | "AI chat tiles" in board-template.md, then "AI conversations" in app-architecture.md for the conversation row, the tables and the code |

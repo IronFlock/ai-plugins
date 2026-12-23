@@ -106,18 +106,37 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   (`multiChart` with `pivot`). widget-label stays the light choice for a simple
   short text: a heading, a caption, a label on a widget-scada drawing (a part's
   name, or one short reading beside its symbol), fixed or bound.
+- **Table texts stay readable.** A text longer than its column is cut off
+  without a sign. From widget-table 1.6.0 on, `columns[].styling.longText` is
+  `wrap` for names, notes and messages people read in full, or `ellipsis` to
+  keep one line per row and show the full text on demand. With `horizontalOverflow`
+  on, or the width `auto`, the column grows with its text: give it a `styling.width`. `styling.thousandsSeparator: $bool:true` groups the digits of
+  large amounts as the viewer's language does (not of order numbers or years);
+  so does `data[].thousandsSeparator` in widget-markdown 1.1.5.
 - **Times and dates are always formatted.** Every time or date on a board
   reads as a date and time in the viewer's time zone, never as a raw value
   (epoch milliseconds, or ISO 8601 in UTC such as `2026-11-15T13:32:05.000Z`).
   A widget-table column of a timestamp has `type: $str:timestamp`, a
   `styling.timestampFormat` and a `styling.width` that fits it: `yyyy-MM-dd
   HH:mm` as a rule, `dd.MM.yyyy HH:mm` on a German board, `HH:mm:ss` where all
-  rows fall on one day, `yyyy-MM-dd` for a date. Never show a timestamp column
+  rows fall on one day, `yyyy-MM-dd` for a date; `MMM` is the month's short name
+  in the viewer's language (widget-table 1.6.0). Never show a timestamp column
   as `type: $str:string`. In widget-markdown a time is a `data[]` entry with
   `valueType: $str:timestamp`, and a widget-value subtitle bound to a time has
   `subTitleType: $str:timestamp`. Keep times as timestamp columns in transforms
   and let the widget format them: text made in SQL (`to_char`) shows the
   database's time zone, not the viewer's.
+- **A plant's own time zone** goes into `timeZone`, where viewers sit in other
+  zones than the machines: an IANA name (`Europe/Berlin`), `UTC` or `GMT`, fixed
+  or bound to a text column beside the time. An offset or an abbreviation (`+01:00`, `CET`)
+  has no effect. The zone's name then stands behind the time, so give a table
+  column about 75 px more. It is a key of the row's `format` in widget-table
+  (1.6.0; `$str:Europe/Berlin` when fixed), of the `data[]` entry in
+  widget-markdown (1.1.5), of widget-value (1.2.2, for the subtitle) and of
+  `axis` in widget-linechart (1.8.3) and widget-statehistory (1.1.2): one zone
+  per chart. The day and week buckets of an aggregation still begin at the
+  viewer's midnight. A form field takes it too and reads what is typed in that
+  zone (board-forms.md, "Dates and times in a plant's time zone").
 - **An agent to talk to is a tile.** A board shows no AI assistant in view
   mode. Where its users should talk to an agent, such as dictating a report
   at the machine, place a widget-aichat on the page of what the talk is

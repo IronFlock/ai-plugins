@@ -570,6 +570,19 @@ $defs:
           edge. A pinned tile across the full width reserves a band at its edge,
           and the page lies between the bands; a narrower one floats over the
           page. fixedWidth and fixedHeight have no effect on it.
+      hideWhenEmpty:
+        type: boolean
+        description: >-
+          Shows the tile only while there is data for it, that is while at least
+          one table its widget reads has a row. The tables of a form's dropdowns
+          count as well, so a form with a filled dropdown is never hidden. The
+          tile is hidden until its data was read for the first time, appears as
+          soon as there is a row, and is hidden again once there was none for a
+          few seconds. If its data cannot be read, it appears with a notice; if
+          the same data was read before, it stays as it is. In a mobile board
+          template the tiles below move up into its place; on a dashboard its
+          place stays empty. It has no effect on a widget that reads no table.
+          The board editor always shows the tile.
 
   style:
     type: object

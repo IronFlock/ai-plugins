@@ -16,6 +16,9 @@ checks what a structural schema cannot see:
 - widget-aichat: its agent in ai-template.yml, and its conversation row
   (handle) in one table of the app; no widget writes the platform's AI tables,
 - URL parameters: none may take a name Studio keeps for itself (`editor` and others),
+  and a form's parameterKey belongs to one field of a page,
+- the rules that show or enable a button, a display's time zone, and the
+  {{name}} placeholders of forms and embedded addresses,
 - navigation: menu items that would be highlighted together with others, and
   whether every page can be reached from the home page by clicking, and left
   again, following links the way the widgets and the board navigator resolve them,
@@ -31,8 +34,11 @@ from __future__ import annotations
 import difflib
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import lru_cache, reduce
 from typing import Any
+from urllib.parse import unquote
+from zoneinfo import available_timezones
 
 import markdown_markup
 import widget as widget_lib
@@ -45,6 +51,25 @@ ORDERABLE = {"numeric", "bigint", "string", "timestamp"}
 PATTERN_OPERATORS = {"LIKE", "ILIKE", "NOT LIKE", "NOT ILIKE"}
 WINDOW_KEYS = ("windowPeriod", "windowLength", "nowMinusPeriods")
 NAV_WIDGETS = {"widget-navbar", "widget-sidenav", "widget-navbutton"}
+
+#: The rules that show or enable a button: {value, oneOf}.
+RULES = ("visibleWhen", "enabledWhen")
+#: A time zone's name, as the widgets take it.
+ZONE_NAME = re.compile(r"[a-z_]+/|(?:UTC|GMT)$", re.I)
+
+#: The first widget-markdown version whose links open pages of the board. Up to
+#: the one before, the browser follows them from the root of the site.
+CARD_LINKS_SINCE = (1, 1, 5)
+
+#: Widgets whose content holds links, with the version from which a link without
+#: a scheme opens a page of the board.
+CONTENT_LINKS_SINCE = {"widget-table": (1, 4, 0), "widget-markdown": CARD_LINKS_SINCE}
+
+#: The first widget-form that fills its own fields into submitNavigationRoute.
+OWN_FIELDS_IN_ROUTE_SINCE = (2, 6, 0)
+
+#: Every widget that moves the board to another page; a form does after a save.
+LINK_WIDGETS = NAV_WIDGETS | set(CONTENT_LINKS_SINCE) | {"widget-form"}
 SYSTEM_TABLES = {
     "error-logs": {
         "tsp": "timestamp",
@@ -310,7 +335,12 @@ class Board:
     # widget-form opens on (openParameter), by name.
     params_set: dict[str, list] = field(default_factory=dict)
     params_opening: dict[str, list] = field(default_factory=dict)
+    # URL parameters the fields of a widget-form set (parameterKey), by name.
+    params_of_fields: dict[str, list] = field(default_factory=dict)
     nav_routes: list[tuple[list, str, str]] = field(default_factory=list)  # (path, route, layout_id)
+    # Widget index -> the version that renders it: pinned, or else the latest
+    # (missing when that is not known, as with --offline).
+    versions: dict[int, str] = field(default_factory=dict)
 
     def error(self, path: list, message: str) -> None:
         self.report.error(self.doc, path, message)
@@ -322,6 +352,8 @@ class Board:
         """Column -> dataType for a table this board may read, or None when the
         columns cannot be known here (another app's table, except the built-in
         alarms app's)."""
+        if not isinstance(table, str):
+            return None
         if provider:
             return ALARMS_TABLES.get(table) if is_alarms(provider) else None
         if table in SYSTEM_TABLES:
@@ -377,9 +409,10 @@ def check_board(doc, report, data, offline: bool, mobile: bool = False, agents: 
         check_fixed_sizes(board, layout, widgets, style, schema_cache)
 
     check_routes(board, layout, placements)
+    check_page_links(board, layout, placements)
     check_navigation(board, layout, placements)
     check_list_item_routes(board, layout, placements)
-    check_filter_wiring(board)
+    check_filter_wiring(board, placements)
     if offline:
         board.warn([], "--offline: widget configs were not checked against their definition schemas")
 
@@ -437,6 +470,8 @@ def check_layout(board: Board, layout: dict, widget_ids: dict[str, int], style: 
                 orphans.setdefault(pid, []).append(ppath + ["id"])
                 continue  # an empty slot renders nothing: no geometry to judge
             placements.setdefault(pid, []).append(route)
+            if pos.get("hideWhenEmpty") is True and not has_binding(board.doc.data["widgets"][widget_ids[pid]]):
+                board.warn(ppath + ["hideWhenEmpty"], f"hideWhenEmpty has no effect: '{pid}' reads no table, so the tile always shows")
             if pos.get("aspectRatio"):
                 has_aspect = True
             # A pinned tile stays at its screen edge, h rows of cell_size
@@ -600,6 +635,8 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
     if not isinstance(package, str):
         return
 
+    if isinstance(version, str):
+        board.versions[i] = version
     schema = None
     if not offline:
         key = (package, version if isinstance(version, str) else None)
@@ -610,6 +647,8 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
             except widget_lib.FetchError as exc:
                 cache[key] = (None, None, str(exc))
         resolved, schema, problem = cache[key]
+        if resolved:
+            board.versions[i] = resolved
         if problem:
             if key[1] and "404" in problem:
                 board.error(wpath + ["version"], f"{package}@{key[1]} is not published; the board cannot load it")
@@ -625,8 +664,17 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
             walker.check_object(config, schema, cpath, [config])
         else:
             walker.check_refs_only(config, cpath)
+    if isinstance(config, dict):
+        check_button_rules(board, config, cpath)
+        check_time_zones(board, config, cpath)
+    if package == "widget-embed" and isinstance(config, dict):
+        check_embed_names(board, config, cpath)
     if package == "widget-form" and isinstance(config, dict):
         check_form_targets(board, config, cpath)
+        check_form_parameters(board, config, cpath)
+        check_form_answer(board, config, cpath)
+        check_form_route(board, config, cpath)
+        check_names(board, [(cpath + [key], config.get(key)) for key in ("title", "subTitle")], config)
         check_open_parameter(board, config, cpath)
         check_dialog_form_tile(board, w, config, wpath)
     if package == "widget-toolbar" and isinstance(config, dict):
@@ -637,6 +685,7 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
         check_single_record_table(board, config, cpath)
         check_edit_columns(board, config, cpath)
         check_table_times(board, config, cpath)
+        check_table_targets(board, config, cpath)
     if package == "widget-markdown" and isinstance(config, dict):
         rendered = cache.get((package, version if isinstance(version, str) else None), (None,))[0]
         check_markdown(board, config, cpath, rendered or (version if isinstance(version, str) else None))
@@ -954,7 +1003,7 @@ class Walker:
                         board.error(lpath, f"{self.label}: the items here have no property '{key}'{more}")
                         continue
                     child = props[key] if isinstance(props[key], dict) else {}
-                    if top and child.get("dataDrivenDisabled") and isinstance(leaf, str) and decode(leaf)[0] is None:
+                    if child.get("dataDrivenDisabled") and not is_rule_list(lpath) and isinstance(leaf, str) and decode(leaf)[0] is None:
                         board.warn(lpath, f"'{key}' is a fixed setting (dataDrivenDisabled); give it a $-prefixed constant")
                 self.check_format_leaf(leaf, child, lpath, columns, table)
         elif isinstance(fmt, list):
@@ -963,6 +1012,9 @@ class Walker:
                 self.check_format_leaf(leaf, items, path + [k], columns, table)
 
     def check_format_leaf(self, leaf: Any, node: dict | None, path: list, columns: dict | None, table: Any) -> None:
+        if isinstance(leaf, list) and is_rule_list(path):
+            self.board.error(path, f"write $str:{','.join(map(str, leaf))}: the list is one text with commas, not a YAML list")
+            return
         if isinstance(leaf, (dict, list)):
             self.check_format(leaf, node, path, columns, table, top=False)
             return
@@ -970,7 +1022,10 @@ class Walker:
             return  # raw numbers/booleans are rejected by the board schema
         kind, decoded = decode(leaf)
         if kind is None:
-            if leaf == "":
+            if is_rule_list(path) and leaf.strip():
+                self.board.error(path, f"write $str:{leaf}: without $str: the list is read as the name of a column, so "
+                                 "the table does not load, or the rule compares with that column's value")
+            elif leaf == "":
                 self.board.warn(path, "an empty string reads no column; use '$str:' for an empty constant")
             elif columns is not None and "{" not in leaf:
                 self.check_column(leaf, columns, table, path)
@@ -1183,6 +1238,12 @@ def check_write_targets(board: Board, targets: list, writer: str) -> None:
     for tpath, target in targets:
         if not isinstance(target, dict) or not target.get("tablename"):
             continue
+        if not isinstance(target["tablename"], str):
+            board.error(tpath + ["tablename"], f"the name of a table is a text, not {target['tablename']!r}")
+            continue
+        if not isinstance(target.get("column"), (str, type(None))):
+            board.error(tpath + ["column"], f"the name of a column is a text, not {target['column']!r}")
+            continue
         table, column = target.get("tablename"), target.get("column")
         if is_alarms(target.get("provider_app")):
             board.error(tpath + ["provider_app"], f"the {writer} writes to the alarms app, whose tables are read-only")
@@ -1215,6 +1276,167 @@ def filter_params_in(value: Any) -> set[str]:
         for v in value:
             found |= filter_params_in(v)
     return found
+
+
+def is_rule_list(path: list) -> bool:
+    """Whether a path is the list of a rule that shows or enables a button."""
+    return len(path) > 1 and path[-1] == "oneOf" and path[-2] in RULES
+
+
+def check_button_rules(board: Board, node: Any, path: list) -> None:
+    """visibleWhen and enabledWhen hold while `value` is one of `oneOf`. Without a
+    list the rule always holds, without a value it never does."""
+    for key, child in node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ():
+        cpath = path + [key]
+        if key in RULES and isinstance(child, dict):
+            value, one_of = (constant(child.get(k)) not in (None, "") for k in ("value", "oneOf"))
+            if value and not one_of:
+                board.warn(cpath, f"'{key}' has no list, so it always holds: give it oneOf, such as $str:open,planned")
+            elif one_of and not value:
+                board.warn(cpath, f"'{key}' has no value to check, so it never holds: bind value to the column that holds the state")
+        else:
+            check_button_rules(board, child, cpath)
+
+
+@lru_cache(maxsize=None)
+def zone_names() -> frozenset[str]:
+    """The time zones this machine knows, in lower case; none without a zone database."""
+    return frozenset(zone.lower() for zone in available_timezones())
+
+
+def check_time_zones(board: Board, node: Any, path: list, row: bool = False) -> None:
+    """A fixed timeZone is an IANA name. The widgets take no offset and no
+    abbreviation and show the time as without the setting. row: inside a row
+    format, where a text without $str: names a column."""
+    for key, child in node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ():
+        cpath = path + [key]
+        if key != "timeZone" or not isinstance(child, str):
+            check_time_zones(board, child, cpath, row or key == "format")
+            continue
+        kind, name = decode(child)
+        if (kind is None and row) or not isinstance(name, str) or not name.strip():
+            continue
+        name = name.strip()
+        known = zone_names()
+        if not ZONE_NAME.match(name) or (known and name.lower() not in known):
+            board.warn(cpath, f"'{name}' is not the name of a time zone, so it has no effect: write an IANA name such as $str:Europe/Berlin")
+
+
+def variable_labels(config: dict) -> set[str] | None:
+    """The labels of a widget's `variables`; None when they are bound."""
+    entries = config.get("variables")
+    if isinstance(entries, dict):
+        return None
+    return {str(constant(e.get("label"))).strip() for e in entries if isinstance(e, dict)} if isinstance(entries, list) else set()
+
+
+def check_names(board: Board, texts: list, config: dict) -> None:
+    """Every {{name}} in the texts of a widget is the label of one of its
+    `variables`; any other stays in the text as it is written."""
+    labels = variable_labels(config)
+    if labels is None:
+        return
+    for path, raw in texts:
+        text = constant(raw)
+        for name in re.findall(r"\{\{([^{}]*)\}\}", text) if isinstance(text, str) else ():
+            if name.strip() not in labels:
+                board.warn(path, f"nothing fills in {{{{{name}}}}}: give variables an entry with label: $str:{name.strip()}")
+
+
+def check_embed_names(board: Board, config: dict, path: list) -> None:
+    data = config.get("data") if isinstance(config.get("data"), list) else []
+    texts = [(path + ["webUrl"], config.get("webUrl"))]
+    texts += [(path + ["data", k, "url"], d.get("url")) for k, d in enumerate(data) if isinstance(d, dict)]
+    check_names(board, texts, config)
+
+
+def check_form_parameters(board: Board, config: dict, path: list) -> None:
+    """A field's parameterKey writes its value into a URL parameter, by which the
+    list of another dropdown is filtered. Recorded for check_filter_wiring."""
+    fields = config.get("formFields") if isinstance(config.get("formFields"), list) else []
+    for k, f in enumerate(fields):
+        name = constant(f.get("parameterKey")) if isinstance(f, dict) else None
+        if isinstance(name, str) and name.strip():
+            board.params_of_fields.setdefault(name.strip(), []).append(path + ["formFields", k, "parameterKey"])
+
+
+def check_form_answer(board: Board, config: dict, path: list) -> None:
+    """A form's `answer`, the answer_key column of the table in which the app
+    answers what the form saved: the form knows its row by the ID it makes."""
+    answer = config.get("answer")
+    if not isinstance(answer, dict) or not answer.get("tablename"):
+        return
+    apath = path + ["answer"]
+    fields = config.get("formFields") if isinstance(config.get("formFields"), list) else []
+    made = [f for f in fields if isinstance(f, dict) and constant(f.get("generateId")) is True and constant(f.get("hiddenField")) is True]
+    target = made[0].get("targetColumn") if made else None
+    if not opens_after_save(config):
+        board.error(apath, "answer has no effect in a form with autoSubmit: it saves without asking the app")
+    elif not isinstance(target, dict) or not target.get("tablename"):
+        board.error(apath, "answer needs a hiddenField with generateId that writes the key of the row the app checks; without one the form does not ask the app")
+    table, column = answer["tablename"], answer.get("column")
+    if column != "answer_key":
+        board.error(apath + ["column"], f"answer points to the column answer_key of the table with the app's answers, not to '{column}'")
+    if answer.get("provider_app"):
+        return
+    columns = board.columns_of(table, None)
+    if columns is None:
+        if board.data.present:
+            board.error(apath + ["tablename"], f"'{table}' is not a table in data-template.yml")
+        return
+    missing = [c for c in ("answer_key", "result") if c not in columns]
+    if "reason" not in columns:
+        board.warn(apath + ["tablename"], f"table '{table}' has no column reason, so the form cannot say why an entry was refused")
+    if missing:
+        board.error(apath + ["tablename"], f"table '{table}' has no column {' and no column '.join(missing)}, which the form reads the app's answer from")
+
+
+def check_form_route(board: Board, config: dict, path: list) -> None:
+    """Each {{name}} in a form's submitNavigationRoute is a variable, a field of
+    the form whose value is saved as it is, or the record the app's answer names."""
+    route, variables = constant(config.get("submitNavigationRoute")), variable_labels(config)
+    if not isinstance(route, str) or variables is None or not opens_after_save(config):
+        return
+    fields = config.get("formFields") if isinstance(config.get("formFields"), list) else []
+    own = {
+        str(constant(f.get("label"))).strip()
+        for f in fields
+        if isinstance(f, dict) and f.get("targetColumn") and constant(f.get("type")) not in ("file", "media", "secret", "section")
+    }
+    for name in re.findall(r"\{\{([^{}]*)\}\}", route):
+        if name.strip() in variables:
+            continue
+        if name.strip() in own or (name.strip() == "record_id" and config.get("answer")):
+            if not markdown_markup.at_least(board.versions.get(path[1]), OWN_FIELDS_IN_ROUTE_SINCE):
+                board.warn(path + ["submitNavigationRoute"], f"nothing fills in {{{{{name}}}}}: widget-form takes the form's own fields and "
+                           f"record_id from {'.'.join(map(str, OWN_FIELDS_IN_ROUTE_SINCE))} on. Pin a newer version, or use a variable")
+            continue
+        why = "only the app's answer names it, so the form needs `answer`" if name.strip() == "record_id" else (
+            "it is the label of no variable and of no field whose value can be used (file, photo and secret fields cannot)"
+        )
+        board.warn(path + ["submitNavigationRoute"], f"nothing fills in {{{{{name}}}}}, so the page stays after a save: {why}")
+
+
+def check_table_targets(board: Board, config: dict, path: list) -> None:
+    """The columns the switches and buttons of a widget-table's rows write. A
+    button writes only with a target and the key of its row in the same table."""
+    columns = config.get("columns") if isinstance(config.get("columns"), list) else []
+    keys = config.get("keyColumns") if isinstance(config.get("keyColumns"), list) else []
+    targets = [(path + ["keyColumns", k, "targetColumn"], key.get("targetColumn")) for k, key in enumerate(keys) if isinstance(key, dict)]
+    keyed = [t.get("tablename") for _, t in targets if isinstance(t, dict)]
+    for k, col in enumerate(columns):
+        if not isinstance(col, dict) or constant(col.get("type")) not in ("switch", "action"):
+            continue
+        target = col.get("targetColumn")
+        targets.append((path + ["columns", k, "targetColumn"], target))
+        if constant(col.get("type")) != "action":
+            continue
+        if not isinstance(target, dict) or not target.get("tablename"):
+            board.error(path + ["columns", k], "an 'action' column needs a targetColumn, the column a click writes; without it its buttons are disabled")
+        elif target["tablename"] not in keyed:
+            board.error(path + ["columns", k, "targetColumn"], f"the table has no keyColumns entry in '{target['tablename']}', so the buttons "
+                        "do not know which record to write and are disabled")
+    check_write_targets(board, targets, "table")
 
 
 def check_edit_columns(board: Board, config: dict, path: list) -> None:
@@ -1626,18 +1848,51 @@ def check_media_rows(board: Board, f: dict, fpath: list, fields: list, photos: s
         board.warn(fpath + ["mediaLinkField"], f"nothing ties the photo rows to a record: set mediaLinkField and mediaLinkColumn, or add a hidden field pre-filled with the record's key that targets '{photos}'")
 
 
+def decoded(segment: str) -> str:
+    """A segment of an address as it was typed, as JavaScript's decodeURIComponent
+    reads it; one that cannot be decoded stays as it is."""
+    if re.search(r"%(?![0-9A-Fa-f]{2})", segment):
+        return segment
+    try:
+        return unquote(segment, errors="strict")
+    except UnicodeDecodeError:
+        return segment
+
+
+def child_page(page: dict, segment: str) -> str | None:
+    """The subRoutes key the board navigator takes for a segment of the address:
+    the segment itself, else decoded (an address holds 'line%2D1' or 'line-1'),
+    else '*'. None when there is no page."""
+    subs = page.get("subRoutes") if isinstance(page.get("subRoutes"), dict) else {}
+    return next((name for name in (segment, decoded(segment), "*") if isinstance(subs.get(name), dict)), None)
+
+
+def plain_segments(route: str, base: tuple = ()) -> tuple | None:
+    """The segments an address leads to from `base`, with '.' and '..' resolved as
+    the browser does; None when it leaves the board."""
+    out = list(base)
+    for segment in route.split("/"):
+        if segment == "..":
+            if not out:
+                return None
+            out.pop()
+        elif segment not in ("", "."):
+            out.append(segment)
+    return tuple(out)
+
+
 def resolve(page: dict, segments: list[str]) -> bool:
-    """Walk subRoutes the way the board navigator does: exact segment, else '*'.
+    """Walk subRoutes the way the board navigator does (child_page).
     A '*' in the route itself is replaced by the current URL's segment, so it
     may stand for any child page."""
     if not segments:
         return True
-    subs = page.get("subRoutes") if isinstance(page.get("subRoutes"), dict) else {}
     seg, rest = segments[0], segments[1:]
     if seg == "*":
+        subs = page.get("subRoutes") if isinstance(page.get("subRoutes"), dict) else {}
         return any(isinstance(child, dict) and resolve(child, rest) for child in subs.values())
-    nxt = subs.get(seg) if isinstance(subs.get(seg), dict) else subs.get("*")
-    return isinstance(nxt, dict) and resolve(nxt, rest)
+    name = child_page(page, seg)
+    return name is not None and resolve(page["subRoutes"][name], rest)
 
 
 def collect_routes(config: Any, path: list, out: list) -> None:
@@ -1656,6 +1911,9 @@ def check_routes(board: Board, layout: dict | None, placements: dict) -> None:
     for i, w in enumerate(board.doc.data.get("widgets") or []):
         if not isinstance(w, dict) or w.get("package_name") not in (*NAV_WIDGETS, "widget-form"):
             continue
+        is_form = w.get("package_name") == "widget-form"
+        if is_form and not opens_after_save(w.get("chartconfig")):
+            continue
         routes: list = []
         collect_routes(w.get("chartconfig"), ["widgets", i, "chartconfig"], routes)
         for rpath, raw in routes:
@@ -1665,17 +1923,81 @@ def check_routes(board: Board, layout: dict | None, placements: dict) -> None:
             query = route.split("#", 1)[0].partition("?")[2]
             for name in {part.split("=", 1)[0] for part in query.split("&") if part}:
                 check_reserved_param(board, rpath, name)
+            if OTHER_APP.match(route):
+                if "*" in re.split(r"[?#]", route, maxsplit=1)[0].split("/"):
+                    board.warn(rpath, "'*' takes the segment at its own position in this board's address, and the '/@<app>' in front "
+                               "moves every segment by one, so the link may open the wrong record; use a {{placeholder}} with the key")
+                continue
             if "{{" in route or route in ("", "/"):
                 continue
             route = re.split(r"[?#]", route, maxsplit=1)[0]
-            target = [s for s in route.strip("/").split("/") if s]
-            if route.startswith("/"):
-                candidates = [target]
-            else:
-                pages = placements.get(w.get("layout_id")) or [[]]
-                candidates = [p[:-1] + target if p else target for p in pages]
-            if not any(resolve(layout, c) for c in candidates):
-                board.warn(rpath, f"route '{route}' matches no page; clicking it lands on the board's home page")
+            if missing_page(layout, route, placements.get(w.get("layout_id"), [])):
+                if is_form:
+                    board.error(rpath, f"route '{route}' matches no page; after a save the board opens its home page")
+                else:
+                    board.warn(rpath, f"route '{route}' matches no page; clicking it lands on the board's home page")
+
+
+def opens_after_save(cfg: Any) -> bool:
+    """Whether a form uses its submitNavigationRoute: one that saves on change
+    stays on the page. Its Save on Change counts only without a Form Open Button
+    and without a media field."""
+    if not isinstance(cfg, dict):
+        return False
+    fields = cfg.get("formFields") if isinstance(cfg.get("formFields"), list) else []
+    saves_on_change = (
+        constant(cfg.get("autoSubmit")) is True
+        and constant(cfg.get("formButton")) is not True
+        and not any(isinstance(f, dict) and constant(f.get("type")) == "media" for f in fields)
+    )
+    return not saves_on_change
+
+
+def missing_page(layout: dict, route: str, pages: list) -> bool:
+    """Whether no page of the board fits a route, from none of the pages its
+    widget is on. A segment with a value in it may be any page's."""
+    route = re.split(r"[?#]", route, maxsplit=1)[0]
+    route = "/".join("*" if VALUE in s or "{{" in s else s for s in route.split("/"))
+    bases = [()] if route.startswith("/") else [tuple(p[:-1]) for p in pages or [[]]]
+    targets = [plain_segments(route, base) for base in bases]
+    return not any(target is not None and resolve(layout, list(target)) for target in targets)
+
+
+def check_page_links(board: Board, layout: dict | None, placements: dict) -> None:
+    """The links in table cells and text cards: whether this version of the
+    widget opens a page with them, and whether the page exists. An address that
+    comes from a column is checked against the pages the data template names for
+    it, if it does."""
+    if not isinstance(layout, dict):
+        return
+    for i, w in enumerate(board.doc.data.get("widgets") or []):
+        if not isinstance(w, dict) or w.get("package_name") not in LINK_WIDGETS:
+            continue
+        package, pages = w["package_name"], placements.get(w.get("layout_id"), [])
+        since = CONTENT_LINKS_SINCE.get(package)
+        for link in nav_links(i, w):
+            if link.kind == "column":
+                found, complete = column_addresses(board.data, link)
+                own = [a for a in found if opens_page(a)]
+                if own and complete and len(own) == len(found) and all(missing_page(layout, a, pages) for a in own):
+                    board.warn(link.path, f"{link.table}.{link.column} opens {' or '.join(map(shown, own))}, which this board does "
+                               "not have; clicking it lands on the board's home page")
+                continue
+            if since is None or link.kind != "route":
+                continue
+            line = f"line {link.line}: " if link.line else ""
+            route = shown(link.route)
+            other_app = bool(OTHER_APP.match(link.route))
+            if not other_app and not markdown_markup.at_least(board.versions.get(i), since):
+                board.warn(link.path, f"{line}the link '{route}' opens no page of the board: {package} opens board pages from "
+                           f"{'.'.join(map(str, since))} on, and before that the browser looks for the address at the root of the "
+                           "site. Pin a newer version, or use a widget-navbutton")
+            elif unfilled(link):
+                board.error(link.path, f"{line}the link '{route}' is opened as it is written: {package} does not fill in '*'"
+                            + (" or a {{placeholder}}. Bind the link to a column that holds the whole address"
+                               if package == "widget-table" else ". Use a placeholder with the key instead"))
+            elif not other_app and missing_page(layout, link.route, pages):
+                board.error(link.path, f"{line}the link '{route}' matches no page; clicking it lands on the board's home page")
 
 
 # --------------------------------------------------------------------------
@@ -1703,33 +2025,107 @@ SEGMENT_HIGHLIGHTING = (1, 0, 26)
 
 
 def highlights_by_segment(w: dict) -> bool:
-    """Whether this menu widget's version highlights by segment and specificity.
-    An unpinned or unreadable version counts as the latest."""
-    version = w.get("version")
-    if not isinstance(version, str) or not version.strip():
-        return True
-    parts = [int(m.group()) if (m := re.match(r"\d+", p)) else 0 for p in version.strip().split(".")[:3]]
-    return tuple(parts + [0] * (3 - len(parts))) >= SEGMENT_HIGHLIGHTING
+    """Whether this menu widget's version highlights by segment and specificity."""
+    return markdown_markup.at_least(w.get("version"), SEGMENT_HIGHLIGHTING)
+
 
 SQL_TOKEN = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|\|\||::|[(),]|[A-Za-z_][A-Za-z0-9_$.]*|\S")
 
 
 @dataclass
 class NavLink:
-    """One way a navigation widget moves the board to another page."""
+    """One way a widget moves the board to another page."""
 
     path: list  # where the route is written in the board file
-    kind: str  # "route": a route string; "data": a data-driven menu's column; "up": navbutton to the parent
+    # "route": a route string; "data": a data-driven menu's column; "column": any
+    # other address that comes from a column; "up": navbutton to the parent
+    kind: str
     route: str = ""
     variables: dict = field(default_factory=dict)  # {{label}} -> value, None when it is bound to data
     table: Any = None
     column: Any = None
     provider: Any = None
     widget: int = -1
+    suffix: str = ""  # what a text card writes behind the column's address
+    line: int = 0  # in a text card's markdown
+
+
+#: A web address, which opens outside the board.
+WEB_ADDRESS = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
+#: A page of another app's board: /@<app name>/<path>. This app's templates do
+#: not say which pages that board has.
+OTHER_APP = re.compile(r"^/@[^/?#]")
+
+
+def opens_page(address: str) -> bool:
+    """Whether a link opens a page of this board. An anchor and a query alone
+    stay on the page."""
+    return bool(address) and not address.startswith(("#", "?")) and not WEB_ADDRESS.match(address) and not OTHER_APP.match(address)
+
+
+def shown(route: str) -> str:
+    return route.replace(VALUE, "{…}")
+
+
+def cell_links(cfg: dict, base: list, i: int) -> list[NavLink]:
+    """The links of a table's button and image columns. The other column types
+    ignore theirs."""
+    links: list[NavLink] = []
+    for k, column in enumerate(cfg.get("columns") if isinstance(cfg.get("columns"), list) else []):
+        if not isinstance(column, dict) or constant(column.get("type")) not in ("button", "image"):
+            continue
+        values, vpath = column.get("values"), base + ["columns", k, "values"]
+        if isinstance(values, list):  # written out in the board
+            cells = [(vpath + [n, "link"], cell.get("link"), None) for n, cell in enumerate(values) if isinstance(cell, dict)]
+        else:
+            ref = values.get("tableRef") if isinstance(values, dict) else None
+            fmt = ref.get("format") if isinstance(ref, dict) else None
+            cells = [(vpath + ["tableRef", "format", "link"], fmt.get("link"), ref)] if isinstance(fmt, dict) else []
+        for path, raw, ref in cells:
+            if not isinstance(raw, str) or not raw.strip():
+                continue
+            kind, value = decode(raw)
+            if kind is None and ref:
+                links.append(NavLink(path, "column", table=ref.get("tablename"), column=raw, provider=ref.get("provider_app"), widget=i))
+            elif opens_page(str(value).strip()) or OTHER_APP.match(str(value).strip()):
+                links.append(NavLink(path, "route", route=str(value).strip(), widget=i))
+    return links
+
+
+def card_links(cfg: dict, base: list, i: int) -> list[NavLink]:
+    """The links of a text card, with its placeholders filled in as far as the
+    board says what they hold."""
+    body = constant(cfg.get("markdown"))
+    if not isinstance(body, str):
+        return []  # unset, or bound to data
+    entries = {
+        constant(e["label"]): e.get("value")
+        for e in (cfg.get("data") if isinstance(cfg.get("data"), list) else [])
+        if isinstance(e, dict) and isinstance(e.get("label"), str)
+    }
+
+    def fill(m: re.Match) -> str:
+        value = entries.get(m.group(1).strip())
+        return str(constant(value)) if isinstance(value, str) else VALUE
+
+    links: list[NavLink] = []
+    path = base + ["markdown"]
+    for link in markdown_markup.links(body):
+        address = markdown_markup.PLACEHOLDER.sub(fill, link.address)
+        first = markdown_markup.PLACEHOLDER.match(link.address)
+        if first and address.startswith(VALUE):
+            value = entries.get(first.group(1).strip())
+            ref = value.get("valueRef") if isinstance(value, dict) else None
+            ref = ref if isinstance(ref, dict) else {}
+            links.append(NavLink(path, "column", table=ref.get("tablename"), column=ref.get("column"), provider=ref.get("provider_app"),
+                                 widget=i, suffix=address[len(VALUE):], line=link.line))
+        elif opens_page(address) or OTHER_APP.match(address):
+            links.append(NavLink(path, "route", route=address, widget=i, line=link.line))
+    return links
 
 
 def nav_links(i: int, w: dict) -> list[NavLink]:
-    """The links of one navigation widget, as the widget resolves them on a click."""
+    """The links of one widget, as the widget resolves them on a click."""
     cfg = w.get("chartconfig")
     if not isinstance(cfg, dict):
         return []
@@ -1769,13 +2165,26 @@ def nav_links(i: int, w: dict) -> list[NavLink]:
             link = route_link(base + ["route"], raw, cfg.get("variables"), i)
             if link:
                 links.append(link)
+    elif package == "widget-table":
+        links = cell_links(cfg, base, i)
+    elif package == "widget-markdown":
+        links = card_links(cfg, base, i)
+    elif package == "widget-form":
+        raw = cfg.get("submitNavigationRoute")
+        if opens_after_save(cfg) and raw is not None and constant(raw) != "":  # empty: the form stays on the page
+            link = route_link(base + ["submitNavigationRoute"], raw, cfg.get("variables"), i)
+            if link:
+                links.append(link)
     return links
 
 
 def route_link(path: list, raw: Any, variables: Any, i: int) -> NavLink | None:
-    """A route string link; a route bound to data cannot be followed (None)."""
+    """A link whose route is a string, or bound to a column."""
     if isinstance(raw, dict):
-        return None
+        ref = raw.get("valueRef")
+        if not isinstance(ref, dict):
+            return None
+        return NavLink(path, "column", table=ref.get("tablename"), column=ref.get("column"), provider=ref.get("provider_app"), widget=i)
     route = decode(raw)[1] if isinstance(raw, str) else ""
     resolved: dict = {}
     for var in variables if isinstance(variables, list) else []:
@@ -1786,6 +2195,69 @@ def route_link(path: list, raw: Any, variables: Any, i: int) -> NavLink | None:
     return NavLink(path, "route", route=str(route), variables=resolved, widget=i)
 
 
+def column_addresses(data: Any, link: NavLink) -> tuple[list[str], bool]:
+    """The addresses a column holds, as far as the data template says: named in
+    an `# opens:` comment on the column, or built by the transform's SQL. The
+    flag says whether these are all. A value in an address is VALUE."""
+    if link.provider or not isinstance(link.table, str) or not isinstance(link.column, str):
+        return [], False
+    if link.kind == "column" and no_address(data, link.table, link.column):
+        # A cell or a button gets no link from it; a card writes the value out.
+        return [VALUE + link.suffix] if link.line else [], True
+    named = getattr(data, "opens", {}).get((link.table, link.column))
+    if named:
+        found = [re.sub(r"[^/]*[{*][^/]*", VALUE, re.split(r"[?#]", a, maxsplit=1)[0]) for a in named]
+        complete = True
+    else:
+        found, complete = addresses_from_sql(getattr(data, "transform_sql", {}).get(link.table) or "", link.column)
+    return [a + link.suffix for a in found], complete
+
+
+def no_address(data: Any, table: Any, column: Any) -> bool:
+    """Whether a column can never hold an address: only a text can."""
+    kind = getattr(data, "tables", {}).get(table, {}).get(column) if isinstance(table, str) and isinstance(column, str) else None
+    return column == "device_key" or kind not in (None, "string")
+
+
+def is_key(data: Any, table: Any, column: Any) -> bool:
+    """Whether a column holds an id, not an address, going by its name and type."""
+    keys = getattr(data, "entity_keys", {}).values()
+    return no_address(data, table, column) or (
+        isinstance(column, str) and (column.lower().endswith("_id") or column == "id" or any(column in k for k in keys))
+    )
+
+
+def unfilled(link: NavLink) -> bool:
+    """Whether a cell's or card's route has a part only menus and buttons fill in."""
+    path = re.split(r"[?#]", link.route, maxsplit=1)[0]
+    return "*" in path or any(name not in link.variables for name in re.findall(r"\{\{([^}]*)\}\}", link.route))
+
+
+def ways(board: Board, i: int, w: dict) -> list[NavLink]:
+    """The links of a widget to follow from the pages it is on. A link of kind
+    "column" that is left is one whose address the validator does not know."""
+    since = CONTENT_LINKS_SINCE.get(w.get("package_name"))
+    if since and not markdown_markup.at_least(board.versions.get(i), since):
+        return []
+    out: list[NavLink] = []
+    for link in nav_links(i, w):
+        if link.kind == "route" and since and unfilled(link):
+            continue  # never filled in: check_page_links reports it
+        if link.kind == "data":
+            named = not link.provider and (link.table, link.column) in getattr(board.data, "opens", {})
+            if not named and (link.provider or is_key(board.data, link.table, link.column) or data_route(board.data, link)):
+                out.append(link)
+                continue
+        elif link.kind != "column":
+            out.append(link)
+            continue
+        found, complete = column_addresses(board.data, link)
+        out += [replace(link, kind="route", route=address) for address in found if opens_page(address)]
+        if not complete:
+            out.append(replace(link, kind="column"))
+    return out
+
+
 def follow(link: NavLink, url: tuple, trailing: bool, data: Any) -> tuple[tuple, bool] | None:
     """Where a click on `link` leads from a page whose URL is `url` (its segments,
     and whether it ends with '/'): (segments, trailing slash), or None.
@@ -1794,6 +2266,8 @@ def follow(link: NavLink, url: tuple, trailing: bool, data: Any) -> tuple[tuple,
     current URL, after which the route has lost its trailing slash) and the board
     navigator (an empty route opens home; a relative route replaces the last
     segment of the current URL)."""
+    if link.kind == "column" or OTHER_APP.match(link.route):
+        return None
     if link.kind == "up":
         return url[:-1], True
     if link.kind == "data":
@@ -1813,11 +2287,11 @@ def follow(link: NavLink, url: tuple, trailing: bool, data: Any) -> tuple[tuple,
         segs = [s for s in route.split("/") if s]
         segs = [(url[k] if k < len(url) else "") if s == "*" else s for k, s in enumerate(segs)]
         route = ("/" if route.startswith("/") else "") + "/".join(s for s in segs if s)
-    parts = tuple(s for s in route.split("/") if s)
-    if route.startswith("/"):
-        return parts, route.endswith("/") or not parts
-    base = url if trailing else url[:-1]
-    return base + parts, route.endswith("/")
+    absolute = route.startswith("/")
+    target = plain_segments(route, () if absolute else url if trailing else url[:-1])
+    if target is None:
+        return None
+    return target, route.rsplit("/", 1)[-1] in ("", ".", "..") or (absolute and not target)
 
 
 def data_route(data: Any, link: NavLink) -> tuple[tuple, bool] | None:
@@ -1844,6 +2318,63 @@ def route_from_sql(sql: str, column: str) -> tuple[tuple, bool] | None:
             if pattern is not None:
                 return pattern
     return None
+
+
+def addresses_from_sql(sql: str, column: str) -> tuple[list[str], bool]:
+    """Every address a transform builds for a column, and whether these are all.
+    NULL is no address. A plain column is followed to the subquery or CTE that
+    builds it; one that comes from a table, and any expression that is not put
+    together from string literals, may hold any address."""
+    tokens = SQL_TOKEN.findall(sql)
+    places = select_places(tokens)
+
+    def built(name: str, outside: frozenset) -> tuple[list[str], bool]:
+        found: list[str] = []
+        complete = True
+        named: dict[int, set[int]] = {}  # query -> its SELECTs that name the column
+        for k, tok in enumerate(tokens):
+            query, select = places[k]
+            if tok.upper() != "AS" or query in outside or k + 1 >= len(tokens) or tokens[k + 1].strip('"').lower() != name:
+                continue
+            named.setdefault(query, set()).add(select)
+            expr = select_item(tokens, k)
+            address = concatenated(expr)
+            if address.startswith("/") or WEB_ADDRESS.match(address):
+                found.append(address)
+            elif expr and expr[0].upper() == "NULL" and all(t == "::" or re.match(r"[A-Za-z_]", t) for t in expr[1:]):
+                continue
+            elif len(expr) == 1 and re.match(r'[A-Za-z_"]', expr[0]):
+                inner, all_known = built(expr[0].split(".")[-1].strip('"').lower(), outside | {query})
+                found += inner
+                complete = complete and all_known
+            else:
+                complete = False
+        # In a UNION, a SELECT may name the column by its position only.
+        selects: dict[int, set[int]] = {}
+        for k, tok in enumerate(tokens):
+            if tok.upper() == "SELECT":
+                selects.setdefault(places[k][0], set()).add(places[k][1])
+        complete = complete and all(selects.get(query, set()) <= those for query, those in named.items())
+        return found, complete and bool(found)
+
+    found, complete = built(column.lower(), frozenset())
+    return list(dict.fromkeys(found)), complete
+
+
+def select_places(tokens: list[str]) -> list[tuple[int, int]]:
+    """For each token the query it stands in (one per pair of brackets) and which
+    of that query's SELECTs, as UNION, INTERSECT and EXCEPT separate them."""
+    places, stack, queries = [], [[0, 0]], 1
+    for tok in tokens:
+        if tok == ")" and len(stack) > 1:
+            stack.pop()
+        elif tok.upper() in ("UNION", "INTERSECT", "EXCEPT"):
+            stack[-1][1] += 1
+        places.append((stack[-1][0], stack[-1][1]))
+        if tok == "(":
+            stack.append([queries, 0])
+            queries += 1
+    return places
 
 
 def select_item(tokens: list[str], as_index: int) -> list[str]:
@@ -1879,7 +2410,8 @@ def split_top(tokens: list[str], separator: str) -> list[list[str]]:
     return parts
 
 
-def route_pattern(expr: list[str]) -> tuple[tuple, bool] | None:
+def concatenated(expr: list[str]) -> str:
+    """The text an SQL expression puts together, VALUE for what is no literal."""
     if len(expr) >= 3 and expr[0].lower() == "concat" and expr[1] == "(" and expr[-1] == ")":
         parts = split_top(expr[2:-1], ",")
     else:
@@ -1888,22 +2420,24 @@ def route_pattern(expr: list[str]) -> tuple[tuple, bool] | None:
     for part in parts:
         literal = part and part[0].startswith("'") and all(t == "::" or re.match(r"[A-Za-z_]", t) for t in part[1:])
         text += part[0][1:-1].replace("''", "'") if literal else VALUE
+    return text
+
+
+def route_pattern(expr: list[str]) -> tuple[tuple, bool] | None:
+    text = re.split(r"[?#]", concatenated(expr), maxsplit=1)[0]
     if not text.startswith("/"):
         return None
     return tuple(VALUE if VALUE in s else s for s in text.split("/") if s), text.endswith("/")
 
 
 def page_of(layout: dict, segments: tuple) -> tuple | None:
-    """The page the board navigator shows for a URL: exact segment, else '*'."""
+    """The page the board navigator shows for a URL (child_page)."""
     node, pattern = layout, ()
     for seg in segments:
-        subs = node.get("subRoutes") if isinstance(node.get("subRoutes"), dict) else {}
-        if seg != VALUE and isinstance(subs.get(seg), dict):
-            node, pattern = subs[seg], pattern + (seg,)
-        elif isinstance(subs.get("*"), dict):
-            node, pattern = subs["*"], pattern + ("*",)
-        else:
+        name = child_page(node, seg)
+        if name is None:
             return None
+        node, pattern = node["subRoutes"][name], pattern + (name,)
     return pattern
 
 
@@ -1999,14 +2533,14 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
     lead back. A transient page, which only holds the pages below it, need not be.
 
     Walks the board the way a user does: start on '/', follow every link of every
-    navigation widget on the current page, as the widget and the board navigator
-    resolve it. A URL is tracked with its trailing slash, because a relative link
+    widget on the current page (menus, buttons, table cells, text cards, and
+    forms after a save), as the widget and the board navigator resolve it. A URL is tracked with its trailing slash, because a relative link
     resolves against it."""
     widgets = board.doc.data.get("widgets") or []
     links_of: dict[int, list[NavLink]] = {}
     for i, w in enumerate(widgets):
-        if isinstance(w, dict) and w.get("package_name") in NAV_WIDGETS:
-            links_of[i] = nav_links(i, w)
+        if isinstance(w, dict) and w.get("package_name") in LINK_WIDGETS:
+            links_of[i] = ways(board, i, w)
             if w.get("package_name") in MENU_WIDGETS:
                 pages_of = [tuple(route) for route in placements.get(w.get("layout_id"), [])]
                 check_menu_highlighting(board, i, w, pages_of)
@@ -2063,6 +2597,15 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
         for link in on_page.get(page, ())
         if link.kind == "data" and not data_route_known(board.data, link)
     })
+    unnamed = sorted({
+        f"{link.provider + '.' if link.provider else ''}{link.table}.{link.column}" if link.table and link.column
+        else f"the card '{widgets[link.widget].get('layout_id')}'"
+        for page in reached
+        for link in on_page.get(page, ())
+        if link.kind == "column"
+    })
+    not_followed = " (unless a link leads there whose address the validator does not know; see the first warning about this board)"
+    doubtful = False
     for pattern, path in pages.items():
         label = page_label(pattern)
         if pattern not in reached:
@@ -2077,7 +2620,12 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
                     "such a page need not be reachable"
                 )
             if unknown:
-                board.warn(path, message + f" (the validator could not follow the data-driven menu {', '.join(repr(u) for u in unknown)}; check by hand)")
+                message += f" (the validator could not follow the data-driven menu {', '.join(repr(u) for u in unknown)}; check by hand)"
+            if unnamed:
+                message += not_followed
+                doubtful = True
+            if unknown or unnamed:
+                board.warn(path, message)
             else:
                 board.error(path, message)
             continue
@@ -2088,11 +2636,23 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
                 "Give it content, or link only the pages below it",
             )
         if any(state not in back for state in reached[pattern]):
-            board.error(
-                path,
+            message = (
                 f"page {label} has no way back to the home page: put the board's menu on it, whose "
-                "title links home (route: $str:/), or a widget-navbutton to /",
+                "title links home (route: $str:/), or a widget-navbutton to /"
             )
+            if any(link.kind == "column" for link in on_page.get(pattern, ())):
+                board.warn(path, message + not_followed)
+                doubtful = True
+            else:
+                board.error(path, message)
+    if doubtful:
+        # At the top of the file, so that it is printed before the warnings it explains.
+        board.warn(
+            [],
+            f"the validator does not know which pages these links open: {', '.join(unnamed)}. Name them behind "
+            "each column's id in data-template.yml, such as '# opens: /machines/{machine_id}' (board-navigation.md, "
+            "\"Links whose address comes from a column\")",
+        )
 
 
 #: How a data-driven menu's items reach pages below a '*' page from anywhere.
@@ -2119,15 +2679,15 @@ def unreachable_hint(board: Board, pattern: tuple, reached: dict, on_page: dict,
             )
     if pattern and pattern[-1] == "*" and parent in reached:
         return (
-            f"no navigation widget on a reachable page links to it. Give {page_label(parent)} a "
-            "data-driven menu whose items lead to these pages"
+            f"nothing on a reachable page links to it. Give {page_label(parent)} a "
+            "data-driven menu whose items lead to these pages, or a widget-table with links to them"
         )
     if pattern and pattern[-1] == "*":
         return (
-            "no navigation widget on a reachable page links to it. Give a reachable page a data-driven "
+            "nothing on a reachable page links to it. Give a reachable page a data-driven "
             f"menu whose items lead to these pages. {ABSOLUTE_ITEMS}"
         )
-    return "no navigation widget on a reachable page links to it. Add it to a menu, or link it with a widget-navbutton"
+    return "nothing on a reachable page links to it. Add it to a menu, or link it with a widget-navbutton"
 
 
 def check_list_item_routes(board: Board, layout: dict | None, placements: dict) -> None:
@@ -2157,8 +2717,16 @@ def check_list_item_routes(board: Board, layout: dict | None, placements: dict) 
         column = None
         if kind is None:
             link = NavLink([], "data", table=ref.get("tablename"), column=raw, provider=ref.get("provider_app"))
-            if link.provider or data_route(board.data, link) is not None:
-                continue  # another app's column, or an absolute route a transform computes
+            if link.provider or data_route(board.data, link) is not None or column_addresses(board.data, link)[1]:
+                continue  # another app's column, or an absolute route a transform computes or a comment names
+            if not is_key(board.data, ref.get("tablename"), raw):
+                board.warn(
+                    ["widgets", i, "chartconfig", "navItems", "tableRef", "format", "route"],
+                    f"the validator does not know whether '{raw}' holds an absolute route, which starts with '/' and works on "
+                    "every page. If it does, name the pages behind the column's id in data-template.yml, such as "
+                    "'# opens: /machines/{machine_id}'; if not, build the route from the keys in the row (board-navigation.md, pattern 2)",
+                )
+                continue
             column = raw
         elif kind != "str" or str(value).strip().startswith("/"):
             continue
@@ -2235,7 +2803,7 @@ def suggest_item_route(target: tuple | None, pages: list[tuple], column: str | N
 def check_star_depth(board: Board, link: NavLink, page: tuple) -> None:
     """A '*' copies the current URL's segment at its position; on a page with
     fewer segments there is nothing to copy, and the link opens a shorter route."""
-    if link.kind != "route" or "*" not in link.route:
+    if link.kind != "route" or "*" not in link.route or OTHER_APP.match(link.route):
         return
     segs = [s for s in re.split(r"[?#]", link.route, maxsplit=1)[0].split("/") if s]
     missing = [k + 1 for k, s in enumerate(segs) if s == "*" and k >= len(page)]
@@ -2248,7 +2816,7 @@ def check_star_depth(board: Board, link: NavLink, page: tuple) -> None:
         )
 
 
-def check_filter_wiring(board: Board) -> None:
+def check_filter_wiring(board: Board, placements: dict) -> None:
     for i, w in enumerate(board.doc.data.get("widgets") or []):
         if not isinstance(w, dict) or not isinstance(w.get("chartconfig"), dict):
             continue
@@ -2299,6 +2867,7 @@ def check_filter_wiring(board: Board) -> None:
                 f"(a filterAnd entry with useFilter: true and value: '{name}'), or filter the widgets that should show the chosen record with it",
             )
         board.filter_params_offered.setdefault(name, []).extend(paths)
+    check_field_parameters(board, placements)
     for name, paths in board.filter_params_used.items():
         # A parameter a dialog opens on is reported once, at the form's openParameter.
         if name not in board.filter_params_offered and name not in board.params_opening:
@@ -2316,10 +2885,42 @@ def check_filter_wiring(board: Board) -> None:
             )
     # The filter widgets' keys are checked above; these are the parameters
     # bindings read, the ones table 'edit' columns set and forms open on.
-    for found in (board.filter_params_used, board.time_params_used, board.params_set, board.params_opening):
+    for found in (board.filter_params_used, board.time_params_used, board.params_set, board.params_opening, board.params_of_fields):
         for name, paths in found.items():
             for path in paths:
                 check_reserved_param(board, path, name)
+
+
+def has_condition(fields: list, k: int) -> bool:
+    """Whether a form field shows only by a condition, its own or its section's."""
+    section = next((f for f in reversed(fields[:k]) if isinstance(f, dict) and constant(f.get("type")) == "section"), {})
+    rules = (f.get("conditionalDisplay") for f in (fields[k], section))
+    return any(isinstance(r, dict) and constant(r.get("conditionField")) for r in rules)
+
+
+def check_field_parameters(board: Board, placements: dict) -> None:
+    """A form removes its fields' parameters when it closes or saves, so nothing
+    else on a page may use their names."""
+    widgets = board.doc.data.get("widgets") or []
+    ids = [w.get("layout_id") if isinstance(w, dict) else None for w in widgets]
+    pages = [{tuple(p) for p in placements.get(lid, [])} if isinstance(lid, str) else set() for lid in ids]
+    for name, paths in board.params_of_fields.items():
+        others = board.filter_params_offered.get(name, []) + board.params_opening.get(name, [])
+        for k, path in enumerate(paths):
+            i = path[1]
+            # Fields of one form that take each other's place by a condition share a name.
+            same_form = [p for p in paths if p[1] == i]
+            fields = reduce(lambda node, key: node[key], path[:-2], board.doc.data)
+            replaced = sum(not has_condition(fields, p[-2]) for p in same_form) <= 1
+            before = [p for p in paths[:k] if not (replaced and p[1] == i)]
+            if any(i == other[1] or pages[i] & pages[other[1]] for other in others + before):
+                board.error(path, f"'{name}' is set by something else on the same page as well: the form writes and removes this "
+                            "parameter, so give each field a name nothing else on the page uses")
+        if name not in board.filter_params_used:
+            board.warn(paths[0], f"no list reads '{name}'; give the dropdown that depends on this field a filterAnd entry with "
+                       f"useFilter: true and value: '{name}'")
+    for name, paths in board.params_of_fields.items():
+        board.filter_params_offered.setdefault(name, []).extend(paths)
 
 
 def check_reserved_param(board: Board, path: list, name: Any) -> None:

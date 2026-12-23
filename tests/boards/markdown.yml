@@ -119,7 +119,7 @@ widgets:
       chartconfig:
           markdown: |
               <div style="background:{{stateColor}};border-left:6px solid {{accent}};padding:4px 12px">
-                <a href="/machines/{{machine}}">{{machine}}</a> is {{state}}
+                <a href="https://example.com/machines/{{machine}}">{{machine}}</a> is {{state}}
               </div>
 
               Id `{{machine}}`, see the [manual]({{doc}}).

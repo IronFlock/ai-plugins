@@ -3,8 +3,9 @@
 This reference covers the file side of boards on which users create, edit and
 delete records (master data, settings, assets): how the shape of
 board-assets.md maps onto the navigation patterns of board-navigation.md, the
-delete form in YAML, uploading files with a form, and photos taken with a form. The rules themselves (the
-lists, the "New" form, the edit and delete forms and where they go) are in
+delete form in YAML, lists and fields that follow another field, dates and
+times in a plant's time zone, forms that wait for the app's answer, uploading
+files with a form, and photos taken with a form. The rules themselves (the lists, the "New" form, the edit and delete forms and where they go) are in
 board-assets.md: read it first. It assumes the board's anatomy and the literal
 prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy" and
 "Literal values".
@@ -87,6 +88,148 @@ In the table variant, the same delete form has `openParameter: $str:delete`
 in place of `formButtonStyle` and `submitNavigationRoute`, and its key field
 filters with `{column: machine_id, operator: '=', value: delete, dataType:
 string, useFilter: true}` in place of the `useRoute` condition.
+
+## Lists and fields that follow another field
+
+From widget-form 2.6.0 on, the list of a dropdown can follow the choice in
+another field of the same form, such as the open cases of the chosen machine.
+The first field gets a `parameterKey`, the name of a URL parameter that takes its
+value; the dropdown's list filters by that name:
+
+```yaml
+- label: $str:Machine
+  type: $str:dropdown                  # or textfield, numberfield
+  required: $bool:true
+  parameterKey: $str:case_machine
+  targetColumn: {tablename: visits, column: machine_id, dataType: string}
+  values: {tableRef: {tablename: machines, format: {displayLabel: name, value: machine_id}, queryParams: {limit: 200, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}}}
+- label: $str:Case
+  type: $str:dropdown
+  targetColumn: {tablename: visits, column: case_id, dataType: string}
+  values:
+      tableRef:
+          tablename: cases
+          format: {displayLabel: title, value: case_id}
+          queryParams:
+              limit: 200
+              filterAnd:
+                  - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                  - {column: machine_id, operator: '=', value: case_machine, dataType: string, useFilter: true}
+```
+
+- **Put the first field before the dropdown and make it required.** Until it has
+  a value the list shows every row up to its limit.
+- **The name is the field's alone.** No other field, filter, toolbar, edit column
+  or `openParameter` on the page uses it: the form removes the parameter when it
+  closes or saves. Only fields that replace each other by a `conditionalDisplay`
+  in the same form share one: the one that shows counts. The value shows in the
+  page's address.
+- **A choice that is not in the new list is cleared**, and the field says so.
+- A form with stored choices in dropdowns is locked until their lists were read
+  once.
+- **It needs a Studio of the same IronFlock version as widget-form 2.6.0**, and so
+  does `answer` (below). Use neither in an app that also goes to appliances with
+  an older one: there, a choice can be saved that does not belong to the first
+  field, and a refused entry looks accepted.
+
+**Fields shown by a condition** (`conditionalDisplay`) save NULL while they are
+hidden. From 2.6.0 on, so does a field that depends on a hidden one, and a field
+that shows again starts over instead of with what was left in it. A value that
+is always saved belongs in a `hiddenField: $bool:true` without a condition.
+
+Several fields may write one column when a condition shows only one of them, such
+as a dropdown for one kind of machine and a number for another: the one that shows
+is saved. They may also have the same label; a condition that names this label
+then reads the field that shows.
+
+**A form shows its record only when it has been read** (2.6.0). An edit form on
+a `*` page therefore binds the record's key in a hidden field: the form starts
+over when the page changes to another record.
+
+## Dates and times in a plant's time zone
+
+A `datetime` field shows and reads a time in the viewer's zone. With `timeZone`
+(widget-form 2.6.0) it does so in the zone of the plant, whose short name stands
+under the field. The names it takes are in board-design.md, "A plant's own time
+zone"; bind it to the text column that holds the zone:
+
+```yaml
+- label: $str:Stopped at
+  type: $str:datetime
+  targetColumn: {tablename: stops, column: stopped_at, dataType: timestamp}
+  timeZone: {valueRef: {tablename: machines, column: time_zone, queryParams: {limit: 1, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}, {column: machine_id, operator: '=', value: stop_machine, dataType: string, useFilter: true}]}}}
+```
+
+- **The saved value stays a moment**, whatever the zone. The zone is not saved
+  with it; keep it in a column of its own.
+- **When the zone changes, the moment stays** and the field shows it in the new
+  zone, also one just typed. So a field that decides the zone, such as the machine
+  with `parameterKey: $str:stop_machine` here, comes before the time and is
+  `required`: until it has a value, the zone of the machine saved last is shown.
+- **When the clock changes**, a typed time that is skipped moves on by what was
+  skipped (02:30 becomes 03:30), and the field says so. Of the hour that comes
+  twice the first one is saved.
+- A default or pre-filled text without an offset is read in the zone too.
+- The "now" button of the browser's date picker takes the viewer's clock.
+
+## Waiting for the app's answer
+
+Some entries only the app's code can judge, such as a booking that needs enough
+stock. Let the form write a request into a table of its own (one row per request,
+with an ID of its own) and wait until the app has answered it (widget-form 2.6.0
+and the Studio named in the section on lists above):
+
+```yaml
+title: $str:Book a part
+formFields:
+    - label: $str:Request ID
+      type: $str:textfield
+      hiddenField: $bool:true
+      generateId: $bool:true
+      targetColumn: {tablename: part_requests, column: request_id, dataType: string}
+    - label: $str:Part
+      type: $str:textfield
+      required: $bool:true
+      targetColumn: {tablename: part_requests, column: part_no, dataType: string}
+    - label: $str:Quantity
+      type: $str:numberfield
+      required: $bool:true
+      targetColumn: {tablename: part_requests, column: quantity, dataType: numeric}
+answer: {tablename: request_answers, column: answer_key, dataType: string}
+submitNavigationRoute: $str:/booking/{{record_id}}
+```
+
+`answer` points to the column `answer_key` of the table in which the app stores
+its answers. What the app writes there is in app-architecture.md, "Answering what
+the board writes"; without that code every save ends as not confirmed. The form
+is locked and stays open until the answer is there:
+
+| The app's answer | What the person sees |
+|---|---|
+| applied | the form closes, or starts over in its tile, and `submitNavigationRoute` opens |
+| refused | the form stays filled in and shows the app's reason, at the field the answer names; the next try is a new request with a new ID |
+| incomplete: a part was stored | the reason, and no further try, only Cancel or Reset |
+| none within 10 seconds | the entry is not confirmed and may still be carried out; the fields stay locked, and "Check again" sends the same entry with the same ID. An answer that comes later still counts |
+
+- **It needs a hidden field with `generateId`** on the key of the row the app
+  checks; the first such field counts. Without one, and with `autoSubmit`,
+  `answer` is ignored.
+- **Only for a table in which every ID is saved once**, never for the entity
+  table itself: the answer to the first save would stand for every later one. A
+  form that writes a record directly needs no `answer`.
+- **Everybody who uses the form must be able to read the table with the answers**,
+  through a share link too. Otherwise nothing is saved, and the form says that the
+  board cannot read the answers.
+- A form without `answer` closes once its row is stored, as before.
+
+**The page after a save.** In `submitNavigationRoute`, `{{label}}` takes the entry
+of `variables` with that label, else what was saved in the form's own field of
+that label, a generated ID included (`/machine/{{Machine ID}}` opens the machine
+just created), and `{{record_id}}` the record the app names in its answer. When
+such a field or `{{record_id}}` is empty, or nothing has the name, the form closes
+and the page stays; an empty variable leaves its place in the address empty, and
+the page opens. File, photo and secret fields cannot be used. Own fields and
+`{{record_id}}` need 2.6.0.
 
 ## Uploading files with a form
 

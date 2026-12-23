@@ -31,17 +31,19 @@ What each file holds:
 - [board-navigation.md](board-navigation.md): the page tree, reachability,
   highlighting, how a link resolves, the navigation patterns.
 - [board-forms.md](board-forms.md): the file side of boards that manage
-  records: the delete form in YAML, uploading files and photos with a form.
+  records: the delete form in YAML, lists and fields that follow another field,
+  times in a plant's time zone, forms that wait for the app's answer, the page after a save, uploading files and photos with a form.
 - [board-layout-style.md](board-layout-style.md): the grid, fixed-size
-  widgets, layering, pages that scroll, pinned tiles, the `style` keys, tile
-  frames, the presets in the file.
+  widgets, layering, pages that scroll, pinned tiles, tiles hidden while empty,
+  the `style` keys, tile frames, the presets in the file.
 - [board-markdown.md](board-markdown.md): widget-markdown placeholders and
   HTML, one record as a card, how a value is shown, figures as cards.
 - [board-charts.md](board-charts.md): charts: when a chart and when a card,
   the order of ranked categories, scales, how many series, titles and axis
   labels, the series colours per preset.
 - [board-interaction.md](board-interaction.md): the words on buttons, forms,
-  confirmations, switches, messages and empty tiles; touch sizes and tiles;
+  confirmations, switches, messages and empty tiles; buttons in table rows and
+  buttons that show by state; touch sizes and tiles;
   contrast of controls and brand colours behind text.
 - [board-critique.md](board-critique.md): five checks to run once on a
   finished or restyled board before you report it, with one round of

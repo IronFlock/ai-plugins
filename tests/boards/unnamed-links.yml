@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Links whose address comes from a column that nothing names: a page the
+# validator finds no way to may be behind them, so it only warns.
+# offline: tests the links only
+# expect: WARN layout.subRoutes.cases.subRoutes.* :: unless a link leads there whose address the validator does not know
+# expect: WARN (root) :: which pages these links open: machine_cases.free_route, machine_pages.state_route.
+# expect: WARN layout.subRoutes.stuck :: has no way back to the home page
+# expect: WARN widgets[2].chartconfig.navItems.tableRef.format.route :: does not know whether 'free_route' holds an absolute route
+# expect-none: widgets[1].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[3].chartconfig.navItems.tableRef.format.route
+name: unnamed-links
+widgets:
+    - layout_id: home
+      package_name: widget-navbutton
+      version: 1.0.12
+      chartconfig: {title: $str:Home, route: $str:/}
+    - layout_id: list
+      package_name: widget-table
+      version: 1.5.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: 'free_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_pages
+                        format: {value: machine_id, link: 'state_route'}
+                        queryParams: {limit: 50}
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.0.26
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_cases
+                  format: {label: case_no, route: free_route}
+                  queryParams: {limit: 50}
+    - layout_id: tabs
+      package_name: widget-navbar
+      version: 1.0.26
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_cases
+                  format: {label: case_no, route: any_route}
+                  queryParams: {limit: 50}
+    - layout_id: jump
+      package_name: widget-navbutton
+      version: 1.0.12
+      chartconfig: {title: $str:Stuck, route: $str:/stuck}
+layout:
+    gridLayout: [{id: list, x: 0, y: 0, w: 24, h: 64}, {id: menu, x: 24, y: 0, w: 24, h: 64}, {id: jump, x: 48, y: 0, w: 24, h: 64}, {id: tabs, x: 72, y: 0, w: 24, h: 64}]
+    subRoutes:
+        stuck:
+            gridLayout: [{id: list, x: 0, y: 0, w: 96, h: 64}]
+        cases:
+            gridLayout: []
+            subRoutes:
+                '*': {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}

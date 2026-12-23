@@ -12,18 +12,18 @@ repo's `AGENTS.md` records its decisions and gotchas.
 | widget-gauge | gauges against a min/max with colour sections | — | echarts |
 | widget-signal | status lamps coloured by value | — | — |
 | widget-doughnut | doughnut and pie charts | — | echarts |
-| widget-table | rows and columns, with status colours, links and images | — | @vaadin/grid |
+| widget-table | rows and columns, with status colours, links, images, and buttons and switches that write a row | `data-submit`, `media-data-submit` (several rows at once), `param-submit`, `nav-submit` | @vaadin/grid |
 | widget-heatmap | intensity over two categorical axes or a calendar | — | echarts |
 | widget-statehistory | state timelines (which state, how long) | — | echarts (tinycolor2) |
 | widget-mapbox | positions, tracks and areas on a map | host-set `accessToken` | — (mapbox-gl) |
 | widget-scada | one industrial symbol (tank, pump, valve…) bound to data | `action-submit`, `widget-defaults`, host-set `baseUrl` | — |
 | widget-label | one line of text | — | — |
 | widget-textbox | a title and a text block (retired in the platform) | — | — |
-| widget-markdown | markdown with `{{variables}}` | — | — (marked, dompurify; highlight.js in a chunk loaded on demand) |
+| widget-markdown | markdown with `{{variables}}` | `nav-submit` | — (marked, dompurify; highlight.js in a chunk loaded on demand) |
 | widget-image | images, one or several, filtered by time | reads `timeRange` | — |
 | widget-overlay | an image with live values placed on it | — | — |
 | widget-embed | a web page in an iframe | Studio rewrites tunnel URLs | — |
-| widget-form | a data-entry dialog that writes table rows, with file uploads and photos | `data-submit`, `file-data-submit`, `media-data-submit`, `nav-submit`, reads `route` | @material/web, lit-flatpickr |
+| widget-form | a data-entry dialog that writes table rows, with file uploads and photos | `data-submit`, `form-data-submit`, `file-data-submit`, `media-data-submit`, `param-submit`, `nav-submit`, reads `route`, `dataReady` | @material/web, lit-flatpickr |
 | widget-switch | toggles that call device functions, or set URL parameters | `action-submit`, `param-submit`, reads `route` | @material/web |
 | widget-toolbar | a bar of buttons, switches, sliders, choice groups and dropdowns that write table rows and/or set URL parameters | `data-submit`, `param-submit`, reads `route` | @material/web |
 | widget-filter-dropdown | a dropdown that sets a URL parameter | `param-submit`, reads `route` | @material/web |

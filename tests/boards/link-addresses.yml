@@ -1,0 +1,171 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# How an address is read: encoded segments, '.', '*' in the query, brackets in a
+# Markdown link, comments that name a column's pages, and pinned versions.
+# offline: checks what the widgets do with their links, not their settings
+# expect: ERROR widgets[2].chartconfig.markdown :: the link '/nosuch_(a)' matches no page
+# expect: ERROR widgets[1].chartconfig.columns[4].values.tableRef.format.link :: the link '../../out' matches no page
+# expect: ERROR widgets[7].chartconfig.navItems.tableRef.format.route :: the item route is relative (the column 'device_key' alone)
+# The pages of a column that holds no text cannot be behind its links:
+# expect: ERROR layout.subRoutes.orphan :: cannot be reached by clicking
+# expect-none: widgets[1].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[1].chartconfig.columns[1].values.tableRef.format.link
+# expect-none: widgets[1].chartconfig.columns[2].values.tableRef.format.link
+# expect-none: widgets[3].chartconfig.markdown
+# expect-none: widgets[4].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[5].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[6].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: layout.subRoutes.line-1
+# expect-none: layout.subRoutes.dots
+# expect-none: layout.subRoutes.star
+# expect-none: layout.subRoutes.above.subRoutes.*
+# expect-none: layout.subRoutes.machines.subRoutes.*
+# expect-none: layout.subRoutes.defined
+# expect-none: layout.subRoutes.latest
+# expect-none: layout.subRoutes.caret
+# expect-none: layout.subRoutes.letter
+name: link-addresses
+widgets:
+    - layout_id: home
+      package_name: widget-navbutton
+      version: 1.0.12
+      chartconfig: {title: $str:Home, route: $str:/}
+    - layout_id: list
+      package_name: widget-table
+      version: 1.5.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/line%2D1'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:./dots'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/star?q=*'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: 'above_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:../../out'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: all_pages
+                        format: {value: name, link: 'some_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: all_pages
+                        format: {value: name, link: 'built_route'}
+                        queryParams: {limit: 50}
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_photos
+                        format: {value: photo_id, link: 'size_bytes'}
+                        queryParams: {limit: 50}
+    - layout_id: brackets
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              [Broken](/nosuch_(a))
+    - layout_id: definitions
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              [Open][Page]
+
+              [page]: /defined
+              [unused]: /gone
+    - layout_id: latest
+      package_name: widget-table
+      version: latest
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/latest'}
+                        queryParams: {limit: 50}
+    - layout_id: caret
+      package_name: widget-table
+      version: ^1.5.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/caret'}
+                        queryParams: {limit: 50}
+    - layout_id: letter
+      package_name: widget-table
+      version: v1.5.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Open
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: '$str:/letter'}
+                        queryParams: {limit: 50}
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.0.26
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_status
+                  format: {label: machine_id, route: device_key}
+                  queryParams: {limit: 50}
+layout:
+    gridLayout: [{id: list, x: 0, y: 0, w: 12, h: 64}, {id: brackets, x: 12, y: 0, w: 12, h: 64}, {id: definitions, x: 24, y: 0, w: 12, h: 64}, {id: latest, x: 36, y: 0, w: 12, h: 64}, {id: caret, x: 48, y: 0, w: 12, h: 64}, {id: letter, x: 60, y: 0, w: 12, h: 64}, {id: menu, x: 72, y: 0, w: 12, h: 64}, {id: home, x: 84, y: 0, w: 12, h: 64}]
+    subRoutes:
+        line-1: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        dots: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        star: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        defined: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        latest: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        caret: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        letter: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        orphan: {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        above:
+            gridLayout: []
+            subRoutes:
+                '*': {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}
+        machines:
+            gridLayout: []
+            subRoutes:
+                '*': {gridLayout: [{id: home, x: 0, y: 0, w: 96, h: 64}]}

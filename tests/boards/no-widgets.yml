@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A board without a list of widgets is reported, not a crash.
+# expect: ERROR widgets :: null is not of type 'array'
+name: no-widgets
+widgets:
+layout:
+    gridLayout: []
