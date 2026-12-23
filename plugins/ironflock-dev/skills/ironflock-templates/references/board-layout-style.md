@@ -114,6 +114,16 @@ when the page is checked for filling.
 - **Narrower**, it floats over the page at its edge and reserves nothing: a
   floating action button.
 
+### Tiles hidden while empty
+
+`hideWhenEmpty: true` on a position shows the tile only while a table its widget
+reads has a row, such as a list of open alarms that is empty on most days. On a
+mobile board the tiles below move up into its place; on a desktop board the place
+stays empty, so use it there for a tile that floats over others or stands at an
+edge. A form's dropdown tables count, so it does not hide a form with a filled
+list, and it has no effect on a widget that reads no table. It needs an IronFlock
+version whose board editor offers it; an older one shows the tile always.
+
 ## Style
 
 `style` applies to the whole board. Every key is optional:

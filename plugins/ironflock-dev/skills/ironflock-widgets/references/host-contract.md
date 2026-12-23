@@ -75,6 +75,8 @@ update:
 | `theme` | `{ theme_name, theme_object }`. |
 | `route` | The current page path relative to the board root, including `?query`. |
 | `timeRange` | `{ start?, end? }`: the URL parameters a calendar filter set, as strings of epoch milliseconds. |
+| `dataReady` | `boolean`. `false` until every bound table was read once with all its columns, and again after a page change or an edit that gives the tile other bindings. A failed read leaves it `false`. `undefined` in an older Studio: treat it as `true`. |
+| `dataFailed` | `string[] \| undefined`: the settings whose tables could not be read, as paths into `inputData` such as `formFields.2.values`. Set only when every read was answered. Studio tries again by itself; when that works, both properties change in one update. |
 | `baseUrl` | widget-scada only: where its symbol SVGs are. |
 | `accessToken` | widget-mapbox only: the Mapbox token. |
 
@@ -106,12 +108,16 @@ element's `class` and `style` attributes, so never overwrite them on `this`.
 - **Studio does not apply `default` values or evaluate `condition`s.** A key whose
   condition is not met still arrives, until someone opens the tile in the editor
   and saves.
-- **It can be `{}`**: right after a drop, when the data layer is slow (Studio
-  renders anyway after 15 s), and in the AI chat. Any field can be missing,
+- **It can be `{}` or hold only a part of the data**: right after a drop, when the
+  data layer is slow (Studio renders anyway after 15 s), and in the AI chat. While
+  `dataReady` is `false`, a missing value means "not known yet": show no "no data"
+  text, and do not let people save over a record the widget has not read. Any field can be missing,
   `null`, `''` or of an unexpected type, because boards keep configs written for
   older versions and board templates are written by hand.
 - When the data layer fails, or the viewer lacks access, Studio shows its own
-  notice and does not render the widget at all.
+  notice and does not render the widget at all. When only some tables of a drawn
+  widget cannot be read, `dataFailed` names them: a form whose dropdown list
+  failed stays usable, one whose stored values failed does not.
 
 ### theme
 
@@ -211,10 +217,11 @@ dispatch with `bubbles: true, composed: true` anyway.
 
 | Event | `detail` | What Studio does |
 |---|---|---|
-| `nav-submit` | `{ path }` | Opens a board page. `/x` is relative to the board root, anything else to the current page's parent. A `?query` in the path is merged into the URL (`'undefined'`, `'null'` or `''` delete a key). An empty path opens `/`. |
+| `nav-submit` | `{ path }` | Opens a board page. `/x` is relative to the board root, anything else to the current page's parent. A `?query` in the path is merged into the URL (`'undefined'`, `'null'` or `''` delete a key). An empty path opens `/`. `/@<app name>/<path>` opens another app's board in the same project, with only the path's own parameters; hand it on unchanged (a `*` filled from the current URL is off by one segment there). |
 | `param-submit` | `{ params: { [key]: string \| undefined } }` | Merges the parameters into the URL of the current page. `undefined` or `null` deletes a key. Widgets bound with `useFilter` filters re-query. |
 | `action-submit` | `{ actionApp, actionDevice, actionTopic, args }` | Calls the device function `<swarm>.<actionDevice>.<app>.<stage>.<actionTopic>` with `[args]`. `actionApp` is the numeric app key and must match exactly. The result is discarded; failures show a toast. Without `actionApp` or `actionTopic` nothing happens. |
 | `data-submit` | An array of `{ swarm_app_databackend_key, table_name, column_name, value }` | Groups the items into one row per table, adds `tsp` (now), turns `NaN` into `null` and publishes the row to the app's table. Items without a key or table are skipped. |
+| `form-data-submit` | `{ items, waitUntil, answer? }`: `data-submit` items | Claims the event by calling `waitUntil(promise)` during the dispatch and writes the rows as for `data-submit`. The promise resolves once they are stored and rejects with an `Error` whose message (localized) says why; `column` (`{ swarm_app_databackend_key, table_name, column_name }`) names the refused column where the database did. An older Studio does not claim it: send `data-submit` then. |
 | `file-data-submit` | `{ items, waitUntil }`: `data-submit` items plus file items `{ swarm_app_databackend_key, table_name, column_name, file: File, namespace, contentType }` | Studio after 3.5.8 only. Claims the event by calling `waitUntil(promise)` during the dispatch. Uploads each file into the FleetFiles namespace of the item's app under a key of its own (`<YYYY-MM-DD>/<random>/<file name>`), puts the key in as the item's value, then writes the rows as for `data-submit`. If an upload fails, no row is written. The promise resolves once the rows are written and rejects with an `Error` whose message (localized) says why, which the widget shows. |
 | `media-data-submit` | `{ items, waitUntil, progress }`: `data-submit` items and file items as for `file-data-submit`, each with an optional `row` (the index of its row within its table; absent: the table's one row), and on a file item `id` (the same on every retry), an optional `key` (stored by an earlier attempt) and an optional `urlColumn` (`{ swarm_app_databackend_key, table_name, column_name }`, same table and row) | Studio with media support only (widget-form's media field). Claims the event by calling `waitUntil(promise)` during the dispatch. Stores each file item without a `key`, one after another, calling `progress(id, 'uploading')` before and `progress(id, 'stored', key)` after; an item with a `key` is not uploaded again and is reported `stored` at once. A failed upload is reported `failed` and rejects the promise; no row is written. Then it puts each key in as its item's value and the object's URL (or `null`) into `urlColumn`, groups the items into rows by databackend, table and `row`, each with `tsp`, a later item for a column winning, and writes the tables in the order their first item appears. A table with several rows goes out as one acknowledged publish on `bulk.<swarm_key>.<app_key>.<table>` (rows in `args[0]`), which fleetdb inserts all or none; where the router refuses that topic to board sessions (`not_authorized`, a router before the `board_writer` bulk rule) Studio publishes the rows one by one, leaving the earlier ones written if one fails. It stops at the first table that fails; the promise then rejects. A widget that retries sends the same row values (ids, stored keys), so entity tables keyed by those ids take the retry as an update. |
 | `ai-connect` | `{ settings, provide }`: `settings` is the tile's `inputData`; `provide(el: HTMLElement)` hands the widget an element | Studio with AI chat tiles only (widget-aichat). On a board tile, Studio answers during the dispatch with `provide(<its chat element>)`: the list of the viewer's conversations of this tile, the messages, the message field and the microphone. The widget mounts that element and keeps it until a later dispatch is answered; an answer to an older dispatch is ignored. Dispatch it once in `firstUpdated()` and again when the settings change, with `bubbles: true, composed: true`. Studio takes the agent and the conversation row from the widget's stored settings and the scope from the tile's resolved data, not from `detail.settings`. Nobody answers outside a board tile (the demo, the AI chat, an older Studio): show a static preview with one sentence saying the chat works on a board. |
@@ -222,18 +229,65 @@ dispatch with `bubbles: true, composed: true` anyway.
 
 - `nav-submit` and `param-submit` only work on boards. In the Widget Editor and the
   AI chat nothing handles them.
-- `action-submit`, `data-submit`, `file-data-submit` and `media-data-submit` work everywhere,
+- `action-submit`, `data-submit`, `form-data-submit`, `file-data-submit` and `media-data-submit` work everywhere,
   **including the Widget Editor's preview and the AI chat**: a click there switches
   a real device, writes a real row or stores a real file.
 - `ai-connect` is the only way a widget offers AI chat. The host mounts its own
   chat element; a widget never calls the AI, writes a conversation or reads
   one.
 - Any other event name is ignored. That is what makes a new event safe to add: a
-  widget that sends one must check that a host handled it (`file-data-submit`,
-  `media-data-submit`: nobody called `waitUntil`) and tell the user when none did, because an older
+  widget that sends one must check that a host handled it (`form-data-submit`,
+  `file-data-submit`, `media-data-submit`: nobody called `waitUntil`) and tell the user when none did, because an older
   Studio, or an appliance build that bundles one, silently drops it.
 - Never put a `File`, `Blob` or other object into a `data-submit` value: Studio
   publishes it as JSON (`{}`), which lands in the column as garbage.
+
+### The app's answer to a save
+
+An app applies a saved row after it was stored, and may still refuse it. A widget
+that waits for that adds `answer` to the detail of `form-data-submit`,
+`file-data-submit` or `media-data-submit`:
+
+```ts
+answer: { swarm_app_databackend_key, tablename, key: '<table>:<id>' }
+```
+
+`tablename` is the table the app publishes its answers in. `key` names the saved
+row: its table and the ID the widget generated for it, which one of the items must
+write. Use it only where an ID is used once, not where a record is saved again
+under the same ID. One answer covers the whole save. Rows beside the answered one
+need IDs of their own, or a second try can store them twice.
+
+The app publishes one row per saved row: `answer_key` (the same `<table>:<id>`),
+`result` (`applied`, `refused` or `incomplete`), `reason` (text for the person),
+and optionally `field` (the refused column) and `record_id`.
+
+Studio writes the answered row last and waits up to 10 seconds. The promise
+resolves with `{ outcome: 'applied', recordId? }` or rejects with an `Error` that
+has an `outcome`:
+
+| `outcome` | Meaning | Next try |
+|---|---|---|
+| `refused` | The app did not carry it out. `column` names the field, if the app did. | with a new ID |
+| `incomplete` | The app stored a part; nothing more follows. | none |
+| `unconfirmed` | No answer yet. The app may still carry it out. | the same ID and the same items; lock the fields until then |
+| `notSaved` | The app got nothing: the rows were refused, an upload failed, or the answers cannot be read. | the same ID, also with other values |
+| `alreadySent` | The ID was used before with other values. Nothing was written. | none |
+
+- An app counts an ID once, a refused one too. That is why a corrected save needs
+  a new ID, and why an unconfirmed one must not change.
+- `unconfirmed` comes with `later`, a promise that settles like the save when the
+  app answers after all, for up to 10 minutes. Follow it and unlock the fields
+  then. If it ends with `unconfirmed` again, keep the message and the lock.
+- Closing or resetting the form starts a new entry with a new ID. Both must work
+  while the fields are locked.
+- For a second try of an upload pass the same `File` object: Studio takes over one
+  that is still on its way instead of sending the file twice.
+- An older Studio ignores `answer` and resolves with `undefined` once the rows are
+  stored. Only `outcome === 'applied'` means that the app has accepted.
+- Show the message as text, in the form, and bring it into view
+  (`scrollIntoView({ block: 'nearest' })`). Studio shows it itself only when the
+  person does not see the tile; `boardLeft` on the error says that it has.
 
 ## Where a widget renders
 
@@ -263,7 +317,8 @@ them.
 
 ## Things a widget must never assume
 
-- That `inputData` is complete, current-schema, or safe to mutate.
+- That `inputData` is complete, current-schema, or safe to mutate, or that an
+  empty list means there is no data while `dataReady` is `false`.
 - That `theme` or `theme_object` is defined, or that a new `theme_object` comes
   with a new `theme` object.
 - That `route` is defined, or that `window.location` describes its page.

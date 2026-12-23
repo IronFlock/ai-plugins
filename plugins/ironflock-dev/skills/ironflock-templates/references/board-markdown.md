@@ -46,6 +46,10 @@ element:
   `CASE state WHEN 'running' THEN '#22c55e' ELSE '#ef4444' END`.
 - **An address must be http(s), mailto, tel or relative.** Images can also take
   `data:` images. Any other address is left out.
+- **A link without a scheme opens a page of the board from 1.1.5 on**
+  (`/machines/press-1`, with its query). Before that, the browser looks for the
+  address at the root of the site, so use a widget-navbutton there. The rules are
+  in board-navigation.md, "How a link resolves".
 - **The widget runs no code.** It removes `<script>`, event handlers (`onclick=…`)
   and `javascript:` links. A placeholder can fill an attribute's value, but it
   cannot name a tag or an attribute.
@@ -111,7 +115,9 @@ markdown: |
 - **With `verticalScroll` on, and up to 1.1.3,** the content area is as tall as
   its content, and `height:100%` has no effect. Give the root
   `height:calc(100cqh - 24px)` there: the tile's height less the widget's inset
-  of 12px above and below.
+  above and below, 12px each unless `padding` sets another.
+- **The inset is `padding`** from 1.1.5 on: `$str:0` lets a drawing or a coloured
+  background reach the tile's edge. Never override it in a `<style>` element.
 
 ## One record as a card
 
@@ -168,9 +174,14 @@ validate.py rejects these keys on an older version.
 - **`valueType`**: `$str:text` (the default) shows the value as given.
   `$str:number` rounds it to `precision` decimals (`$num:1` shows 23.456789 as
   23.5; the default is 0). `$str:timestamp` shows epoch milliseconds or ISO 8601
-  as a date and time in the viewer's time zone and locale. A value that does not
+  as a date and time in the viewer's time zone and locale, or from 1.1.5 on as
+  `timestampFormat` says (`$str:dd MMM HH:mm`). A value that does not
   fit is shown as given. Give every measured number `$str:number`: as text, a raw
   reading shows all its decimals.
+- **In an address or a style** (1.1.5) a number has no thousands separators but is
+  rounded to `precision`, and a time stands as given only with a
+  `timestampFormat`, else as the text people read. For a key in a link use an
+  entry of its own without `valueType`.
 - **`tsp` and `maxLatency`**: bind `tsp` to the `tsp` column of the value's row
   (the same table and filter as the value) and set `maxLatency` in seconds, a
   few times the interval the device sends at. An older reading is left out: it

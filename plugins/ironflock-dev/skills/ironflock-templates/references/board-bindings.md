@@ -287,6 +287,9 @@ Filter widgets set URL parameters for other widgets to read:
   filter needs `timeStartParam` and `timeEndParam` with those names, plus a
   complete time window, which serves as the default range.
 
+A field of a form can filter the list of another field the same way
+(`parameterKey`, board-forms.md, "Lists and fields that follow another field").
+
 Studio keeps four URL parameter names for itself in a board's address: `editor`
 (what the board editor has open), `chrome`, `share` and `ticket`. No widget
 may read or set a parameter of those names; the validator refuses them.
@@ -315,5 +318,11 @@ webUrl:
 - Set `multiEmbed: $bool:false`. With `multiEmbed: $bool:true`, `data` takes a
   tableRef with the format `{url: ui_url, title: device_name}` and shows every
   device's page side by side, which suits a handful of devices.
+- **An address that follows the page or a record** (widget-embed 1.2.2): `{{name}}`
+  in `webUrl` or `data[].url` takes the entry of `variables` with that label
+  (`{label: $str:order, value: <valueRef>}`), URL-encoded, and a path segment that
+  is exactly `*` takes the segment at the same position of the board page's
+  address. Both work only behind the host. Older versions load such an address as
+  written, and from 1.2.2 on a `*` that is meant literally is `%2A`.
 - A development run writes the URL of its own tunnel (its label ends in `-dev`),
   which only users with the Develop privilege on the device can open.

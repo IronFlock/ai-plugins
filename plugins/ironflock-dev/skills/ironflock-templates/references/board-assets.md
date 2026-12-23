@@ -145,6 +145,10 @@ see it), the asset's name (required) and what else a new asset needs:
   "targetColumn": {"tablename": "machines", "column": "name", "dataType": "string"}}]
 ```
 
+To open the new asset after the save, set
+`submitNavigationRoute: $str:/machine/{{Machine ID}}`, with the label of the
+generated field (widget-form 2.6.0).
+
 The edit and delete forms leave `generateId` off and carry the id over from the
 record in their hidden key field (`preFilledValue`), so a rename changes only
 the `name` column.
@@ -174,8 +178,7 @@ asset's key, and a checkbox on the delete flag with
 so the asset drops out of every list.
 
 Say what the delete does, as a fact, in a third entry of `type` `section`,
-which writes nothing and is shown above the dialog's buttons (a dialog does
-not show `subTitle`): "It leaves every list. Its recorded data is kept." The
+which writes nothing and is shown above the dialog's buttons: "It leaves every list. Its recorded data is kept." The
 red is the preset's alarm red (board-interaction.md, "Contrast").
 
 There are two equally good ways to offer them. Pick the one that suits the

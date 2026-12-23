@@ -48,6 +48,9 @@ written: board-design.md and widget-catalog.md.
 
 ## How many
 
+- A chart whose tile is too small says so in its place, or how many names it left
+  out (widget-linechart 1.8.3, widget-statehistory 1.1.2, widget-doughnut
+  1.6.3): make the tile bigger or show less, there is no setting for it.
 - Up to three series per chart, two on a wall screen, four when they are a
   total and its parts; up to about twelve categories, then the top N.
 - A pivot (`dataseries[].data[].pivot`) draws its lines in one dash, told

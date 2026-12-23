@@ -11,11 +11,14 @@ board-assets.md, colours and presets in board-design.md.
   or "Reset". In German the object comes first ("Grenzwerte speichern").
   widget-form `buttonLabels.submitLabel`, `buttonLabels.resetLabel`,
   `formButtonStyle.label`. No `save` icon (a floppy disk) as
-  `formButtonStyle.iconName`.
+  `formButtonStyle.iconName`; `$str:none` (2.6.0) leaves the icon out of a
+  button with text.
 - **One word for one thing** on every page: menus, titles, buttons,
   widget-table `columns[].header`, messages.
 - **A form's `title` names the task** ("New machine"). In a dialog it is the
-  headline and the round button's name; `subTitle` shows only in a tile.
+  headline and the round button's name. From widget-form 2.6.0 on, title and
+  `subTitle` take the record's name as `{{name}}` from `variables` ("Remove
+  {{machine}}?"), and the dialog shows `subTitle` too.
 - **Field labels** (`formFields[].label`) name the value and its unit
   ("Maximum temperature (°C)"), never a column name. `description` says
   what the user cannot know: the range, a format, what follows. `required`
@@ -40,8 +43,62 @@ board-assets.md, colours and presets in board-design.md.
   what you see at the machine, and the assistant files a report."), its
   `placeholder` the task ("Describe the problem"), its `title` the agent's
   job ("Maintenance assistant"), never the agent's key.
-- **An empty tile says why and what to do**: widget-label `emptyText`; next
-  to a list that can be empty, a widget-markdown hint.
+- **An empty tile says why and what to do**: `emptyText` ("No open alarms") on
+  widget-label, widget-table (1.6.0), widget-sidenav (1.1.1) and widget-image
+  (1.2.1). Only widget-label shows it while the data loads too, so word it to fit
+  both. An empty text (`'$str:'`) shows nothing. widget-table's `emptyCellText`
+  stands in cells without a value, a dash by default. A tile that means nothing without data can be hidden instead
+  (`hideWhenEmpty`, board-layout-style.md).
+
+## Buttons that follow the data
+
+**A button in every row that writes** is a widget-table column of type `action`
+(1.6.0), such as "Release" on an order. A click writes `action.value` (true
+without one) into `targetColumn` for the record of that row:
+
+```yaml
+keyColumns:                                   # which record a row is; required
+    - targetColumn: {tablename: orders, column: order_no, dataType: string}
+      values: {tableRef: {tablename: orders, format: {value: order_no}, queryParams: {limit: 50, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}}}
+columns:
+    - type: $str:string
+      header: $str:Order
+      values: {tableRef: {tablename: orders, format: {value: order_no}, queryParams: {limit: 50, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}}}
+    - type: $str:action
+      header: $str:Release
+      targetColumn: {tablename: orders, column: state, dataType: string}
+      action: {label: $str:Release, value: $str:released, confirmText: '$str:Release {row}?'}
+      values:
+          tableRef:
+              tablename: orders
+              format: {visibleWhen: {value: state, oneOf: '$str:open,planned'}}
+              queryParams: {limit: 50, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}
+```
+
+`keyColumns` and all columns have the same table, filters and limit, so keys and
+rows line up. Without the `latest` filter, old versions of a record are rows too
+and keep their button. Use `confirmText` for what is hard to undo; `{row}` in it is
+the row's value in the first text column, or in the one whose `styling.listRole`
+is `$str:title`. `action` also takes `icon` and `color`, and `format.value` gives a row a label of
+its own. For more than one value to enter, use an `edit` column and a form
+(board-assets.md).
+
+**A button that shows or works only in some states** has a rule: `visibleWhen`
+hides it, `enabledWhen` greys it out. Both are `{value, oneOf}`: `value` is bound
+to the state, `oneOf` is a comma-separated text of the states in which the rule
+holds, compared exactly. An empty value matches nothing; without a list the rule
+always holds.
+
+| Where | The rule stands in | `value` is |
+|---|---|---|
+| widget-table (1.6.0): columns of type `action`, `button`, `edit`, `switch` | the row's `format` | a column of the same table |
+| widget-toolbar (1.2.0) | the entry of `tools` | a valueRef |
+| widget-form (2.6.0): the button that opens it, not with `openParameter` | the top level | a valueRef |
+
+- **In a row's `format`, `oneOf` needs `$str:`.** Without it the list is read as
+  the name of a column, and the whole table does not load.
+- **A rule is display only.** The app's code still refuses what is not allowed in
+  a state: somebody else may have changed it a second before.
 
 ## Sizes on a board people touch
 
@@ -79,6 +136,19 @@ This holds for every form in a dialog: the "New" button, the red Delete
 button, and the edit and delete forms opened from a table. Keep the frame
 only where the user asks for one. A form shown in its tile
 (`formButton: $bool:false`) keeps the preset's tile, like any other card.
+
+## Keyboard and barcode scanner
+
+In a form, Enter goes to the next empty text, number or secret field without a
+default value, and saves when there is none (widget-form 2.6.0). So a scanner that
+ends with Enter fills one field after another: put the fields in the order people
+scan them, and give a default value to a field nobody scans. In a `textarea` Enter
+is a new line. Escape cancels a dialog, after a question if something was entered.
+
+What is typed or scanned during a save does not belong to that entry, and the form
+says so. Once the entry is saved, it is not kept; after a refusal the field may
+still hold it, so people check the field before they save again. If the save opens
+another page, it is dropped without a message. With `autoSubmit` it is saved next.
 
 ## Contrast
 

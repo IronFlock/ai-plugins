@@ -360,7 +360,9 @@ script by hand to see a widget change on main before the next release. Add or re
 a widget in its `CATEGORIES` list when the platform registers or drops one. The widget list in that
 script mirrors the widgets the platform registers. Widget property names are never copied into this repo:
 `widget.py` and the validator read them live from npm, so widget releases need no
-change here.
+change here. The exception is what a widget does without a property for it: the
+version from which a table's or a text card's links open board pages is written
+in `board_checks.py` (`CONTENT_LINKS_SINCE`, `CARD_LINKS_SINCE`).
 
 **Releases.** The repository has one semantic version, in `VERSION` and in
 the `version` of all plugins' `plugin.json` (never in `marketplace.json`).

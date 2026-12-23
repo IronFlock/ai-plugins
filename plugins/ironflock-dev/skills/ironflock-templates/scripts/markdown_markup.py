@@ -28,6 +28,7 @@ widget ships.
 from __future__ import annotations
 
 import bisect
+import html
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -94,13 +95,89 @@ class Finding:
     path: tuple = ("markdown",)  # below the widget's chartconfig
 
 
+@dataclass(frozen=True)
+class Link:
+    line: int  # in the body, from 1
+    address: str  # as written, with its placeholders
+
+
+#: A Markdown link, whose text may hold images; an image alone is none.
+_LINK_TEXT = r"(?<![!\\])\[((?:[^\[\]\n]|!\[[^\]\n]*\]\([^)\n]*\))*)\]"
+#: An address: placeholders, escaped characters, and brackets in pairs, up to two deep.
+_PLAIN = r"\{\{[^}\n]*\}\}|\\.|[^\s()\\]"
+_ADDRESS = rf"<[^>\n]*>|(?:{_PLAIN}|\((?:{_PLAIN}|\((?:{_PLAIN})*\))*\))*"
+_LINK_TITLE = r"""(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?"""
+_TEXT_LINK = re.compile(rf"{_LINK_TEXT}\(\s*({_ADDRESS}){_LINK_TITLE}\s*\)")
+_LINK_DEFINITION = re.compile(r"^ {0,3}\[([^\]\n]+)\]:[ \t]*(<[^>\n]*>|\S+)", re.M)
+#: A link by its definition's label: [text][label], [label][] or [label].
+_LABEL_LINK = re.compile(rf"{_LINK_TEXT}(?:\[([^\[\]\n]*)\])?(?!\()")
+_ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
+_HREF = re.compile(r"""(?:^|\s)(?:xlink:)?href\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)""", re.I)
+_BROWSER_LINK = re.compile(r"""(?:^|\s)(?:target|download)(?=[\s=/]|$)""", re.I)
+
+
+def _label(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def links(markdown: str) -> list[Link]:
+    """The links of a body that a click hands to the board: Markdown links and
+    <a> and <area> elements, not those with `target` or `download`, which the
+    browser follows itself. Code and comments hold none."""
+    text = markdown.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line) + 1)
+
+    def blank(m: re.Match) -> str:
+        return re.sub(r"[^\n]", " ", m.group())
+
+    prose, markup = [], []  # the body with everything else blanked out, by what may hold a link
+    for kind, first, last in _runs(_line_kinds(lines)):
+        part = text[starts[first] : starts[last + 1]]
+        empty = re.sub(r"[^\n]", " ", part)
+        if kind == "text":
+            for start, end in _code_spans(part):
+                part = part[:start] + empty[start:end] + part[end:]
+        prose.append(part if kind == "text" else empty)
+        markup.append(empty if kind in ("code", "fence") else part)
+    body = _RAW_TEXT.sub(blank, _COMMENT.sub(blank, "".join(markup)))
+    written = "".join(prose)
+    found = [(m.start(), _ESCAPED.sub(r"\1", m.group(2))) for m in _TEXT_LINK.finditer(written)]
+    definitions: dict[str, str] = {}
+    for m in _LINK_DEFINITION.finditer(written):
+        definitions.setdefault(_label(m.group(1)), m.group(2))
+    for m in _LABEL_LINK.finditer(_LINK_DEFINITION.sub(blank, written)):
+        address = definitions.get(_label(m.group(2) or m.group(1)))
+        if address is not None:
+            found.append((m.start(), _ESCAPED.sub(r"\1", address)))
+    for tag in _TAG.finditer(body):
+        if tag.group(1) or tag.group(2).lower() not in ("a", "area") or _BROWSER_LINK.search(re.sub(r"\"[^\"]*\"|'[^']*'", "''", tag.group(3))):
+            continue
+        href = _HREF.search(tag.group(3))
+        if href:
+            found.append((tag.start(), href.group(1).strip("\"'")))
+    return [
+        Link(bisect.bisect_right(starts, offset), html.unescape(address.strip("<>")).strip())
+        for offset, address in sorted(found)
+    ]
+
+
+_VERSION = re.compile(r"\s*[\^~v=]*\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[-+].*)?\s*")
+
+
+def at_least(version: Any, minimum: tuple) -> bool:
+    """Whether a widget version is `minimum` or later. An unpinned or unreadable
+    version ('latest') counts as the latest, and '^1.5.0' as 1.5.0."""
+    m = _VERSION.fullmatch(version) if isinstance(version, str) else None
+    return m is None or tuple(int(part or 0) for part in m.groups()) >= minimum
+
+
 def fills_attributes(version: str | None) -> bool:
     """Whether this widget-markdown version fills placeholders outside plain text.
     An unknown version counts as the latest."""
-    if not version:
-        return True
-    parts = [int(m.group()) if (m := re.match(r"\d+", p)) else 0 for p in version.split(".")[:3]]
-    return tuple(parts) >= FILLS_ATTRIBUTES_SINCE
+    return at_least(version, FILLS_ATTRIBUTES_SINCE)
 
 
 def is_css_value(value: str) -> bool:

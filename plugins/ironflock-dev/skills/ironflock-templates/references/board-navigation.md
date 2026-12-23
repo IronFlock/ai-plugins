@@ -54,10 +54,21 @@ screen has no address bar. So:
   (`route: $str:/devices/{{device}}`, pattern 2), so the menu reaches
   `/devices/*` from any page: a relative route from `/` would open
   `/<device_key>`.
-- **Only navigation widgets move between pages:** widget-navbar, widget-sidenav and
-  widget-navbutton. A widget-table `button` or `image` cell opens its link in a new
-  browser tab, so it cannot move inside the board. Use those cells for external
-  links only.
+- **These widgets move between pages**, and the validator follows all of them:
+  - the navigation widgets: widget-navbar, widget-sidenav and widget-navbutton;
+  - a widget-table `button` or `image` column, from version 1.4.0 on: a `link`
+    without a scheme (`/machines/press-1`) opens that page in place, and with
+    `styling.rowAction: $bool:true` the whole row does (a `button` or `edit`
+    column);
+  - a link in a widget-markdown card (`<a href="/settings">`), from version 1.1.5
+    on; one with `target` or `download` stays with the browser;
+  - a widget-form's `submitNavigationRoute`, after a save. It can name the record
+    just saved (board-forms.md, "Waiting for the app's answer").
+
+  A link with a scheme (`https:`) in a cell opens in a new browser tab. Older
+  versions of widget-table and widget-markdown look for every link at the root of
+  the site, where a board page is not found. Menus stay the way around the board:
+  use links in cells and cards for the records and details they show.
 - **Put the same menu on every page of one level, at the same position**, so it
   reads as the board's menu.
 
@@ -130,7 +141,18 @@ link such as "Home", "Back to the list" or "Manage documents".
   A `*` needs a segment at its position: on `/machines`, the route
   `/machines/*/trend` has no second segment to copy, so the link opens
   `/machines/trend`.
-- **A link stays on its board.** An app's desktop board and its board for
+- **Cells and cards open a link as it is written.** They fill in no `*`, and a
+  cell no `{{name}}` either: bind its `link` to a column that holds the whole
+  address (below). A card's `{{name}}` takes the value of its `data` entry.
+- **`/@<app name>/<path>` opens a page of another app's board** in the same
+  project, such as `/@line_monitor/line/4`, with the name as in `provider_app`. It
+  works in every widget that opens pages and needs an IronFlock version that knows
+  it. Only the link's own parameters go along; a `?`, `/` or `#` inside a value has
+  to be URL-encoded. Fill in a key with `{{name}}`, never with `*`: the app's name
+  in front moves every segment by one. On a development board the link opens
+  another app in development, and shared and embedded boards do not follow it.
+  The validator cannot check that the page exists.
+- **Any other link stays on its board.** An app's desktop board and its board for
   phones (board-mobile.md) each resolve their links against their own pages: a
   route the board does not have opens that board's home page. Where both
   boards have a page for the same entity, give it the same route there.
@@ -138,6 +160,33 @@ link such as "Home", "Back to the list" or "Manage documents".
   `/line/LINE-1/andon`, so relative links on that page lead next to it
   (`/line/LINE-1/<id>`), never below it. Item routes built from the row's keys
   (patterns 2 and 3) are not affected.
+
+## Links whose address comes from a column
+
+A table's `link` is usually a column of the row, and so may be a button's `route`
+or a card's `href="{{page}}"`. The app's code writes the whole address
+there (`/machines/press-1`), or a transform puts it together from string literals
+(`'/machines/' || machine_id AS page_route`). The validator reads a transform's
+SQL, but it cannot know what the code writes. Name the pages in a comment on the
+column in data-template.yml, behind its `id` or on the line above the column:
+
+```yaml
+columns:
+    - id: page_route   # opens: /machines/{machine_id}
+      name: Page
+      description: Address of the machine's page on the board
+      dataType: string
+```
+
+- `{…}` stands for one segment with a value. Separate several addresses with commas:
+  `# opens: /machines/{machine_id}, /machines/{machine_id}/alarms`.
+- A column of web addresses, such as the `file_url` of an upload, gets
+  `# opens: https:`.
+- A transform that only passes such a column on needs the comment on its own
+  column as well: the validator does not look it up in the table the SQL reads.
+- The platform ignores the comment. The validator then follows the link, and warns
+  when the board has none of the pages. Without it, a page that only such links may
+  open is a warning instead of an error, and nobody checks the way there.
 
 ## Never two rows of tabs
 
@@ -183,6 +232,10 @@ keep its position on every page.
                filterAnd:
                    - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
    ```
+
+   The items stand in the order of the rows' `tsp`, so they move when a record is
+   saved. From widget-sidenav 1.1.1 on, `sortValue: name` in the format sorts them
+   (numbers by size, texts as people sort them; items without a value come last).
 
    Never bind `route` to the key column alone (`route: machine_id`). That is a
    relative route, which replaces the last segment of the current address: it

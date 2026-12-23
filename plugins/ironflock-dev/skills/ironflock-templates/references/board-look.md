@@ -5,8 +5,9 @@ the picture are in [board-critique.md](board-critique.md).
 
 With the `ironflock` plugin's connection you can get a picture of a board and
 a report on its widgets. Looking changes nothing. It takes several seconds, up
-to a minute when the service is busy; an account can look once at a time and
-10 times a minute. The key needs the scope to read data.
+to a minute and a half when several wait; an account can have three looks open at
+once, such as one per page, and 10 a minute. An older IronFlock takes one at a
+time and answers that it is busy. The key needs the scope to read data.
 
 - **The app in development:** `get_dev_dashboard_image` with `app_key` and
   `swarm_key`. It shows the working copy's `.ironflock/board-template.yml`
@@ -22,6 +23,11 @@ to a minute when the service is busy; an account can look once at a time and
   starts with `desktop` shows the desktop board. Without either, the window
   decides which board is shown: at the default size the desktop board.
   board-mobile.md, "Looking at it", has more.
+
+- `open_dialog` opens a form's dialog before the picture is taken: give the
+  layout id of the form's tile, or its title when only one tile has it. A form
+  that opens by an address parameter shows the values it has without a record.
+  Nothing is entered or saved. An older IronFlock does not have this argument.
 
 **When.** After you built a new board, after a change of layout or style that
 affects a whole page, and when the user asks how it looks or says that

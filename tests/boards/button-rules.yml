@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Rules that show or enable a button (visibleWhen, enabledWhen), buttons that
+# write a row (type action) and the time zone of a time.
+# offline: the widget versions with these settings may not be published yet
+# expect: ERROR widgets[0].chartconfig.columns[1].values.tableRef.format.visibleWhen.oneOf :: write $str:IDLE,FAULT
+# A list that is also a column's name is wrong as well, and nothing else would say so:
+# expect: ERROR widgets[0].chartconfig.columns[1].values.tableRef.format.enabledWhen.oneOf :: write $str:state
+# expect: WARN  widgets[0].chartconfig.columns[2].values.tableRef.format.visibleWhen :: it never holds
+# expect: WARN  widgets[0].chartconfig.columns[2].values.tableRef.format.enabledWhen :: it always holds
+# expect: ERROR widgets[0].chartconfig.columns[2] :: needs a targetColumn
+# expect: ERROR widgets[0].chartconfig.columns[3].targetColumn :: no keyColumns entry in 'machine_reports'
+# expect: ERROR widgets[0].chartconfig.columns[4].targetColumn.column :: table 'machine_status' has no column 'status'
+# expect: WARN  widgets[0].chartconfig.columns[5].values.tableRef.format.timeZone :: 'CET+1' is not the name of a time zone
+# expect: ERROR widgets[0].chartconfig.columns[8].values.tableRef.format.visibleWhen.oneOf :: write $str:IDLE,FAULT: the list is one text with commas
+# expect: WARN  widgets[2].chartconfig.formFields[0].timeZone :: '+05:30' is not the name of a time zone
+# expect: WARN  widgets[1].chartconfig.tools[1].enabledWhen :: it never holds
+# The settings written as they should be:
+# expect-none: widgets[0].chartconfig.columns[0].targetColumn
+# expect-none: widgets[0].chartconfig.columns[0].values.tableRef.format.visibleWhen
+# expect-none: widgets[0].chartconfig.columns[0].values.tableRef.format.visibleWhen.oneOf
+# expect-none: widgets[0].chartconfig.columns[0].values.tableRef.format.visibleWhen.value
+# expect-none: widgets[0].chartconfig.columns[6].values.tableRef.format.timeZone
+# expect-none: widgets[0].chartconfig.columns[7].values.tableRef.format.timeZone
+# expect-none: widgets[1].chartconfig.tools[0].visibleWhen
+# expect-none: widgets[2].chartconfig.formFields[1].timeZone
+# expect-none: widgets[2].chartconfig.formFields[2].timeZone
+# expect-none: widgets[2].chartconfig.formFields[3].timeZone
+name: button-rules
+widgets:
+    - layout_id: machines
+      package_name: widget-table
+      chartconfig:
+          keyColumns:
+              - targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+                values: {tableRef: {tablename: machine_status, format: {value: machine_id}, queryParams: {limit: 50}}}
+          columns:
+              - type: $str:action
+                header: $str:Stop
+                targetColumn: {tablename: machine_status, column: state, dataType: string}
+                action: {label: $str:Stop, value: $str:IDLE, confirmText: '$str:Stop {row}?'}
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {visibleWhen: {value: state, oneOf: '$str:RUNNING,FAULT'}}
+                        queryParams: {limit: 50}
+              - type: $str:edit
+                header: $str:Edit
+                styling: {parameterKey: $str:edit}
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id, visibleWhen: {value: state, oneOf: 'IDLE,FAULT'}, enabledWhen: {value: state, oneOf: state}}
+                        queryParams: {limit: 50}
+              - type: $str:action
+                header: $str:Start
+                action: {label: $str:Start, value: $str:RUNNING}
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {visibleWhen: {oneOf: $str:IDLE}, enabledWhen: {value: state}}
+                        queryParams: {limit: 50}
+              - type: $str:action
+                header: $str:Report
+                targetColumn: {tablename: machine_reports, column: note, dataType: string}
+                action: {label: $str:Report, value: $str:Seen}
+                values: {tableRef: {tablename: machine_status, format: {value: state}, queryParams: {limit: 50}}}
+              - type: $str:action
+                header: $str:Reset
+                targetColumn: {tablename: machine_status, column: status, dataType: string}
+                action: {label: $str:Reset, value: $str:IDLE}
+                values: {tableRef: {tablename: machine_status, format: {value: state}, queryParams: {limit: 50}}}
+              - type: $str:timestamp
+                header: $str:Offset
+                styling: {timestampFormat: '$str:dd MMM HH:mm'}
+                values: {tableRef: {tablename: machine_status, format: {value: tsp, timeZone: '$str:CET+1'}, queryParams: {limit: 50}}}
+              - type: $str:timestamp
+                header: $str:Plant
+                styling: {timestampFormat: '$str:dd MMM HH:mm'}
+                values: {tableRef: {tablename: machine_status, format: {value: tsp, timeZone: '$str:Europe/Berlin'}, queryParams: {limit: 50}}}
+              - type: $str:timestamp
+                header: $str:Machine's zone
+                styling: {timestampFormat: '$str:dd MMM HH:mm'}
+                values: {tableRef: {tablename: machine_status, format: {value: tsp, timeZone: state_text}, queryParams: {limit: 50}}}
+              - type: $str:button
+                header: $str:YAML list
+                values: {tableRef: {tablename: machine_status, format: {value: state, visibleWhen: {value: state, oneOf: [IDLE, FAULT]}}, queryParams: {limit: 50}}}
+    - layout_id: tools
+      package_name: widget-toolbar
+      chartconfig:
+          tools:
+              - label: $str:Stop
+                buttonValue: $str:IDLE
+                targetColumn: {tablename: machine_status, column: state, dataType: string}
+                visibleWhen:
+                    value: {valueRef: {tablename: machine_status, column: state, queryParams: {limit: 1}}}
+                    oneOf: $str:RUNNING
+              - label: $str:Start
+                buttonValue: $str:RUNNING
+                targetColumn: {tablename: machine_status, column: state, dataType: string}
+                enabledWhen: {oneOf: $str:IDLE}
+    - layout_id: times
+      package_name: widget-form
+      chartconfig:
+          formFields:
+              - {label: $str:Offset, type: $str:datetime, timeZone: '$str:+05:30'}
+              - {label: $str:Plant, type: $str:datetime, timeZone: $str:Asia/Kolkata}
+              - label: $str:Machine's zone
+                type: $str:datetime
+                timeZone: {valueRef: {tablename: machine_status, column: state_text, queryParams: {limit: 1}}}
+              - {label: $str:Universal, type: $str:datetime, timeZone: $str:UTC}
+layout:
+    gridLayout:
+        - {id: machines, x: 0, y: 0, w: 72, h: 56}
+        - {id: times, x: 72, y: 0, w: 24, h: 56}
+        - {id: tools, x: 0, y: 56, w: 96, h: 8}

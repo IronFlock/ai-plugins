@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A form field's parameterKey, by which the list of another dropdown is filtered:
+# its name belongs to one field of a page. Also {{name}} in a form's title and an
+# embedded address, and hideWhenEmpty on a tile.
+# offline: the widget versions with these settings may not be published yet
+# expect: ERROR widgets[1].chartconfig.formFields[1].parameterKey :: 'twice' is set by something else on the same page
+# expect: ERROR widgets[1].chartconfig.formFields[2].parameterKey :: 'period' is set by something else on the same page
+# expect: ERROR widgets[1].chartconfig.formFields[3].parameterKey :: 'record' is set by something else on the same page
+# expect: ERROR widgets[1].chartconfig.formFields[4].parameterKey :: 'ticket' is a URL parameter Studio keeps for itself
+# expect: WARN  widgets[1].chartconfig.formFields[5].parameterKey :: no list reads 'unread'
+# expect: WARN  widgets[1].chartconfig.subTitle :: nothing fills in {{site}}
+# expect: WARN  widgets[3].chartconfig.webUrl :: nothing fills in {{order}}
+# expect: WARN  layout.gridLayout[3].hideWhenEmpty :: hideWhenEmpty has no effect: 'page' reads no table
+# Fields of one form that replace each other by a condition share a name; two that show do not:
+# expect: ERROR widgets[6].chartconfig.formFields[4].parameterKey :: 'shown' is set by something else on the same page
+# expect-none: widgets[6].chartconfig.formFields[2].parameterKey
+# One field, one name, one list; the same name on another page is fine:
+# expect-none: widgets[0].chartconfig.formFields[0].parameterKey
+# expect-none: widgets[0].chartconfig.formFields[1].values.tableRef.queryParams.filterAnd[0].value
+# expect-none: widgets[4].chartconfig.formFields[0].parameterKey
+# expect-none: widgets[1].chartconfig.title
+# expect-none: widgets[3].chartconfig.data[0].url
+# expect-none: layout.gridLayout[0].hideWhenEmpty
+name: form-parameters
+widgets:
+    - layout_id: photo-form
+      package_name: widget-form
+      chartconfig:
+          formFields:
+              - {label: $str:Machine, type: $str:textfield, parameterKey: $str:photo_machine}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: photo_machine, dataType: string, useFilter: true}
+    - layout_id: many
+      package_name: widget-form
+      chartconfig:
+          title: $str:Photos of {{machine}}
+          subTitle: $str:At {{site}}
+          variables: [{label: $str:machine, value: $str:Press 1}]
+          formButton: $bool:true
+          openParameter: $str:record
+          formFields:
+              - {label: $str:One, type: $str:textfield, parameterKey: $str:twice}
+              - {label: $str:Two, type: $str:textfield, parameterKey: $str:twice}
+              - {label: $str:Three, type: $str:textfield, parameterKey: $str:period}
+              - {label: $str:Four, type: $str:textfield, parameterKey: $str:record}
+              - {label: $str:Five, type: $str:textfield, parameterKey: $str:ticket}
+              - {label: $str:Six, type: $str:textfield, parameterKey: $str:unread}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: twice, dataType: string, useFilter: true}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: period, dataType: string, useFilter: true}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: record, dataType: string, useFilter: true}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: ticket, dataType: string, useFilter: true}
+    - layout_id: tools
+      package_name: widget-toolbar
+      chartconfig:
+          tools:
+              - {label: $str:Period, control: $str:switch, parameterKey: $str:period}
+    - layout_id: page
+      package_name: widget-embed
+      chartconfig:
+          webUrl: $str:https://example.com/orders/{{order}}
+          data: [{url: '$str:https://example.com/{{machine}}'}]
+          variables: [{label: $str:machine, value: $str:press-1}]
+    - layout_id: other-form
+      package_name: widget-form
+      chartconfig:
+          formFields:
+              - {label: $str:Machine, type: $str:textfield, parameterKey: $str:photo_machine}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: photo_machine, dataType: string, useFilter: true}
+    - layout_id: more
+      package_name: widget-navbutton
+      chartconfig: {title: $str:More, route: $str:/more}
+    - layout_id: replaced
+      package_name: widget-form
+      chartconfig:
+          formFields:
+              - {label: $str:Kind, type: $str:textfield}
+              - {label: $str:Press, type: $str:textfield, parameterKey: $str:chosen, conditionalDisplay: {conditionField: $str:Kind, conditionValues: $str:press}}
+              - {label: $str:Lathe, type: $str:textfield, parameterKey: $str:chosen, conditionalDisplay: {conditionField: $str:Kind, conditionValues: $str:lathe}}
+              - {label: $str:A, type: $str:textfield, parameterKey: $str:shown}
+              - {label: $str:B, type: $str:textfield, parameterKey: $str:shown}
+              - label: $str:Report
+                type: $str:dropdown
+                targetColumn: {tablename: machine_photos, column: report_id, dataType: string}
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {displayLabel: note, value: report_id}
+                        queryParams:
+                            limit: 100
+                            filterAnd:
+                                - {column: machine_id, operator: '=', value: chosen, dataType: string, useFilter: true}
+                                - {column: note, operator: '=', value: shown, dataType: string, useFilter: true}
+layout:
+    gridLayout:
+        - {id: photo-form, x: 0, y: 0, w: 24, h: 64, hideWhenEmpty: true}
+        - {id: many, x: 24, y: 0, w: 24, h: 64}
+        - {id: tools, x: 48, y: 0, w: 24, h: 64}
+        - {id: page, x: 72, y: 0, w: 12, h: 64, hideWhenEmpty: true}
+        - {id: more, x: 84, y: 0, w: 12, h: 64}
+    subRoutes:
+        more:
+            gridLayout:
+                - {id: other-form, x: 0, y: 0, w: 48, h: 64}
+                - {id: replaced, x: 48, y: 0, w: 48, h: 64}

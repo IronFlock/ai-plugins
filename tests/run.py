@@ -349,6 +349,15 @@ def at_the_limits(app: Path) -> None:
 # name: (mutation, [(level, file, path, part of the message)])
 SkillMutation = Callable[[Path], None]
 SKILL_MUTATIONS: dict[str, tuple[SkillMutation, list[tuple[str, str, str, str]]]] = {
+    # -- the comment that names the pages a column's links open -------------
+    "opens comment without an address": (
+        lambda a: edit(a, ".ironflock/data-template.yml", lambda t: t.replace("- id: device_id\n", "- id: device_id  # opens: the device\n", 1)),
+        [("WARN", "data-template.yml", "data.tables[0].columns[1].id", "names no address")],
+    ),
+    "opens comment away from the columns": (
+        lambda a: edit(a, ".ironflock/data-template.yml", lambda t: t.replace("      columns:\n", "      columns:  # opens: /devices\n", 1)),
+        [("WARN", "data-template.yml", "(root)", "'# opens: /devices' belongs to no column")],
+    ),
     # -- the agents' lists and tools ---------------------------------------
     "skill folder listed by no agent": (
         lambda a: edit(a, AI, lambda t: t.replace("  skills: [machine-diagnosis]\n", "")),
