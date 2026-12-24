@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.48 - 2026-12-24
 
 - Boards built with `ironflock-templates` can be closed from every page: the last entry of the main menu, on a phone of the bottom bar, is Close. Its route `/close` is a reserved link that closes the board, in every widget that opens pages, so no tile is left empty for a close button. The skill says clearly that whoever builds the board chooses the widget that closes it, and that Studio's own close button is only an emergency exit. On a kiosk screen, in a shared or an embedded board and in a picture of a board, the entry is left out. An IronFlock release that knows the link is needed; an older one opens the board's home page instead. `board-navigation.md` describes it ("Every page closes the board"), and the example boards and the starter app have the entry.
 - The `ironflock-templates` validator knows `/close` and no longer reports it as a link to no page. It warns about pages with widgets that show no way to close the board: a menu entry, a navigation button and a link in a card count, a link in a table's rows, the page after a save and a tile that is hidden while it is empty do not. It also warns about a board with a page of its own named `close`, which the link would open instead, and says so when a link is nearly right, such as `/close/`.
