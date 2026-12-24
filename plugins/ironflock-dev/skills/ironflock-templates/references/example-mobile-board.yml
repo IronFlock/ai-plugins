@@ -17,9 +17,10 @@
 # One column on every page. Pages scroll (a mobile board's default), except
 # /machines, which sets overflow: false: it is fitted between the bars, and its
 # list scrolls inside its tile. A bottom bar (widget-navbar) leads home and to
-# the two jobs from every page but home: pinned to the bottom across the full
-# width, it stays at the lower edge, 8 rows of 8 px (room for its 52 px), and
-# the page lies above it. No columns, rows or cell_size in style: a mobile
+# the two jobs from every page, and its last item closes the board (/close, a
+# reserved link, not a page): pinned to the bottom across the full width, it
+# stays at the lower edge, 9 rows of 8 px (room for its 60 px), and the page lies
+# above it. Its labels stand below the icons, or four items would not fit a phone. No columns, rows or cell_size in style: a mobile
 # board's defaults are 48, 96 and 8.
 name: machine-monitor
 widgets:
@@ -56,10 +57,10 @@ widgets:
           tile_background_color: transparent
     - layout_id: bar
       package_name: widget-navbar
-      version: 1.0.27
+      version: 1.1.1
       chartconfig:
-          style:
-              fontSize: $num:16
+          labels: $str:below
+          indicator: $str:top
           navItems:
               - label: $str:Home
                 iconName: $str:home
@@ -70,6 +71,9 @@ widgets:
               - label: $str:Machines
                 iconName: $str:precision_manufacturing
                 route: $str:/machines
+              - label: $str:Close
+                iconName: $str:close
+                route: $str:/close
     - layout_id: report-form
       package_name: widget-form
       version: 2.3.0
@@ -214,25 +218,26 @@ widgets:
                                 - {column: machine_id, operator: '=', value: '2', dataType: string, useRoute: true}
 layout:
     gridLayout:
-        - {id: welcome, x: 0, y: 0, w: 48, h: 56}
-        - {id: go-report, x: 0, y: 56, w: 48, h: 20}
-        - {id: go-machines, x: 0, y: 76, w: 48, h: 20}
+        - {id: welcome, x: 0, y: 0, w: 48, h: 48}
+        - {id: go-report, x: 0, y: 48, w: 48, h: 20}
+        - {id: go-machines, x: 0, y: 68, w: 48, h: 20}
+        - {id: bar, x: 0, y: 88, w: 48, h: 9, pin: bottom}
     subRoutes:
         report:
             gridLayout:
                 - {id: report-form, x: 0, y: 0, w: 48, h: 88}
-                - {id: bar, x: 0, y: 88, w: 48, h: 8, pin: bottom}
+                - {id: bar, x: 0, y: 88, w: 48, h: 9, pin: bottom}
         machines:
             overflow: false               # fitted: the list scrolls inside its tile
             gridLayout:
                 - {id: machine-list, x: 0, y: 0, w: 48, h: 96}
-                - {id: bar, x: 0, y: 96, w: 48, h: 8, pin: bottom}
+                - {id: bar, x: 0, y: 96, w: 48, h: 9, pin: bottom}
             subRoutes:
                 '*':
                     gridLayout:
                         - {id: machine-state, x: 0, y: 0, w: 48, h: 24}
                         - {id: machine-reports, x: 0, y: 24, w: 48, h: 64}
-                        - {id: bar, x: 0, y: 88, w: 48, h: 8, pin: bottom}
+                        - {id: bar, x: 0, y: 88, w: 48, h: 9, pin: bottom}
 style:                            # the office preset (board-design.md, Pick a look)
     theme: {theme_name: light}
     background_color: '#f1f5f9'

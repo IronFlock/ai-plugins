@@ -97,7 +97,9 @@ each answering its line. A board about a single subject can be one page.
     parent's page.
 11. **The routes at the top are the main menu**, in the order users need them,
     not in the order of the tree: Streams before Devices when people come for
-    the streams.
+    the streams. Its last entry is Close (icon `close`) with the route `/close`,
+    a reserved link that closes the board; so never name a route `/close`, and
+    give every page without that menu a widget-navbutton to `/close`.
 12. **A board for phones has a tree of its own.** It is designed for the
     people who use it on a phone and the jobs they do there (`/report`,
     `/stream`), not after the desktop board's sections, and changes

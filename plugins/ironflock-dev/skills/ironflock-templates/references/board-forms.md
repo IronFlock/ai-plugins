@@ -3,8 +3,8 @@
 This reference covers the file side of boards on which users create, edit and
 delete records (master data, settings, assets): how the shape of
 board-assets.md maps onto the navigation patterns of board-navigation.md, the
-delete form in YAML, lists and fields that follow another field, dates and
-times in a plant's time zone, what happens to what is typed while a form
+delete form in YAML, the order of a dropdown's list, lists and fields that follow
+another field, dates without a time, dates and times in a plant's time zone, what happens to what is typed while a form
 saves, forms that wait for the app's answer, uploading files with a form, and photos taken with a form. The rules themselves (the lists, the "New" form, the edit and delete forms and where they go) are in
 board-assets.md: read it first. It assumes the board's anatomy and the literal
 prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy" and
@@ -89,6 +89,14 @@ in place of `formButtonStyle` and `submitNavigationRoute`, and its key field
 filters with `{column: machine_id, operator: '=', value: delete, dataType:
 string, useFilter: true}` in place of the `useRoute` condition.
 
+## The order of a dropdown's list
+
+A bound list shows its rows oldest first. `sortValues: $str:asc` or `$str:desc` on the
+field orders it by the label (widget-form 2.6.0), or by `sortValue` in the `format`
+of `values` (2.7.0), such as the date of an order for the newest first
+(board-bindings.md, "The order of the choices"). From 2.7.0 on people find an entry
+in a list of more than ten by typing a part of it, so leave a long list whole.
+
 ## Lists and fields that follow another field
 
 From widget-form 2.6.0 on, the list of a dropdown can follow the choice in
@@ -146,11 +154,32 @@ then reads the field that shows.
 a `*` page therefore binds the record's key in a hidden field: the form starts
 over when the page changes to another record.
 
+## Dates without a time
+
+A day such as a due date or the next inspection is a field of type `date`
+(widget-form 2.7.0): people pick it in the browser's calendar or type it, and see it
+written as in their own language.
+
+```yaml
+- label: $str:Due on
+  type: $str:date
+  targetColumn: {tablename: orders, column: due_on, dataType: string}
+  defaultValue: $str:today
+```
+
+- **The target is a `string` column.** It gets `2027-03-31`, the same day for
+  everybody. In a timestamp column the day turns into a moment, which other widgets
+  show as the day before to viewers west of UTC.
+- A default or pre-filled value is a date, a timestamp or `today`.
+- A `date` field takes no `timeZone`. Never make people type a date into a
+  `textfield`; on a widget-form before 2.7.0 use `datetime`.
+
 ## Dates and times in a plant's time zone
 
 A `datetime` field shows and reads a time in the viewer's zone. With `timeZone`
 (widget-form 2.6.0) it does so in the zone of the plant, whose short name stands
-under the field. The names it takes are in board-bindings.md, "Times in a plant's
+under the field: from 2.7.0 on as `showTimeZone` says, which is `auto` by default,
+so only for people whose own clock shows another time. The names it takes are in board-bindings.md, "Times in a plant's
 time zone"; bind it to the text column that holds the zone:
 
 ```yaml

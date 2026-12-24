@@ -420,6 +420,13 @@ complete reference.
   widget-sidenav 1.0.26 or later: they highlight only the most specific matching
   item, so a Home item, and an overview next to its sections, are highlighted on
   their own pages only (older versions light up an item for `/` on every page).
+  **Every page also needs a way to close the board, and you choose the widget:**
+  normally the main menu's last entry, on every page, is Close with
+  `iconName: $str:close` and `route: $str:/close`, a reserved link, not a page. A
+  page without that menu gets a widget-navbutton with the route. Do not count on
+  Studio's own close button: it is an emergency exit, hidden at first and then on
+  top of the tiles. Keep no tile free for it, and name no page at the board's root
+  `close`.
   Never put two widget-navbars on top of each other: two rows of tabs confuse
   users. Make one of them a widget-sidenav, usually the main menu, and keep the
   navbar for the open entity's tabs.

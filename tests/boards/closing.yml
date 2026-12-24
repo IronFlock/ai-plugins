@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# /close, the reserved link that closes the board: known in every widget that opens
+# pages, no way to another page, and wanted on every page with widgets.
+# offline: checks where the links lead, not the widgets' settings
+# Pages without one are listed together, and with them those whose only link is not
+# always there or is not seen: it needs a row or a save, is the title of a menu, in
+# a tile that can be hidden, in a comment or code, or comes with a parameter. Pages
+# without widgets are not. In a card, HTML and Markdown count, and in every version.
+# expect: WARN layout.subRoutes.open :: no widget on pages /open, /rows, /items, /form, /title, /hidden and 2 more closes the board
+# Known in a menu, a button, a cell, a card and a form:
+# expect-none: widgets[0].chartconfig.navItems[1].route
+# expect-none: widgets[1].chartconfig.route
+# expect-none: widgets[2].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[3].chartconfig.markdown
+# expect-none: widgets[4].chartconfig.submitNavigationRoute
+# expect-none: layout
+# expect-none: layout.subRoutes.button
+# expect-none: layout.subRoutes.holder
+# It is no way back home:
+# expect: ERROR layout.subRoutes.card :: has no way back to the home page
+# expect-none: layout.subRoutes.old
+# expect-none: widgets[5].chartconfig.markdown
+# With a parameter, as a form sends it, it closes the board, too:
+# expect-none: widgets[13].chartconfig.route
+# Nearly the link:
+# expect: WARN widgets[6].chartconfig.navItems[0].route :: The link that closes the board is written exactly /close
+# expect: WARN widgets[6].chartconfig.navItems[1].route :: The link that closes the board is written exactly /close
+# expect: WARN widgets[6].chartconfig.navItems[2].route :: The link that closes the board is written exactly /close
+# expect: ERROR widgets[7].chartconfig.markdown :: The link that closes the board is written exactly /close
+name: closing
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:Open, route: $str:/open}
+              - {label: $str:Close, iconName: $str:close, route: $str:/close}
+              - {label: $str:Button, route: $str:/button}
+              - {label: $str:Card, route: $str:/card}
+              - {label: $str:Rows, route: $str:/rows}
+              - {label: $str:Items, route: $str:/items}
+              - {label: $str:Form, route: $str:/form}
+              - {label: $str:Old, route: $str:/old}
+              - {label: $str:Title, route: $str:/title}
+              - {label: $str:Hidden, route: $str:/hidden}
+              - {label: $str:Unseen, route: $str:/unseen}
+              - {label: $str:Parameter, route: $str:/parameter}
+              - {label: $str:Below, route: $str:/holder/below}
+    - layout_id: button
+      package_name: widget-navbutton
+      version: 1.1.0
+      chartconfig: {title: $str:Close, iconName: $str:close, route: $str:/close}
+    - layout_id: rows
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Close
+                values:
+                    tableRef:
+                        tablename: machine_cases
+                        format: {value: case_no, link: $str:/close}
+                        queryParams: {limit: 50}
+    - layout_id: card
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              <a href="/close">Close</a>
+    - layout_id: form
+      package_name: widget-form
+      version: 2.6.0
+      chartconfig:
+          submitNavigationRoute: $str:/close
+    - layout_id: old
+      package_name: widget-markdown
+      version: 1.1.4
+      chartconfig:
+          markdown: |
+              [Close](/close)
+    - layout_id: nearly
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:Close, route: $str:Close}
+              - {label: $str:Close, route: '$str:/Close'}
+              - {label: $str:Close, route: '$str:/close '}
+    - layout_id: nearly-card
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              <a href="/close/?from=card">Close</a>
+    - layout_id: items
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_cases
+                  format: {label: case_no, route: $str:/close}
+                  queryParams: {limit: 50}
+    - layout_id: home
+      package_name: widget-navbutton
+      version: 1.1.0
+      chartconfig: {title: $str:Home, route: $str:/}
+    - layout_id: titled
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Close
+          route: $str:/close
+          navItems:
+              - {label: $str:Home, route: $str:/}
+    - layout_id: sometimes
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              {{state}} <a href="/close">Close</a>
+          data:
+              - label: $str:state
+                value: {valueRef: {tablename: machine_status, column: state_text, queryParams: {limit: 1}}}
+    - layout_id: unseen
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              <!-- not yet:
+              <a href="/close">Close</a>
+              -->
+              Write `[Close](/close)` or
+
+              ```html
+              <a href="/close">Close</a>
+              ```
+    - layout_id: parameter
+      package_name: widget-navbutton
+      version: 1.1.0
+      chartconfig: {title: $str:Close, route: '$str:/close?from='}
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]
+    subRoutes:
+        open: {gridLayout: [{id: home, x: 0, y: 0, w: 32, h: 64}, {id: nearly, x: 32, y: 0, w: 32, h: 64}, {id: nearly-card, x: 64, y: 0, w: 32, h: 64}]}
+        button: {gridLayout: [{id: button, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        card: {gridLayout: [{id: card, x: 0, y: 0, w: 96, h: 64}]}
+        rows: {gridLayout: [{id: rows, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        items: {gridLayout: [{id: items, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        form: {gridLayout: [{id: form, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        old: {gridLayout: [{id: old, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        title: {gridLayout: [{id: titled, x: 0, y: 0, w: 96, h: 64}]}
+        hidden: {gridLayout: [{id: sometimes, x: 0, y: 0, w: 48, h: 64, hideWhenEmpty: true}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        unseen: {gridLayout: [{id: unseen, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        parameter: {gridLayout: [{id: parameter, x: 0, y: 0, w: 48, h: 64}, {id: home, x: 48, y: 0, w: 48, h: 64}]}
+        holder:
+            gridLayout: []
+            subRoutes:
+                below: {gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]}

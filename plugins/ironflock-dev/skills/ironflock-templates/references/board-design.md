@@ -67,7 +67,7 @@ States: RUNNING green, IDLE grey, FAULT red, the same on every widget.
   several narrow cards compete on one row, move the summary beside its readings
   or start a new row. Beyond that, split the page by question and link the
   pages through the board's menu. Every page still fills its whole grid: users
-  read an empty cell as unfinished.
+  read an empty cell as unfinished. Keep none free for a close button.
 - **Text big enough for the distance.** Give text a font size of at least
   1/150 of the viewing distance, live values and states 1/120, titles and
   headline figures 1/80 (from FHWA-RD-98-057, chapter 3). Convert with the screen's millimetres per CSS pixel: a live value

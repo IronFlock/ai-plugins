@@ -5,9 +5,10 @@ the picture are in [board-critique.md](board-critique.md).
 
 With the `ironflock` plugin's connection you can get a picture of a board and
 a report on its widgets. Looking changes nothing. It takes several seconds, up
-to a minute and a half when several wait; an account can have three looks open at
-once, such as one per page, and 10 a minute. An older IronFlock takes one at a
-time and answers that it is busy. The key needs the scope to read data.
+to a minute and a half when several wait. An account can have six looks waiting,
+such as one per page, which are made one after the other, and 60 in ten minutes.
+A refusal says after how many seconds to ask again. An older IronFlock allows
+fewer and may only say that it is busy. The key needs the scope to read data.
 
 - **The app in development:** `get_dev_dashboard_image` with `app_key` and
   `swarm_key`. It shows the working copy's `.ironflock/board-template.yml`
@@ -51,6 +52,10 @@ and reason. Each of these is a finding: fix it, or say why it stays.
 - **A tile without a widget:** the layout has a tile that no widget fills.
 - **Pending:** it had not finished when the time was up.
 
+A menu's Close entry and a button to `/close` are never in the picture, because
+there is nothing to close there (board-navigation.md). That is no finding, and the
+place of such a button is no empty tile to fill.
+
 Then run the five checks of board-critique.md on the picture. Look at the other pages only when
 their layout changed. Correct, and look once more: one round.
 
@@ -62,7 +67,8 @@ their layout changed. Correct, and look once more: one round.
 - It answers that the cloud IDE is not running: the working copy can only be
   read while it runs. Pass the sentence on: the user opens the app in
   DevStudio, then you look again. Do not retry before that.
-- It answers that it is busy: wait and try once more.
+- It answers that it is busy or that it was asked too often: wait as many
+  seconds as it says, or half a minute when it names none, and ask again.
 - On an appliance, or when the platform has no such tool, go on with the
   checks from the definition, and tell the user that the board was not
   checked visually.

@@ -22,6 +22,8 @@ checks what a structural schema cannot see:
 - navigation: menu items that would be highlighted together with others, and
   whether every page can be reached from the home page by clicking, and left
   again, following links the way the widgets and the board navigator resolve them,
+- the reserved link /close, which closes the board: every page has one,
+- subtitles that repeat the title or only explain a click,
 - widget-markdown bodies: markup that renders broken, such as a {{placeholder}}
   inside a tag or HTML that Markdown turns into a code block (markdown_markup.py).
 
@@ -64,6 +66,16 @@ CARD_LINKS_SINCE = (1, 1, 5)
 #: Widgets whose content holds links, with the version from which a link without
 #: a scheme opens a page of the board.
 CONTENT_LINKS_SINCE = {"widget-table": (1, 4, 0), "widget-markdown": CARD_LINKS_SINCE}
+
+#: The reserved link that closes the board, in every widget that opens pages. It
+#: is no page: a board's own page of that name at the root takes its place.
+CLOSE_ROUTE = "/close"
+#: What a text card shows as a link to CLOSE_ROUTE, in HTML and in Markdown, and
+#: what it does not show as markup: comments, fenced code and code in a line.
+CLOSE_IN_CARD = re.compile(r"""(?i:<a\b[^>]*\shref)\s*=\s*(?:"/close"|'/close'|/close(?=[\s>]))|\]\(\s*/close(?=[\s)])""")
+NOT_MARKUP = re.compile(r"<!--.*?(?:-->|\Z)|^ {0,3}(```+|~~~+).*?(?:^ {0,3}\1|\Z)|(`+)[^`].*?\2", re.S | re.M)
+#: A route meant as CLOSE_ROUTE, written in a way that does not close the board.
+NEARLY_CLOSE = re.compile(r"/?close/?(?:[?#].*)?", re.I)
 
 #: The first widget-form that fills its own fields into submitNavigationRoute.
 OWN_FIELDS_IN_ROUTE_SINCE = (2, 6, 0)
@@ -411,6 +423,7 @@ def check_board(doc, report, data, offline: bool, mobile: bool = False, agents: 
     check_routes(board, layout, placements)
     check_page_links(board, layout, placements)
     check_navigation(board, layout, placements)
+    check_closing(board, layout)
     check_list_item_routes(board, layout, placements)
     check_filter_wiring(board, placements)
     if offline:
@@ -667,6 +680,10 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
     if isinstance(config, dict):
         check_button_rules(board, config, cpath)
         check_time_zones(board, config, cpath)
+        check_time_display(board, config, cpath, config)
+        if package in CHOICE_WIDGETS:
+            check_choice_order(board, config, cpath)
+        check_subtitle(board, config, cpath)
     if package == "widget-embed" and isinstance(config, dict):
         check_embed_names(board, config, cpath)
     if package == "widget-form" and isinstance(config, dict):
@@ -1099,7 +1116,23 @@ def check_form_targets(board: Board, config: dict, path: list) -> None:
             check_file_field(board, f, path + ["formFields", k])
         elif isinstance(f, dict) and constant(f.get("type")) == "media":
             check_media_field(board, f, path + ["formFields", k], fields)
+        elif isinstance(f, dict) and constant(f.get("type")) == "date":
+            check_date_field(board, f, path + ["formFields", k])
     check_write_targets(board, targets, "form")
+
+
+def check_date_field(board: Board, f: dict, path: list) -> None:
+    """A 'date' field stores a day as the text YYYY-MM-DD. In a timestamp column it
+    becomes a moment, which is the day before for viewers west of UTC."""
+    target = f.get("targetColumn")
+    if not isinstance(target, dict) or not isinstance(target.get("tablename"), str):
+        return
+    kind = (board.columns_of(target["tablename"], target.get("provider_app")) or {}).get(target.get("column"))
+    if kind == "timestamp":
+        board.warn(path + ["targetColumn"], f"'{target['column']}' is a timestamp, so the day becomes the start of that day in UTC, which other "
+                   "widgets show as the day before to viewers west of UTC: write a date into a string column")
+    elif kind not in (None, "string"):
+        board.error(path + ["targetColumn"], f"a 'date' field stores a text such as 2027-03-31; '{target['column']}' is {kind}, not string")
 
 
 def check_toolbar_targets(board: Board, config: dict, path: list) -> None:
@@ -1320,6 +1353,83 @@ def check_time_zones(board: Board, node: Any, path: list, row: bool = False) -> 
         known = zone_names()
         if not ZONE_NAME.match(name) or (known and name.lower() not in known):
             board.warn(cpath, f"'{name}' is not the name of a time zone, so it has no effect: write an IANA name such as $str:Europe/Berlin")
+
+
+def names_zone(node: Any) -> bool:
+    """Whether a timeZone is set or bound somewhere in a setting."""
+    if isinstance(node, dict):
+        return any(key == "timeZone" and constant(child) not in (None, "") or names_zone(child) for key, child in node.items())
+    return isinstance(node, list) and any(map(names_zone, node))
+
+
+def check_time_display(board: Board, node: Any, path: list, owner: Any) -> None:
+    """showTimeZone names the zone that timeZone gives, and showYear leaves out the
+    year a format writes; without those they do nothing. owner: the setting that
+    holds the zone as well, which in a table is the column around `styling`."""
+    if isinstance(node, dict):
+        if constant(node.get("showTimeZone")) == "always" and not names_zone(owner):
+            board.warn(path + ["showTimeZone"], "there is no zone to name: showTimeZone needs a timeZone (board-bindings.md, \"Times in a plant's time zone\")")
+        fmt = constant(node.get("timestampFormat"))
+        if constant(node.get("showYear")) == "auto" and isinstance(fmt, str) and fmt.strip() and "yyyy" not in fmt:
+            board.warn(path + ["showYear"], f"showYear: $str:auto leaves out the year of this year's dates, and '{fmt}' writes none: add yyyy to the "
+                       "format, so that dates of another year show theirs")
+    for key, child in node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ():
+        check_time_display(board, child, path + [key], node if key == "styling" else child)
+
+
+#: The widgets with lists of choices, and the setting that holds one in each.
+CHOICE_WIDGETS = {"widget-form": "values", "widget-filter-dropdown": "data", "widget-toolbar": "options"}
+
+
+def check_choice_order(board: Board, node: Any, path: list) -> None:
+    """A list of choices goes by its sortValue only when sortValues says how; in a
+    widget-sidenav, which has no sortValues, sortValue alone sorts."""
+    for key, child in node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ():
+        cpath = path + [key]
+        if key in CHOICE_WIDGETS.values() and isinstance(node, dict) and constant(node.get("sortValues")) in (None, "", "none"):
+            ref = child.get("tableRef") if isinstance(child, dict) else None
+            rows = [ref.get("format")] if isinstance(ref, dict) else child if isinstance(child, list) else []
+            if any(isinstance(row, dict) and constant(row.get("sortValue")) not in (None, "") for row in rows):
+                board.warn(cpath, "the choices have a sortValue, but keep the order of the list: set sortValues beside "
+                           f"'{key}' to $str:asc or $str:desc")
+        check_choice_order(board, child, cpath)
+
+
+#: A subtitle that only explains a click: one sentence, in English or German,
+#: that says what to click and at most what for. One with a comma, a condition or
+#: a second sentence says more, and one about picking goods or tapping a badge is
+#: about the work, so neither gets a warning.
+_THING = r"(?:an?|any|one|the|on|in|its|each|every|your)\b[\w\s'’-]{0,50}?"
+_DING = r"(?:auf |in )?(?:ein|eine|einen|der|die|das|den)\b[\w\s-]{0,50}?"
+_WOZU = r"(?:um|für|zum)\b[\w\s-]*"
+CLICK_ONLY = re.compile(
+    r"(?:please )?(?:click|tap)(?: or (?:click|tap))?(?: on)?"
+    rf"(?: (?:an?|any|the|each) (?:row|entry|line|name|bar)|(?: {_THING})? (?:to (?:open|see|view|show|edit|change)|for (?:more|details))\b[\w\s'’-]*)"
+    rf"|(?:please )?(?:select|choose|pick) {_THING} to (?:open|see|view)\b[\w\s'’-]*"
+    rf"|(?:bitte )?(?:klicken|tippen)(?: sie)? {_DING},? {_WOZU}"
+    rf"|{_DING} (?:an)?(?:klicken|tippen),? {_WOZU}"
+    r"|(?:auf )?(?:eine |die )?(?:zeile|eintrag|einen eintrag) (?:an)?(?:klicken|tippen)"
+    r"|zum (?:öffnen|bearbeiten|anzeigen) [\w\s-]{0,50}(?:klicken|tippen)",
+    re.I,
+)
+ARTICLES = {"a", "an", "the", "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einer"}
+
+
+def check_subtitle(board: Board, config: dict, path: list) -> None:
+    """A subTitle takes height from the content of its tile. One that says only
+    what the title says, or only that a row can be clicked, is not worth it. A
+    bound one, or one with a placeholder, says something the title does not."""
+    title, subtitle = (constant(config.get(key)) for key in ("title", "subTitle"))
+    if isinstance(title, str):  # a value the subtitle does not repeat
+        title = re.sub(r"\{\{.*?\}\}", " ", title)
+    if not isinstance(subtitle, str) or "{{" in subtitle:
+        return
+    words = [set(re.findall(r"\w+", text.lower())) - ARTICLES if isinstance(text, str) else set() for text in (title, subtitle)]
+    fix = "it takes height from the content, so leave it out, or say what the tile does not show, such as a filter or a period"
+    if words[1] and words[1] <= words[0]:
+        board.warn(path + ["subTitle"], f"the subtitle '{subtitle}' repeats the title: {fix}")
+    elif CLICK_ONLY.fullmatch(subtitle.strip().rstrip(".!")):
+        board.warn(path + ["subTitle"], f"the subtitle '{subtitle}' only explains a click: {fix}")
 
 
 def variable_labels(config: dict) -> set[str] | None:
@@ -1930,12 +2040,11 @@ def check_routes(board: Board, layout: dict | None, placements: dict) -> None:
                 continue
             if "{{" in route or route in ("", "/"):
                 continue
-            route = re.split(r"[?#]", route, maxsplit=1)[0]
             if missing_page(layout, route, placements.get(w.get("layout_id"), [])):
                 if is_form:
-                    board.error(rpath, f"route '{route}' matches no page; after a save the board opens its home page")
+                    board.error(rpath, f"route '{route}' matches no page; after a save the board opens its home page{close_hint(route)}")
                 else:
-                    board.warn(rpath, f"route '{route}' matches no page; clicking it lands on the board's home page")
+                    board.warn(rpath, f"route '{route}' matches no page; clicking it lands on the board's home page{close_hint(route)}")
 
 
 def opens_after_save(cfg: Any) -> bool:
@@ -1955,7 +2064,10 @@ def opens_after_save(cfg: Any) -> bool:
 
 def missing_page(layout: dict, route: str, pages: list) -> bool:
     """Whether no page of the board fits a route, from none of the pages its
-    widget is on. A segment with a value in it may be any page's."""
+    widget is on. A segment with a value in it may be any page's. The link that
+    closes the board needs no page."""
+    if closes(route):
+        return False
     route = re.split(r"[?#]", route, maxsplit=1)[0]
     route = "/".join("*" if VALUE in s or "{{" in s else s for s in route.split("/"))
     bases = [()] if route.startswith("/") else [tuple(p[:-1]) for p in pages or [[]]]
@@ -1983,8 +2095,8 @@ def check_page_links(board: Board, layout: dict | None, placements: dict) -> Non
                     board.warn(link.path, f"{link.table}.{link.column} opens {' or '.join(map(shown, own))}, which this board does "
                                "not have; clicking it lands on the board's home page")
                 continue
-            if since is None or link.kind != "route":
-                continue
+            if since is None or link.kind != "route" or (closes(link.route) and not has_close_page(layout)):
+                continue  # Studio takes a link that closes the board from every version
             line = f"line {link.line}: " if link.line else ""
             route = shown(link.route)
             other_app = bool(OTHER_APP.match(link.route))
@@ -1997,7 +2109,12 @@ def check_page_links(board: Board, layout: dict | None, placements: dict) -> Non
                             + (" or a {{placeholder}}. Bind the link to a column that holds the whole address"
                                if package == "widget-table" else ". Use a placeholder with the key instead"))
             elif not other_app and missing_page(layout, link.route, pages):
-                board.error(link.path, f"{line}the link '{route}' matches no page; clicking it lands on the board's home page")
+                board.error(link.path, f"{line}the link '{route}' matches no page; clicking it lands on the board's home page{close_hint(link.route)}")
+
+
+def close_hint(route: str) -> str:
+    """What to write instead of a route that is nearly the link that closes the board."""
+    return f". The link that closes the board is written exactly {CLOSE_ROUTE}" if NEARLY_CLOSE.fullmatch(route.strip()) else ""
 
 
 # --------------------------------------------------------------------------
@@ -2061,6 +2178,19 @@ def opens_page(address: str) -> bool:
     """Whether a link opens a page of this board. An anchor and a query alone
     stay on the page."""
     return bool(address) and not address.startswith(("#", "?")) and not WEB_ADDRESS.match(address) and not OTHER_APP.match(address)
+
+
+def closes(route: str) -> bool:
+    """Whether a link closes the board, unless the board has_close_page. Parameters
+    do not matter: a form adds the ones it takes out of the address."""
+    return route.partition("?")[0] == CLOSE_ROUTE
+
+
+def has_close_page(layout: dict) -> bool:
+    """Whether the board has a page of its own named `close` at its root, which
+    CLOSE_ROUTE then opens."""
+    subs = layout.get("subRoutes")
+    return isinstance(subs, dict) and isinstance(subs.get(CLOSE_ROUTE[1:]), dict)
 
 
 def shown(route: str) -> str:
@@ -2537,10 +2667,12 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
     forms after a save), as the widget and the board navigator resolve it. A URL is tracked with its trailing slash, because a relative link
     resolves against it."""
     widgets = board.doc.data.get("widgets") or []
+    # The link that closes the board leads to no page, unless the board has one there.
+    closing = isinstance(layout, dict) and has_close_page(layout)
     links_of: dict[int, list[NavLink]] = {}
     for i, w in enumerate(widgets):
         if isinstance(w, dict) and w.get("package_name") in LINK_WIDGETS:
-            links_of[i] = ways(board, i, w)
+            links_of[i] = [link for link in ways(board, i, w) if closing or not closes(link.route)]
             if w.get("package_name") in MENU_WIDGETS:
                 pages_of = [tuple(route) for route in placements.get(w.get("layout_id"), [])]
                 check_menu_highlighting(board, i, w, pages_of)
@@ -2652,6 +2784,60 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
             f"the validator does not know which pages these links open: {', '.join(unnamed)}. Name them behind "
             "each column's id in data-template.yml, such as '# opens: /machines/{machine_id}' (board-navigation.md, "
             "\"Links whose address comes from a column\")",
+        )
+
+
+def offers_close(w: dict) -> bool:
+    """Whether a widget shows a way to close the board for as long as it is on
+    screen, as Studio decides whether to keep its own button away: a menu entry, a
+    navigation button or a link in a text card, for exactly CLOSE_ROUTE. Not the
+    title of a menu, entries and links from a table, which are there only while it
+    has rows, or the page after a save, only for people who save."""
+    cfg, package = w.get("chartconfig"), w.get("package_name")
+    if not isinstance(cfg, dict):
+        return False
+    if package in MENU_WIDGETS:
+        items = cfg.get("navItems")
+        return isinstance(items, list) and any(isinstance(item, dict) and constant(item.get("route")) == CLOSE_ROUTE for item in items)
+    if package == "widget-navbutton":
+        return constant(cfg.get("route")) == CLOSE_ROUTE
+    body = constant(cfg.get("markdown")) if package == "widget-markdown" else None
+    return isinstance(body, str) and bool(CLOSE_IN_CARD.search(NOT_MARKUP.sub("", body)))
+
+
+def check_closing(board: Board, layout: dict | None) -> None:
+    """Every page with widgets has one that offers_close, in a tile that is not
+    hidden while it has no data. In a board with a page of its own named `close`
+    the link opens that page, so nothing closes the board."""
+    if not isinstance(layout, dict):
+        return
+    widgets = [w for w in board.doc.data.get("widgets") or [] if isinstance(w, dict)]
+    if has_close_page(layout):
+        links = [link.path for i, w in enumerate(board.doc.data.get("widgets") or []) if isinstance(w, dict)
+                 for link in nav_links(i, w) if link.kind == "route" and closes(link.route)]
+        board.warn(
+            links[0] if links else ["layout", "subRoutes", CLOSE_ROUTE[1:]],
+            f"the board has a page {CLOSE_ROUTE} of its own, so a link to {CLOSE_ROUTE} opens that page and does not close the "
+            "board: give the page another name, and every page a link that closes the board",
+        )
+        return
+    closers = {w["layout_id"] for w in widgets if isinstance(w.get("layout_id"), str) and offers_close(w)}
+    open_pages = [
+        (page_label(tuple(route)), path) for route, page, path in iter_pages(layout, [], ["layout"])
+        if isinstance(page.get("gridLayout"), list) and page["gridLayout"] and not any(
+            isinstance(pos, dict) and isinstance(pos.get("id"), str) and pos["id"] in closers and not pos.get("hideWhenEmpty")
+            for pos in page["gridLayout"]
+        )
+    ]
+    if open_pages:
+        labels = [label for label, _ in open_pages]
+        more = f" and {len(labels) - 6} more" if len(labels) > 6 else ""
+        board.warn(
+            open_pages[0][1],
+            f"no widget on {'page' if len(labels) == 1 else 'pages'} {', '.join(labels[:6])}{more} closes the board: give the main menu a last "
+            f"entry with exactly route: $str:{CLOSE_ROUTE}, iconName: $str:close and a label such as $str:Close. Where a page has no menu, or only "
+            "one filled from a table, a widget-navbutton with that route does it. A tile with hideWhenEmpty does not count "
+            "(board-navigation.md, \"Every page closes the board\")",
         )
 
 

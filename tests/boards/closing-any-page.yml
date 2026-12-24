@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# /close is not the page '*' at the root of a board: it closes the board, so
+# nothing here opens that page.
+# offline: checks where the links lead, not the widgets' settings
+# expect: ERROR layout.subRoutes.* :: cannot be reached by clicking from the home page
+# expect-none: layout
+name: closing-any-page
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:Close, iconName: $str:close, route: $str:/close}
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]
+    subRoutes:
+        '*': {gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]}
