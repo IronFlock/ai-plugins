@@ -197,7 +197,7 @@ Parameters the user can set per device or per device group without a custom UI.
   only there.
 - `defaultValue` is what the app gets while running in development.
 - The platform always sets `DEVICE_KEY`, `DEVICE_NAME`, `DEVICE_SERIAL_NUMBER`,
-  `SWARM_KEY`, `APP_KEY`, `APP_NAME`, `ENV` and the other variables listed in
+  `DEVICE_TIME_ZONE`, `SWARM_KEY`, `APP_KEY`, `APP_NAME`, `ENV` and the other variables listed in
   app-architecture.md ("The container on the device"). Don't declare them, and
   give parameters specific names (`PLC_HOST`, not `HOST`) that no other variable's
   name or value contains.

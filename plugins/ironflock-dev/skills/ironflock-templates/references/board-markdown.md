@@ -165,6 +165,9 @@ data:
   into a code block.
 - **Numbers get a format.** Give `setpoint` and `speed` `valueType: $str:number`
   and their `precision` (see "How a value is shown" below).
+- **Say when the record does not exist.** `missingRecord` (1.3.0) shows a text in place
+  of a card with empty places, in Markdown or HTML (board-forms.md, "A record that
+  does not exist").
 
 ## How a value is shown
 

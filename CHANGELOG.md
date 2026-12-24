@@ -6,6 +6,16 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- The `ironflock-templates` validator reports a widget version that YAML reads as a number, such as `version: 1.10`, which would become 1.1, as an error. Three numbers without quotes, such as `1.10.0`, are text and stay fine.
+- It no longer warns about a dialog whose `openParameter` no field is filtered by when a link only opens it, such as `?new=1`. The warning stays where a table's edit column or a link sets the parameter to a record's key and the form does not read it.
+- It knows that a link with `?name=` in it sets that parameter, on the board or in a transform's SQL, and no longer says that no widget sets it. A link to another site or to another app's board does not count.
+- A tile colour without opacity, such as `#00000000`, counts as transparent for the tile of a dialog form.
+- `ironflock-templates` describes messages for one line or one person: `report_error` takes `scope`, `recipient` and `time_zone`, and the toast's filters choose what each screen shows. The validator knows the three columns of `error-logs`.
+- It describes `DEVICE_TIME_ZONE`, the time zone of the device an app runs on, and that a device nobody set up says UTC. The validator refuses a parameter of that name.
+- It knows new settings of the next widget releases: the colour of the open page's entry in menus (`activeColor`, `markColor`), entries of a bar that look like buttons (`look`), headings in the side menu (`group`), an own text for an empty line chart (`emptyText`), words for codes in table columns (`valueMap`), tables that end after a whole row (`wholeRows`), a text for a record that does not exist (`missingRecord`), and in forms a check for codes that are taken (`existingValues`), one option per value (`uniqueValues`) and hints that follow a choice.
+
 ## 1.1.48 - 2026-12-24
 
 - Boards built with `ironflock-templates` can be closed from every page: the last entry of the main menu, on a phone of the bottom bar, is Close. Its route `/close` is a reserved link that closes the board, in every widget that opens pages, so no tile is left empty for a close button. The skill says clearly that whoever builds the board chooses the widget that closes it, and that Studio's own close button is only an emergency exit. On a kiosk screen, in a shared or an embedded board and in a picture of a board, the entry is left out. An IronFlock release that knows the link is needed; an older one opens the board's home page instead. `board-navigation.md` describes it ("Every page closes the board"), and the example boards and the starter app have the entry.

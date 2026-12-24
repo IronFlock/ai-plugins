@@ -170,6 +170,30 @@ validator checks the first two against the pinned version.
 widget-navbutton is never highlighted. That makes it the right widget for a single
 link such as "Home", "Back to the list" or "Manage documents".
 
+**The colour of the open page's entry** (widget-navbar 1.3.0, widget-sidenav 1.2.0):
+`style.activeColor` colours its word and icon, `style.markColor` its mark. A line takes
+the mark's colour as it is; a highlight or a pill takes a light tint of it, so on a dark
+bar an amber pill looks olive, and a line shows the colour better. Without a `markColor`
+the mark takes the `activeColor`, and without both everything keeps the colour of the
+other entries. Choose the board's accent colour, never a state colour, and
+the same one in the main menu and in the bar for phones.
+
+## Entries that do something, and headings in a long menu
+
+- **An entry that does something**, such as "Report a problem" or "Stop the line", gets
+  `look: $str:outlined` or `look: $str:filled` (widget-navbar 1.3.0): it looks like a
+  button among the pages. Use it for one or two entries of a bar, `filled` for one at
+  most. Such an entry is never highlighted, so do not give it to a page people stay on,
+  and in the "More" menu it looks like the others.
+- **Headings** (widget-sidenav 1.2.0): entries next to each other with the same `group`
+  stand below one heading, such as "Plant" and "People". They pay from about ten
+  entries on, with two to four groups. The menu does not move an entry to its group:
+  a new heading begins wherever the group changes. A menu filled from a table binds
+  `group` to a column and needs a `sortValue` that keeps each group together. Leave
+  Close without a group: it then stands last, below a thin line. Each heading takes
+  about 20 px, so check that the menu still fits its tile. A rail of icons shows the
+  line only.
+
 ## A bar with more entries than fit
 
 From widget-navbar 1.2.0 on, a bar whose entries do not fit its width first makes the

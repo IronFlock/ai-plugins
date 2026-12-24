@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Dialogs that open on a URL parameter with a record's key, and links that leave
+# the board. A form that reads the page's route in one field still has to read
+# the key a table's edit column sets.
+# expect: WARN  widgets[1].chartconfig.openParameter :: which a table's 'edit' column sets to a record's key
+# expect: WARN  widgets[2].chartconfig.openParameter :: which a link sets to a record's key
+# A link to another site or another app's board sets nothing here, and neither
+# does an address that a card only mentions; a link in a card does.
+# expect: WARN  widgets[4].chartconfig.openParameter :: no widget on this board sets the URL parameter 'away'
+# expect: WARN  widgets[5].chartconfig.openParameter :: no widget on this board sets the URL parameter 'other'
+# expect: WARN  widgets[6].chartconfig.openParameter :: no widget on this board sets the URL parameter 'prose'
+# expect-none: widgets[7].chartconfig.openParameter
+# Studio reads no $str: in custom_style: this one draws a border.
+# expect: WARN  widgets[7].custom_style :: set tile_border_color to transparent
+name: dialog-openers
+widgets:
+    - layout_id: list
+      package_name: widget-table
+      version: '1.7.0'
+      chartconfig:
+          columns:
+              - header: $str:Machine
+                type: $str:edit
+                styling: {parameterKey: $str:edit}
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id}
+                        queryParams:
+                            limit: 50
+                            filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]
+    - layout_id: by-table
+      package_name: widget-form
+      version: '2.7.0'
+      custom_style: {tile_background_color: transparent, tile_border_color: transparent}
+      chartconfig:
+          title: $str:Machine
+          formButton: $bool:true
+          openParameter: $str:edit
+          formFields:
+              - label: $str:Machine
+                type: $str:textfield
+                targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+                preFilledValue:
+                    valueRef:
+                        tablename: machine_status
+                        column: machine_id
+                        queryParams:
+                            limit: 1
+                            filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]
+              - label: $str:State
+                type: $str:textfield
+                targetColumn: {tablename: machine_status, column: state, dataType: string}
+                preFilledValue:
+                    valueRef:
+                        tablename: machine_status
+                        column: state
+                        queryParams:
+                            limit: 1
+                            filterAnd: [{column: machine_id, operator: '=', value: '1', dataType: string, useRoute: true}]
+    - layout_id: by-link
+      package_name: widget-form
+      version: '2.7.0'
+      custom_style: {tile_background_color: transparent, tile_border_color: transparent}
+      chartconfig:
+          title: $str:Machine
+          formButton: $bool:true
+          openParameter: $str:pick
+          formFields: &fields
+              - label: $str:Machine
+                type: $str:textfield
+                targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+    - layout_id: links
+      package_name: widget-markdown
+      version: '1.2.0'
+      chartconfig:
+          data: [{label: $str:id, value: $str:press-1}]
+          markdown: |
+              <a href="/machines?pick={{id}}">Pick</a> <a href="https://example.com/show?away=1">Away</a>
+              <a href="/@other_app/machines?other=1">Other</a> [Add](/machines?card=1)
+              Type /machines?prose=1 to open it.
+    - {layout_id: f-away, package_name: widget-form, version: '2.7.0', custom_style: {tile_background_color: transparent, tile_border_color: transparent}, chartconfig: {title: $str:A, formButton: $bool:true, openParameter: $str:away, formFields: *fields}}
+    - {layout_id: f-other, package_name: widget-form, version: '2.7.0', custom_style: {tile_background_color: transparent, tile_border_color: transparent}, chartconfig: {title: $str:B, formButton: $bool:true, openParameter: $str:other, formFields: *fields}}
+    - {layout_id: f-prose, package_name: widget-form, version: '2.7.0', custom_style: {tile_background_color: transparent, tile_border_color: transparent}, chartconfig: {title: $str:C, formButton: $bool:true, openParameter: $str:prose, formFields: *fields}}
+    - {layout_id: f-card, package_name: widget-form, version: '2.7.0', custom_style: {tile_background_color: transparent, tile_border_color: $str:transparent}, chartconfig: {title: $str:D, formButton: $bool:true, openParameter: $str:card, formFields: *fields}}

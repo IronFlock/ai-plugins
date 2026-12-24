@@ -163,9 +163,10 @@ boards. The segment after the board's address names which board is shown:
   segment the user came in with, so a navbutton's `/machines` on the mobile
   board opens the mobile board's `/machines` page. No widget links from one
   board to the other; the user switches in Studio.
-- **A link whose route the picked board does not have opens that board's home
-  page.** A link to `/machines/press-1/history` copied on a laptop opens the
-  mobile board's home page on a phone, when the mobile board has no such page.
+- **A link whose route the picked board does not have opens its home page**, or, in
+  newer IronFlock releases, a note that the page has no version for phones. On a
+  phone, a link to `/machines/press-1/history` copied on a laptop does so when the
+  mobile board has no such page.
 - **So where both boards show the same entity, give its page the same route.** When an entity's page
   is `/machines/<machine_id>` (or `/order/<order_id>`) on both boards, every
   link to it works on both: from a share link, a notification, an e-mail or

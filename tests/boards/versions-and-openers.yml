@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# offline: the version of the first widget is no version, so there is no schema to fetch
+# A widget version that YAML reads as a number, and dialogs that only open on a
+# URL parameter: one finds its record by the page's route, one makes a new one
+# and is opened by a link.
+# expect: ERROR widgets[0].version :: is read as 1.1, not as text
+# expect: WARN  widgets[1].chartconfig.openParameter :: no widget on this board sets the URL parameter 'finish'
+# expect-none: widgets[2].chartconfig.openParameter
+# A tile colour without opacity is as good as transparent.
+# expect-none: widgets[2].custom_style
+# expect-none: widgets[1].version
+# expect-none: widgets[2].version
+name: versions-and-openers
+widgets:
+    - layout_id: number
+      package_name: widget-markdown
+      version: 1.10
+      chartconfig:
+          markdown: $str:A version of two numbers
+    - layout_id: finish-form
+      package_name: widget-form
+      version: 2.7.0
+      chartconfig:
+          title: $str:Finish
+          formButton: $bool:true
+          openParameter: $str:finish
+          formFields:
+              - label: $str:Machine
+                type: $str:textfield
+                hiddenField: $bool:true
+                targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+                preFilledValue:
+                    valueRef:
+                        tablename: machine_status
+                        column: machine_id
+                        queryParams:
+                            limit: 1
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                                - {column: machine_id, operator: '=', value: '1', dataType: string, useRoute: true}
+    - layout_id: new-form
+      package_name: widget-form
+      version: '2.7.0'
+      chartconfig:
+          title: $str:New machine
+          formButton: $bool:true
+          openParameter: $str:new
+          formFields:
+              - label: $str:Machine
+                type: $str:textfield
+                targetColumn: {tablename: machine_status, column: machine_id, dataType: string}
+      custom_style:
+          tile_background_color: '#00000000'
+          tile_border_color: '#fff0'
+    - layout_id: open-new
+      package_name: widget-navbutton
+      version: '1.1.1'
+      chartconfig:
+          title: $str:New machine
+          route: $str:/machines?new=1
