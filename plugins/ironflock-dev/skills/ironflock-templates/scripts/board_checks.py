@@ -36,6 +36,7 @@ from __future__ import annotations
 import difflib
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache, reduce
 from typing import Any
@@ -90,6 +91,9 @@ SYSTEM_TABLES = {
         "level": "string",
         "device_key": "bigint",
         "user_message": "string",
+        "scope": "string",
+        "recipient": "string",
+        "time_zone": "string",
     },
     # The app's AI conversations: one row per version of a conversation
     # (entity key conversation_id, read with the latest filter) ...
@@ -347,6 +351,8 @@ class Board:
     # widget-form opens on (openParameter), by name.
     params_set: dict[str, list] = field(default_factory=dict)
     params_opening: dict[str, list] = field(default_factory=dict)
+    # The forms that open on a parameter and read neither it nor the route.
+    opens_blind: list[tuple[str, list, bool]] = field(default_factory=list)
     # URL parameters the fields of a widget-form set (parameterKey), by name.
     params_of_fields: dict[str, list] = field(default_factory=dict)
     nav_routes: list[tuple[list, str, str]] = field(default_factory=list)  # (path, route, layout_id)
@@ -647,6 +653,12 @@ def check_widget(board: Board, i: int, w: dict, offline: bool, cache: dict, plac
         version = version or w["widget_config"].get("version")
     if not isinstance(package, str):
         return
+    if version is not None and not isinstance(version, str):
+        board.error(
+            wpath + ["version"],
+            f"the version of {package} is read as {version}, not as text (1.10 becomes the number 1.1): write all three numbers in "
+            "quotes, such as '1.10.0'",
+        )
 
     if isinstance(version, str):
         board.versions[i] = version
@@ -1311,6 +1323,56 @@ def filter_params_in(value: Any) -> set[str]:
     return found
 
 
+#: A parameter in a link and what follows it: a placeholder ('?edit={{id}}'), the
+#: end of an SQL text that goes on with a column ('?edit=' || id), or a constant.
+LINK_PARAM = re.compile(r"[?&]([A-Za-z0-9_.-]+)=(\{\{|$)?")
+#: A link that leaves this board: a web address, or another app's board.
+LINK_AWAY = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|//|/@")
+#: The links in a text of a card: an href, or the address of a Markdown link.
+TEXT_LINKS = re.compile(r"""href\s*=\s*["']?([^"'\s>]+)|\]\(\s*<?([^)\s>]+)""", re.IGNORECASE)
+SQL_TEXT = re.compile(r"'((?:[^']|'')*)'")
+
+
+def params_of_link(link: str) -> dict[str, bool]:
+    """The URL parameters a link sets on this board, each with whether it takes a record's value."""
+    link = link.strip()
+    if LINK_AWAY.match(link):
+        return {}
+    return merged_params({name: bool(value)} for name, value in LINK_PARAM.findall(link))
+
+
+def params_in_links(value: Any) -> dict[str, bool]:
+    """The URL parameters that the links in `value` (a board, or a part of it)
+    set, however deep they are, each with whether a link gives it a record's
+    value. In a text with words, only its links count."""
+    if isinstance(value, str):
+        text = re.sub(r"^\$str:", "", value).strip()
+        links = [a or b for a, b in TEXT_LINKS.findall(text)] if re.search(r"[\s<\]]", text) else [text]
+        return merged_params(params_of_link(link) for link in links)
+    children = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    return merged_params(params_in_links(v) for v in children)
+
+
+def params_in_sql(sql: Any) -> dict[str, bool]:
+    """The same for the links that a transform puts together from texts."""
+    return merged_params(params_of_link(text) for text in SQL_TEXT.findall(sql)) if isinstance(sql, str) else {}
+
+
+def merged_params(found: Iterable[dict[str, bool]]) -> dict[str, bool]:
+    merged: dict[str, bool] = {}
+    for params in found:
+        for name, record in params.items():
+            merged[name] = merged.get(name, False) or record
+    return merged
+
+
+def reads_route(value: Any) -> bool:
+    """Whether a binding inside `value` is filtered by the page's route (useRoute)."""
+    if isinstance(value, dict):
+        return bool(value.get("useRoute")) or any(reads_route(v) for v in value.values())
+    return isinstance(value, list) and any(reads_route(v) for v in value)
+
+
 def is_rule_list(path: list) -> bool:
     """Whether a path is the list of a rule that shows or enables a button."""
     return len(path) > 1 and path[-1] == "oneOf" and path[-2] in RULES
@@ -1643,6 +1705,13 @@ def check_plain_value(board: Board, config: dict, path: list) -> None:
     )
 
 
+def is_transparent(colour: Any) -> bool:
+    """Whether a colour is written as one that shows nothing: transparent, or a hex colour with no opacity."""
+    # As it is: Studio reads no $str: in custom_style, and '$str:transparent' draws a border.
+    text = str(colour or "").strip().lower()
+    return text == "transparent" or re.fullmatch(r"#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)", text) is not None
+
+
 def check_dialog_form_tile(board: Board, w: dict, config: dict, wpath: list) -> None:
     """A widget-form in a dialog (formButton true) shows only its button, or
     nothing when it opens on openParameter; its tile gets a transparent
@@ -1654,7 +1723,7 @@ def check_dialog_form_tile(board: Board, w: dict, config: dict, wpath: list) -> 
     if style is None and isinstance(w.get("widget_config"), dict):
         style, spath = w["widget_config"].get("custom_style"), wpath + ["widget_config", "custom_style"]
     style = style if isinstance(style, dict) else {}
-    framed = [key for key in ("tile_background_color", "tile_border_color") if str(style.get(key, "")).strip().lower() != "transparent"]
+    framed = [key for key in ("tile_background_color", "tile_border_color") if not is_transparent(style.get(key))]
     if framed:
         board.warn(
             spath if style else wpath,
@@ -1667,7 +1736,10 @@ def check_open_parameter(board: Board, config: dict, path: list) -> None:
     """A widget-form with openParameter opens its dialog while the URL carries
     that parameter (a widget-table 'edit' column sets it to a record's key) and
     shows no button on a board; its fields follow the record through useFilter
-    bindings on the same parameter. Recorded for check_filter_wiring. Without
+    bindings on the same parameter. A form that reads none of it is recorded
+    apart, with whether it reads the page's route: check_filter_wiring reports it
+    when a table's column or a link sets the record. One that a constant opens
+    ('?new=1') makes a new record or finds its own by the route. Recorded for check_filter_wiring. Without
     formButton: $bool:true the setting does nothing; the widget's schema says so
     (openParameter's condition), so that is not reported here again."""
     raw = config.get("openParameter")
@@ -1681,12 +1753,9 @@ def check_open_parameter(board: Board, config: dict, path: list) -> None:
     if constant(config.get("formButton")) is not True:
         return
     board.params_opening.setdefault(name, []).append(opath)
-    if name not in filter_params_in(config.get("formFields")):
-        board.warn(
-            opath,
-            f"the dialog opens on '{name}', but no field's preFilledValue is filtered by it: give each binding a filterAnd entry "
-            f"with useFilter: true and value: '{name}' (plus the latest filter), so the fields show the chosen record",
-        )
+    fields = config.get("formFields")
+    if name not in filter_params_in(fields):
+        board.opens_blind.append((name, opath, reads_route(fields)))
 
 
 def check_markdown(board: Board, config: dict, path: list, version: str | None) -> None:
@@ -3054,20 +3123,34 @@ def check_filter_wiring(board: Board, placements: dict) -> None:
             )
         board.filter_params_offered.setdefault(name, []).extend(paths)
     check_field_parameters(board, placements)
+    # A link on the board sets a parameter as well, and so does one that a
+    # transform makes for a bound link.
+    linked = merged_params([params_in_links(board.doc.data), *map(params_in_sql, board.data.transform_sql.values())])
     for name, paths in board.filter_params_used.items():
         # A parameter a dialog opens on is reported once, at the form's openParameter.
-        if name not in board.filter_params_offered and name not in board.params_opening:
+        if name not in board.filter_params_offered and name not in board.params_opening and name not in linked:
             board.warn(
                 paths[0],
                 f"no widget on this board sets the URL parameter '{name}': no filter widget, widget-switch or widget-toolbar "
                 f"(parameterKey) or widget-table 'edit' column (styling.parameterKey)",
             )
+    for name, path, by_route in board.opens_blind:
+        by_table = name in board.params_set
+        if by_table or (linked.get(name) and not by_route):
+            setter = "a table's 'edit' column" if by_table else "a link"
+            board.warn(
+                path,
+                f"the dialog opens on '{name}', which {setter} sets to a record's key, but no field's preFilledValue is "
+                f"filtered by it: give each binding a filterAnd entry with useFilter: true and value: '{name}' (plus the latest "
+                "filter), so the fields show the chosen record",
+            )
     for name, paths in board.params_opening.items():
-        if name not in board.filter_params_offered:
+        if name not in board.filter_params_offered and name not in linked:
             board.warn(
                 paths[0],
                 f"no widget on this board sets the URL parameter '{name}' that opens this form; give a widget-table a column of "
-                f"type 'edit' with styling.parameterKey: '{name}', its values bound to the record's key column",
+                f"type 'edit' with styling.parameterKey: '{name}', its values bound to the record's key column, or a link with "
+                f"?{name}= in it (a link that the app itself writes into its data cannot be seen here)",
             )
     # The filter widgets' keys are checked above; these are the parameters
     # bindings read, the ones table 'edit' columns set and forms open on.

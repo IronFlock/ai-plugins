@@ -323,7 +323,7 @@ window, filtered by the entity's key.
 | The current state of a device, machine or order | an entity table (`maintainLatestFlagFor`) | a row with the key, `tsp` and the changed columns | the `{latest: true}` filter |
 | Limits, setpoints, recipes people set for the app | a table the board's widget-form writes | the form | every device, as in [Following what the board writes](#following-what-the-board-writes) |
 | Records people create, edit and delete | an entity table with a `deleted` column | the forms; a delete form writes `deleted: true` | the `{latest: true}` filter plus a filter on `deleted`, live; see [Entity tables](#entity-tables-current-state-updates-and-deletes) |
-| Errors and notices for operators | the `error-logs` table | `report_error(error, user_message=...)` | widget-toast |
+| Errors and notices for operators, for all or for one line or person | the `error-logs` table | `report_error(error, user_message=...)` | widget-toast |
 | Images, documents, recordings | the app's file storage (`flock.files`) | `files.put` | the file's URL in a column, shown by a widget |
 | Passwords, API keys | a `secret: true` column | any table write | `reveal_secrets`, `verify_secret`, in the app's own containers only |
 | One device's installation: a machine's address, a serial port | `env-template.yml` | the device's or group's app settings | the environment |
@@ -562,6 +562,32 @@ async def follow_requests():  # at the start
 - **Everyone who can open the board can read the reasons**, through a share link
   too: no names, and nothing they may not see.
 
+### Messages for one line or one person
+
+A report from `report_error` pops up on every board that shows the app's reports. When
+it concerns one line, or answers what one person did, say so:
+
+```python
+await flock.report_error(
+    f"order {row['order_no']} refused: station {station} is closed",
+    user_message="Station 4 is closed. Choose another station.",
+    level="warning",
+    scope=row["line_id"],            # what it is about
+    recipient=row["authid"],         # whom it is for: who saved the row
+    time_zone=plant["time_zone"],    # the zone boards show its time in
+)
+```
+
+- **`recipient` is an account ID**, the `authid` the platform stamps on every row a
+  person saves. Pass it on as it is. For a message to everyone leave it out.
+- **The board chooses with its filters what it shows** (board-bindings.md,
+  `error-logs`). Without them everybody still sees every report. It is no protection:
+  whoever can open the board can read all rows, so no confidential text.
+- Do not write the line into `msg` and keep a second table for it.
+- The parameters need an `ironflock` release that has them (`time_zone` in Python,
+  `timeZone` in JavaScript, `TimeZone` in Go and C#). An older data service stores the
+  message without them.
+
 ## Reading another app's data
 
 An app reads the shared tables of another app in the same project once it lists
@@ -769,11 +795,19 @@ and `call_context` need an `ironflock` release that has them.
 What the device agent gives a container and expects from it:
 
 - **Identity.** The agent sets `DEVICE_KEY`, `DEVICE_NAME`,
-  `DEVICE_SERIAL_NUMBER`, `SWARM_KEY`, `APP_KEY`, `APP_NAME`, `ENV` (`DEV` or
-  `PROD`), `TUNNEL_DOMAIN`, `DEVICE_LAN_IP` and `DEVICE_PORT_FOR_<port>`, and the
+  `DEVICE_SERIAL_NUMBER`, `DEVICE_TIME_ZONE`, `SWARM_KEY`, `APP_KEY`, `APP_NAME`,
+  `ENV` (`DEV` or `PROD`), `TUNNEL_DOMAIN`, `DEVICE_LAN_IP` and `DEVICE_PORT_FOR_<port>`, and the
   app's own credential for the SDK. It keeps current copies under `/data/env`,
   which only root can read. The SDK reads all it needs; never hard-code any of
   them.
+- **The device's time zone** is `DEVICE_TIME_ZONE`, an IANA name such as
+  `Europe/Berlin`, in the SDK `flock.device_time_zone` (in releases
+  that have it). Take it as the default for a
+  plant's zone instead of a parameter that everybody has to fill in. **A device nobody
+  set up says UTC** (`Etc/UTC`), which looks like a real answer: let users change the zone on the
+  board. The variable is missing where the device does not know its zone, on Windows,
+  and with an older device agent, so handle that too. A changed zone reaches the app
+  when it is stopped and started.
 - **Parameters.** A production install gets the values users set, and the
   template's `defaultValue` for the rest. A development run gets only the
   defaults.

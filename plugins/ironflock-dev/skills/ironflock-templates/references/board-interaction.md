@@ -44,8 +44,8 @@ board-assets.md, colours and presets in board-design.md.
   `placeholder` the task ("Describe the problem"), its `title` the agent's
   job ("Maintenance assistant"), never the agent's key.
 - **An empty tile says why and what to do**: `emptyText` ("No open alarms") on
-  widget-label, widget-table (1.6.0), widget-sidenav (1.1.1) and widget-image
-  (1.2.1). Only widget-label shows it while the data loads too, so word it to fit
+  widget-label, widget-table (1.6.0), widget-sidenav (1.1.1), widget-image
+  (1.2.1) and widget-linechart (1.10.0). Only widget-label shows it while the data loads too, so word it to fit
   both. An empty text (`'$str:'`) shows nothing. widget-table's `emptyCellText`
   stands in cells without a value, a dash by default. A tile that means
   nothing without data can be hidden instead (`hideWhenEmpty`,

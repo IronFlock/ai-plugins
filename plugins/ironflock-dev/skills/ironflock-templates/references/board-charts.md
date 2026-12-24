@@ -92,5 +92,5 @@ lightness for red-green colour-blind readers; the 2nd is the text colour):
   lighter tints, each with its `name`; beyond about five parts, bars.
 - widget-heatmap: `heatMap.colors` from a faint tint of the 1st colour to
   the 1st, not green to red.
-- A widget-table column of `columns[].type` `state` is only a coloured box:
-  add a `string` column with the state.
+- A widget-table column of `columns[].type` `state` is only a coloured box: give it a
+  `styling.valueMap` with the words (1.8.0), or add a `string` column with the state.

@@ -608,7 +608,7 @@ def check_env(doc: Doc, report: Report) -> None:
                     report.warn(doc, [name, "defaultValue"], "defaultValue is below min")
                 if isinstance(var.get("max"), (int, float)) and default > var["max"]:
                     report.warn(doc, [name, "defaultValue"], "defaultValue is above max")
-        if name in ("DEVICE_NAME", "DEVICE_SERIAL_NUMBER", "SWARM_KEY", "DEVICE_KEY", "APP_KEY"):
+        if name in ("DEVICE_NAME", "DEVICE_SERIAL_NUMBER", "DEVICE_TIME_ZONE", "SWARM_KEY", "DEVICE_KEY", "APP_KEY"):
             report.error(doc, [name], f"{name} is set by the platform; choose another name")
 
 

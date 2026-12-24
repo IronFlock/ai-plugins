@@ -4,7 +4,7 @@ This reference covers the file side of boards on which users create, edit and
 delete records (master data, settings, assets): how the shape of
 board-assets.md maps onto the navigation patterns of board-navigation.md, the
 delete form in YAML, the order of a dropdown's list, lists and fields that follow
-another field, dates without a time, dates and times in a plant's time zone, what happens to what is typed while a form
+another field, a hint that follows a choice, codes that exist already, a record that does not exist, dates without a time, dates and times in a plant's time zone, what happens to what is typed while a form
 saves, forms that wait for the app's answer, uploading files with a form, and photos taken with a form. The rules themselves (the lists, the "New" form, the edit and delete forms and where they go) are in
 board-assets.md: read it first. It assumes the board's anatomy and the literal
 prefixes (`$str:`, `$num:`, `$bool:`) from board-template.md, "Anatomy" and
@@ -97,6 +97,11 @@ of `values` (2.7.0), such as the date of an order for the newest first
 (board-bindings.md, "The order of the choices"). From 2.7.0 on people find an entry
 in a list of more than ten by typing a part of it, so leave a long list whole.
 
+**One option per value:** `uniqueValues: $bool:true` on the field (2.8.0) offers each
+value once when the bound table has several rows for it. The first in the order shown
+stays. Two rows are the same option only when their `value` is exactly the same: bind
+it to a column with the bare key, not to one the app put together from two.
+
 ## Lists and fields that follow another field
 
 From widget-form 2.6.0 on, the list of a dropdown can follow the choice in
@@ -149,6 +154,86 @@ Several fields may write one column when a condition shows only one of them, suc
 as a dropdown for one kind of machine and a number for another: the one that shows
 is saved. They may also have the same label; a condition that names this label
 then reads the field that shows.
+
+**A hint that follows the choice**, such as the unit of the chosen material: from
+2.8.0 on a field's `description` can be bound like any text, with `useFilter: true` on
+the first field's `parameterKey`. It also takes `{{label}}` of the form's `variables`:
+
+```yaml
+description:
+    valueRef:
+        tablename: materials
+        column: quantity_hint                # "Steel in kg, one pallet holds 600"
+        queryParams:
+            limit: 1
+            filterAnd:
+                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                - {column: material_id, operator: '=', value: visit_material, dataType: string, useFilter: true}
+```
+
+Before a choice the filter does nothing, and the hint of some other row shows: word each
+hint so that it names its material, or put the field behind a `conditionalDisplay`.
+
+A choice can leave out what the first field already holds, such as the replaced part:
+filter its list with `operator: '!='` and the same `parameterKey`.
+
+## A code that exists already
+
+A text or number field that names a new record, such as a machine's code, says so
+while people type when the code is taken (widget-form 2.8.0), and the form does not
+save:
+
+```yaml
+- label: $str:Code
+  type: $str:textfield
+  required: $bool:true
+  targetColumn: {tablename: machines, column: code, dataType: string}
+  existingValuesMessage: $str:This code is taken. Choose another one.
+  existingValues:
+      tableRef:
+          tablename: machines
+          format: {value: code}
+          queryParams:
+              limit: 1000
+              filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]
+```
+
+- `a-1` and `A-1` are different values. In an edit form the record's own value is
+  allowed.
+- Leave deleted records in the list when their codes must not be used again, and filter
+  them out when they may.
+- Bind the table of the real records. Where the app checks each entry first, the table
+  the form writes also holds the refused ones.
+- **It is a help, no guarantee.** Only the rows up to `limit` are compared (100 without
+  one), and two people can save the same code at once. Where codes must be unique, the
+  app checks as well and answers the form ("Waiting for the app's answer").
+
+## A record that does not exist
+
+An old link or a deleted record opens a detail page with empty tiles, and an edit form
+there would write a new record. `missingRecord` (widget-form 2.8.0, widget-markdown
+1.3.0) says what is wrong instead:
+
+```yaml
+missingRecord:
+    text: $str:This order does not exist. Choose another one in the list.
+    value:                                   # the record's key, filtered like the other values
+        valueRef:
+            tablename: orders
+            column: order_id
+            queryParams:
+                limit: 1
+                filterAnd:
+                    - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                    - {column: order_id, operator: '=', value: '2', dataType: string, useRoute: true}
+```
+
+- Set it on the edit form and on the card with the record's fields of every `*` page.
+  The form shows the text in place of its fields and buttons, and a form behind a
+  button hides the button. Give the longer text to the card and a short one to the form.
+- Where deleted records count as gone, filter on `deleted` here as in the lists.
+- The text does not show while the data loads or when it cannot be read.
+- Do not set it on a form for new records.
 
 **A form shows its record only when it has been read** (2.6.0). An edit form on
 a `*` page therefore binds the record's key in a hidden field: the form starts

@@ -224,7 +224,7 @@ You can read:
   first arrives oldest first. board-charts.md, "Order", says how to order a
   ranking.
 - **`error-logs`:** the app's error log, with columns `tsp msg user_message source
-  level device_key`. `source` is `app` for what the app reports with
+  level device_key scope recipient time_zone`. `source` is `app` for what the app reports with
   `report_error` and `system` for the platform's own errors, and `user_message` is
   the text for operators. A widget-toast shows the app's reports with `message`
   bound to `user_message`, `type` to `level` and `tsp` to `tsp`, all three
@@ -234,6 +234,30 @@ You can read:
   The toast knows the types `success`, `error`, `info` and `warning`; `report_error` sends `error`,
   `warning`, `info` or `debug`, and the toast shows `debug` as `info`. SDK versions
   before 1.10.0 sent `warn` for `warning`, which the toast shows as `info` too.
+
+  **Messages for one line or one person:** every toast shows every report unless its
+  filters choose. `report_error` can say what a report is about (`scope`, such as the
+  line's ID) and whom it is for (`recipient`, the account ID); both stay empty when it
+  does not (app-architecture.md, "Messages for one line or one person"). Add the same
+  filters to message, type and tsp:
+
+  ```yaml
+  # what is for everyone, and what is for the person viewing the board
+  - combinator: OR
+    filters:
+        - {column: recipient, operator: IS NULL, dataType: string}
+        - {column: recipient, operator: IS CURRENT USER, dataType: string}
+  # on /line/*: only this line's
+  - {column: scope, operator: '=', value: '2', dataType: string, useRoute: true}
+  ```
+
+  Use both filters: with `scope` alone, going from one line's page to another's pops up
+  the last old report of that line. A report without a `scope` fails the last filter. Where the page should show those too,
+  put it into an OR group with `{column: scope, operator: IS NULL, dataType: string}`.
+  These filters choose what a tile shows and protect nothing: whoever can open the
+  board can read every row. `time_zone` holds the zone to show the report's time in:
+  bind a table's `timeZone` to it. The three columns need an IronFlock release that has
+  them.
 - **`ai-conversations` and `ai-messages`:** the app's AI conversations, which
   only the platform writes (app-architecture.md, "AI conversations"). Bind
   `ai-conversations` with `{latest: true}` and a filter on `deleted`. **A
@@ -374,6 +398,37 @@ years); so does `data[].thousandsSeparator` in widget-markdown (1.1.5). In a
 `columns[].hideWhenEmpty: $bool:true` (widget-table 1.7.0) leaves out a column, with
 its header, while no row has a value in it, such as a note or an error text that is
 rare. It appears with the first value.
+
+## Words for codes, and tables that end after a whole row
+
+An app stores codes (`in_progress`), people read words. `columns[].styling.valueMap`
+(widget-table 1.8.0) says which word stands for which value, in the format of
+`stateMap`, with no comma or colon in a value or a word:
+
+```yaml
+- header: $str:State
+  type: $str:state
+  styling:
+      width: $str:160px                # room for the box and the word
+      stateMap: "$str:'open': '#2563eb', 'in_progress': '#d97706', 'done': '#16a34a'"
+      valueMap: "$str:'open': 'Open', 'in_progress': 'In progress', 'done': 'Done'"
+```
+
+- It works in `string`, `number`, `boolean`, `state` and `button` columns; for a
+  `boolean` list `true` and `false`. A `state` column then shows the word beside its
+  colour, so it needs no second column with the state.
+- **Only what people see changes.** Filters, links, rules such as `visibleWhen`,
+  `stateMap` and what a button writes keep using the stored value.
+- A value without an entry shows as it is, so a forgotten code is visible. With an empty
+  word (`'none': ''`) the cell shows nothing.
+- Do not store the words themselves, and do not make a transform for them.
+- Text and button columns sort by the word, numbers and booleans by the value, a
+  `state` column in the order of its `stateMap`.
+
+`wholeRows: $bool:true` at the top level (widget-table 1.8.0) ends a table or list after
+a whole row, with a shadow where more rows follow, instead of cutting the last one in
+half. Set it on tables that are longer than their tile, above all on a wall screen,
+where nobody scrolls.
 
 ## Filter widgets
 

@@ -156,8 +156,8 @@ means something:
 - **Never colour alone.** A state shows as a word as well as a colour:
   widget-signal `signals[].colorMap[].statusLabel` for each condition
   ("Running", "Fault"). A widget-table `state` column draws only a coloured
-  box: put a `string` column beside it, bound to the state in words that the
-  app or a transform writes, never to the raw code (such as `TOO_HOT`). A
+  box: give it the words in `styling.valueMap` (1.8.0), or put a `string`
+  column with the state in words beside it, never the raw code (`TOO_HOT`). A
   badge in widget-markdown shows the state's word on its colour.
 - **Colours in markup are frozen.** HTML in widget-markdown keeps the colours
   written into it on every theme, so a state colour goes in there only as a
