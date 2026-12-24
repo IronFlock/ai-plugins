@@ -1,8 +1,9 @@
 # Pages and navigation
 
 This reference covers the page tree of board-template.yml (`layout` and its
-`subRoutes`) and how users move between the pages: reachability, how menus
-highlight their items, how a link resolves, and the navigation patterns. Which
+`subRoutes`) and how users move between the pages: reachability, the link that
+closes the board (`/close`, on every page), how menus highlight their items, how a
+link resolves, and the navigation patterns. Which
 pages a board has is decided first, with board-route-tree.md. The forms of
 boards on which users create, edit and delete records are in board-forms.md. It
 assumes the board's anatomy and the literal prefixes (`$str:`, `$num:`,
@@ -70,7 +71,53 @@ screen has no address bar. So:
   the site, where a board page is not found. Menus stay the way around the board:
   use links in cells and cards for the records and details they show.
 - **Put the same menu on every page of one level, at the same position**, so it
-  reads as the board's menu.
+  reads as the board's menu. Its last entry closes the board (next section).
+
+## Every page closes the board
+
+**You choose the widget that closes the board, and every page with widgets needs
+one.** Nothing else does it for you. Normally it is the last entry of the main menu,
+which is on every page:
+
+```yaml
+navItems:
+    - {label: $str:Machines, iconName: $str:precision_manufacturing, route: $str:/machines}
+    - {label: $str:Close, iconName: $str:close, route: $str:/close}     # always the last entry
+```
+
+`/close` is a reserved link, not a page: a click closes the board. A board fills the
+screen, and an installed app has no Back button, so without this entry people do not
+find the way out.
+
+- **Do not count on Studio's own close button.** It is only an emergency exit for
+  boards without the link: hidden until somebody moves the mouse or touches the
+  screen, and then on top of the tiles. A page that leaves closing to it is not
+  finished. On a page with the link it does not appear, so leave no tile empty for it.
+- **The link works in every widget that opens pages:** an entry of a widget-navbar or
+  widget-sidenav, a widget-navbutton, a link in a table cell or a card, the page a
+  form opens after a save. Write exactly `/close`, without anything behind it.
+- **What counts as the way out of a page** is a menu entry, a widget-navbutton, or a
+  link in a card, as `<a href="/close">Close</a>` or `[Close](/close)`. What is there
+  only sometimes does not: a link in a table's rows, the page after a save, or a tile
+  with `hideWhenEmpty`.
+- **A menu filled from a table cannot hold a fixed entry.** Where it is the only
+  menu on a page, a widget-navbutton does it (`title: $str:Close`,
+  `iconName: $str:close`, `route: $str:/close`). So does one on a page without a
+  menu.
+- **Where there is nothing to close**, on a kiosk screen, in a board opened by a
+  share link or embedded in another page, and in a picture of the board, the entry is
+  left out of the menu, a button for it is not drawn, and other links to it do
+  nothing. So keep the entry on a board for a kiosk as well, and do not take a
+  picture without it for a mistake.
+- **Do not name a page at the root of the board `close`:** the link would open that
+  page and no longer close the board. A page further down (`/shift/close`) is
+  fine.
+- **It needs an IronFlock release that knows the link.** An older one opens the
+  board's home page instead, which does no harm.
+
+A board for phones follows the same rule, with the entry in its bottom bar
+(board-mobile.md). The validator warns about pages without such a link, and
+about a board with a page of that name.
 
 ## How menu items are highlighted
 
@@ -123,6 +170,17 @@ validator checks the first two against the pinned version.
 widget-navbutton is never highlighted. That makes it the right widget for a single
 link such as "Home", "Back to the list" or "Manage documents".
 
+## A bar with more entries than fit
+
+From widget-navbar 1.2.0 on, a bar whose entries do not fit its width first makes the
+gaps between them smaller (not with `labels: below`) and then moves the last entries
+into a "More" menu, which shows them with icon and label. The entry of the page shown
+and the one for `/close` stay in the bar. So put the entries people need most first.
+In older versions the last entries, and with them Close, are scrolled out of sight
+at the end of the bar; with `labels: $str:auto` entries first lose their labels.
+There, keep to as many as fit the narrowest screen, and use a widget-sidenav for
+more.
+
 ## How a link resolves
 
 - **`/machines` is absolute**, from the board's home.
@@ -144,6 +202,7 @@ link such as "Home", "Back to the list" or "Manage documents".
 - **Cells and cards open a link as it is written.** They fill in no `*`, and a
   cell no `{{name}}` either: bind its `link` to a column that holds the whole
   address (below). A card's `{{name}}` takes the value of its `data` entry.
+- **`/close` closes the board** ("Every page closes the board", above).
 - **`/@<app name>/<path>` opens a page of another app's board** in the same
   project, such as `/@line_monitor/line/4`, with the name as in `provider_app`. It
   works in every widget that opens pages and needs an IronFlock version that knows
@@ -207,7 +266,8 @@ keep its position on every page.
 ## Navigation patterns
 
 1. **Sections.** One widget-sidenav or widget-navbar on every page. Its title links
-   home, and each item opens one section (`/machines`, `/alarms`, `/settings`).
+   home, and each item opens one section (`/machines`, `/alarms`, `/settings`);
+   the last item is Close (`/close`).
    Where entities have a tab bar (pattern 4), it is the widget-sidenav.
 
 2. **A list and its detail pages** (`/machines` and `/machines/*`). A data-driven
@@ -289,7 +349,7 @@ keep its position on every page.
    is the way there).
    When the tab bar is the only menu on these pages, put a widget-navbutton next
    to it as the way home (`title: $str:Home`, `iconName: $str:home`,
-   `route: $str:/`).
+   `route: $str:/`), and make Close the tab bar's last item.
 
 5. **Pages within a section** (`/line/*/sop` and `/line/*/sop/manage`). Connect
    them with widget-navbutton ("Manage documents", "Back to documents"). The

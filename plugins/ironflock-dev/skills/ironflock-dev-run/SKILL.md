@@ -1,6 +1,6 @@
 ---
 name: ironflock-dev-run
-description: Use in the hosted IronFlock IDE to build, start or inspect the current app’s development run, apply a changed data-template.yml (the data structure) or ai-template.yml and skills (the app's AI agents) to its development environment, read its app or build logs, ask its development agent, and list or call its DEV app tools on a development device. Use it to test a change to the app without handing the steps back to the user.
+description: Use in the hosted IronFlock IDE to build, start or inspect the current app’s development run, apply a changed data-template.yml (the data structure) or ai-template.yml and skills (the app's AI agents) to its development environment, read its app or build logs, ask its development agent, list or call its DEV app tools on a development device, and test its board in a browser with Playwright. Use it to test a change to the app without handing the steps back to the user.
 metadata:
   mcp-tools: list_my_apps get_app_repository list_dev_devices update_dev_data_structure update_dev_agents build_dev_app list_builds get_build set_app_state get_app_logs check_app_status ask_app_agent list_app_tools read_app_tool call_app_tool
 ---
@@ -109,6 +109,38 @@ is not running, when a step would remove a table or column the task did not
 call for, when an app tool needs their approval, when the device is offline,
 or when the same failure returns after three corrections: then give the
 failure and what you tried.
+
+## Testing in a browser with Playwright
+
+To look at the app's board in Studio or to click through it, use a headless
+browser. It signs in to IronFlock Studio like any other, through the sign-in form.
+
+- **In the hosted IDE** the MCP server `playwright` has a browser ready and types
+  the values of the test account for you. Follow the workspace's instructions for
+  it; the rest of this section is for tests you write yourself.
+- **An account of its own.** Sign in with an account made for tests that can reach
+  only what the test needs, such as one project with test data. Never use the
+  owner's password or session. If there is no such account, ask the user to make
+  one, and never ask for a password in the chat.
+- **It opens the board at the address for testers.** The address of the development
+  board shows each account its own working copy, and a test account has none. With
+  `testerview=on` in the query it shows the owner's board:
+  `<Studio>/en/appstudio/<app>/code/<owner>/<project>/<device>/board/home?testerview=on`,
+  where owner and project are those of the project the app is developed in, and the
+  device is the development device. The account must be a member of the
+  project and have the **Develop** privilege in the app's access settings, and the
+  owner's cloud IDE must run. The board is as last saved there: after a change, load the
+  page again. What the account enters goes into the project's development data.
+- **The password comes from outside the code**, such as an environment variable the
+  user sets. Do not write it into a test, print it or put it into a log.
+- **Sign in once** and keep the session with Playwright's `storageState`, in a file
+  outside the repository or in one that git ignores. The file is as good as the
+  password: never commit it, and keep it out of an image and a test report. When
+  the sign-in form appears again, the session has ended: sign in anew.
+- **It needs an IronFlock release that lets a headless browser sign in.** In an older
+  one the form does not work in headless Chrome, and `testerview=on` has no effect.
+
+Click only in the development run and its test data.
 
 Local editing, tests and template validation belong in the workspace. Building
 an image locally or accessing an installed release requires an explicit request.

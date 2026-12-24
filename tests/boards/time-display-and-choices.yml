@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# When a time shows its zone and its year, the order of choices, and dates without a
+# time: settings that have no effect without another one, or in the wrong column.
+# expect: WARN widgets[0].chartconfig.columns[0].styling.showTimeZone :: there is no zone to name
+# expect: WARN widgets[0].chartconfig.columns[0].styling.showYear :: add yyyy to the format
+# expect: WARN widgets[2].chartconfig.axis.showTimeZone :: there is no zone to name
+# expect: WARN widgets[3].chartconfig.data :: keep the order of the list
+# expect: WARN widgets[4].chartconfig.formFields[0].values :: keep the order of the list
+# A date without a time belongs in a text column:
+# expect: WARN widgets[4].chartconfig.formFields[2].targetColumn :: write a date into a string column
+# expect: ERROR widgets[4].chartconfig.formFields[3].targetColumn :: 'target_rpm' is numeric, not string
+# expect-none: widgets[4].chartconfig.formFields[4].targetColumn
+# The zone of a table stands in the row, the setting in the column's styling:
+# expect-none: widgets[0].chartconfig.columns[1].styling.showTimeZone
+# expect-none: widgets[0].chartconfig.columns[1].styling.showYear
+# expect-none: widgets[0].chartconfig.columns[2].styling.showTimeZone
+# expect-none: widgets[1].chartconfig.data[0].showTimeZone
+# expect-none: widgets[4].chartconfig.formFields[1].values
+# expect-none: widgets[5].chartconfig.tools[0].options
+# A widget-sidenav sorts by sortValue alone:
+# expect-none: widgets[6].chartconfig.navItems
+name: time-display-and-choices
+widgets:
+    - layout_id: table
+      package_name: widget-table
+      version: 1.7.0
+      chartconfig:
+          columns:
+              - header: $str:Seen
+                type: $str:timestamp
+                styling: {timestampFormat: '$str:dd MMM HH:mm', showTimeZone: $str:always, showYear: $str:auto}
+                values: {tableRef: {tablename: machine_status, format: {value: tsp}, queryParams: {limit: 50}}}
+              - header: $str:Seen
+                type: $str:timestamp
+                styling: {timestampFormat: '$str:dd MMM yyyy HH:mm', showTimeZone: $str:always, showYear: $str:auto}
+                values: {tableRef: {tablename: machine_status, format: {value: tsp, timeZone: $str:Europe/Berlin}, queryParams: {limit: 50}}}
+              - header: $str:Seen
+                type: $str:timestamp
+                styling: {timestampFormat: '$str:HH:mm', showTimeZone: $str:never}
+                values: {tableRef: {tablename: machine_status, format: {value: tsp}, queryParams: {limit: 50}}}
+    - layout_id: card
+      package_name: widget-markdown
+      version: 1.2.0
+      chartconfig:
+          markdown: 'Seen {{seen}}'
+          data:
+              - label: $str:seen
+                valueType: $str:timestamp
+                timeZone: $str:Asia/Kolkata
+                showTimeZone: $str:always
+                value: {valueRef: {tablename: machine_status, column: tsp, queryParams: {limit: 1}}}
+    - layout_id: chart
+      package_name: widget-linechart
+      version: 1.9.0
+      chartconfig:
+          axis: {timeseries: $bool:true, showTimeZone: $str:always}
+    - layout_id: filter
+      package_name: widget-filter-dropdown
+      version: 1.2.0
+      chartconfig:
+          data: {tableRef: {tablename: machine_status, format: {label: machine_id, value: machine_id, sortValue: tsp}, queryParams: {limit: 50}}}
+    - layout_id: form
+      package_name: widget-form
+      version: 2.7.0
+      chartconfig:
+          formButton: $bool:false
+          formFields:
+              - label: $str:Shift
+                type: $str:dropdown
+                sortValues: $str:none
+                values: [{displayLabel: $str:Early, value: $str:e, sortValue: $str:1}, {displayLabel: $str:Late, value: $str:l, sortValue: $str:2}]
+              - label: $str:Machine
+                type: $str:dropdown
+                sortValues: $str:desc
+                values: {tableRef: {tablename: machine_status, format: {displayLabel: machine_id, value: machine_id, sortValue: tsp}, queryParams: {limit: 50}}}
+              - label: $str:Seen on
+                type: $str:date
+                targetColumn: {tablename: machine_status, column: tsp, dataType: timestamp}
+              - label: $str:Speed
+                type: $str:date
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+              - label: $str:State since
+                type: $str:date
+                defaultValue: $str:today
+                targetColumn: {tablename: machine_status, column: state_text, dataType: string}
+    - layout_id: tools
+      package_name: widget-toolbar
+      version: 1.3.0
+      chartconfig:
+          tools:
+              - control: $str:dropdown
+                label: $str:Machine
+                sortValues: $str:asc
+                options: {tableRef: {tablename: machine_status, format: {label: machine_id, value: machine_id, sortValue: tsp}, queryParams: {limit: 50}}}
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          navItems: {tableRef: {tablename: machine_status, format: {label: machine_id, route: '$str:/{{m}}', sortValue: machine_id, variables: [{label: $str:m, value: machine_id}]}, queryParams: {limit: 50}}}
+layout:
+    gridLayout:
+        - {id: table, x: 0, y: 0, w: 48, h: 32}
+        - {id: card, x: 48, y: 0, w: 48, h: 32}
+        - {id: chart, x: 0, y: 32, w: 20, h: 32}
+        - {id: filter, x: 20, y: 32, w: 20, h: 32}
+        - {id: form, x: 40, y: 32, w: 20, h: 32}
+        - {id: tools, x: 60, y: 32, w: 20, h: 32}
+        - {id: menu, x: 80, y: 32, w: 16, h: 32}

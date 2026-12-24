@@ -452,7 +452,7 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 - A multi-page dashboard needs consistent top-level navigation across its pages.
 - A header combining branding (the title) with links to the main sections is wanted.
 - Route parameters should be carried along per item (variables[]).
-- A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); 'auto' drops only the labels that do not fit; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
+- A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); items that do not fit move into a 'More' menu; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
 
 **Not for:**
 - Navigation down the side of the page — use widget-sidenav.

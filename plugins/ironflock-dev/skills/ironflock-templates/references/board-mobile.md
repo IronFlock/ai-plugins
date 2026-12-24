@@ -232,9 +232,12 @@ reachability and every route on each board separately.
   widget-navbuttons with `style.fillTile: $bool:true`: the button fills its
   tile, with the icon above the label from 96 px of height.
 - **A bottom bar for the frequent pages.** A widget-navbar pinned to the
-  bottom ("Bars and buttons that stay on the screen", above) with three to
-  five items (Home and the jobs): `labels: below` (icon with a short label
-  under it; about 60 px, `h: 9`) or `labels: none` (icons only), and
+  bottom ("Bars and buttons that stay on the screen", above), on every page, with
+  three to five items: Home, the jobs, and last Close (icon `close`, route
+  `/close`), which closes the board, so no tile is kept free for a close button. A
+  page without the bar gets a widget-navbutton to `/close`. `labels: below` (icon
+  with a short label under it; about 60 px, `h: 9`; labels beside the icons need
+  too much width for four items) or `labels: none` (icons only), and
   `indicator: top` or `pill`, so the mark of the current page does not sit
   against the screen's edge.
 - **A drawer for the rare pages.** Settings, help and the rarely used pages
@@ -285,6 +288,8 @@ The image tools (board-look.md) show a mobile page when `page` starts with
 `full_page` to see a page that scrolls in its whole length. `desktop` names
 the desktop board the same way. Without a segment the tool's window decides, which at its
 default size is the desktop board.
+
+The Close entry is not in a picture: there is nothing to close there.
 
 Look at every page of a new mobile board once, and check what board-critique.md
 asks with a phone in mind: one column, nothing cut off, fitted pages filled,

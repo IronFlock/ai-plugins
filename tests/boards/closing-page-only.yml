@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A board with a page of its own named close and no link that would close the board:
+# one warning, at that page. Advice to add the link would only lead to the next one.
+# offline: checks where the links lead, not the widgets' settings
+# expect: WARN layout.subRoutes.close :: the board has a page /close of its own
+# expect-none: layout
+name: closing-page-only
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:Shift, route: $str:close}
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]
+    subRoutes:
+        close: {gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]}

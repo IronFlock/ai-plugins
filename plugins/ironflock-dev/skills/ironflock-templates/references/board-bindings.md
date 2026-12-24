@@ -4,8 +4,9 @@ This reference covers how a widget of board-template.yml reads the app's data:
 valueRef and tableRef, queryParams, filters (the latest row per entity, the
 route, filter widgets, the delete flag), aggregation, what a binding can and
 cannot read, buttons that write a row or follow a state, times in a plant's time
-zone, long texts and large numbers in a table, the filter widgets that set URL
-parameters, and the widget-embed binding that shows a device's web UI. It assumes
+zone, dates without their year, long texts, large numbers and mostly empty columns
+in a table, the filter widgets that set URL parameters and the order of their
+choices, and the widget-embed binding that shows a device's web UI. It assumes
 the board's anatomy and the literal prefixes (`$str:`, `$num:`, `$bool:`) from
 board-template.md, "Anatomy" and "Literal values".
 
@@ -331,22 +332,35 @@ always holds.
 ## Times in a plant's time zone
 
 When viewers sit in other zones than the machines, `timeZone` shows a time in the
-plant's zone, with the zone's short name behind it. It takes an IANA name
-(`Europe/Berlin`), `UTC` or `GMT`, as a literal or bound to a text column beside the
-time. An offset or an abbreviation (`+01:00`, `CET`) has no effect. Give a table
-column about 75 px more for the zone's name.
+plant's zone. It takes an IANA name (`Europe/Berlin`), `UTC` or `GMT`, as a literal
+or bound to a text column beside the time. An offset or an abbreviation (`+01:00`,
+`CET`) has no effect.
 
-| Widget | Where it stands |
-|---|---|
-| widget-table (1.6.0) | the row's `format`: a column, or `$str:Europe/Berlin` |
-| widget-markdown (1.1.5) | the `data[]` entry |
-| widget-value (1.2.2) | the top level, for the subtitle |
-| widget-linechart (1.8.3), widget-statehistory (1.1.2) | `axis`, one zone per chart |
-| widget-form (2.6.0) | a `datetime` field, which also reads what is typed in that zone (board-forms.md, "Dates and times in a plant's time zone") |
+`showTimeZone` says when the zone's short name (`CET`, `GMT+5:30`) stands beside the
+time: `auto`, which is the default, only for viewers whose own clock shows another
+time at that moment, `always`, or `never`. A date without a time of day never has
+one. Leave it at `auto`, and use `always` where a time is passed on, such as in a
+report. Before the versions in the last column the name is always there. Give a
+table column about 75 px more for it, except with `never`.
+
+| Widget | Where `timeZone` stands | `showTimeZone` and `showYear` |
+|---|---|---|
+| widget-table (1.6.0) | the row's `format`: a column, or `$str:Europe/Berlin` | the column's `styling` (1.7.0) |
+| widget-markdown (1.1.5) | the `data[]` entry | the same entry (1.2.0) |
+| widget-value (1.2.2) | the top level, for the subtitle | the top level (1.3.0) |
+| widget-linechart (1.8.3), widget-statehistory (1.1.2) | `axis`, one zone per chart | `axis` (1.9.0 and 1.2.0) |
+| widget-form (2.6.0) | a `datetime` field, which also reads what is typed in that zone (board-forms.md, "Dates and times in a plant's time zone") | the same field (2.7.0), `showTimeZone` only |
 
 The day and week buckets of an aggregation still begin at the viewer's midnight.
 
-## Long texts and large numbers in a table
+**Dates without the year:** `showYear: $str:auto` leaves the year out while it is the
+current one, with the separator beside it: `dd MMM yyyy HH:mm` reads `23 Dec 17:31`,
+and `23 Dec 2025 17:31` for a year ago. It suits narrow lists of recent events and
+works without a `timeZone` too. Keep `yyyy` in the format: a format without it never
+shows a year, so an entry of last December looks like one of this December. The
+default, `always`, writes what the format says.
+
+## Long texts, large numbers and empty columns in a table
 
 `columns[].styling.longText` (widget-table 1.6.0) is `wrap` for names, notes and
 messages people read in full, or `ellipsis` to keep one line per row and show the
@@ -357,6 +371,10 @@ the digits of large amounts as the viewer's language does (not of order numbers 
 years); so does `data[].thousandsSeparator` in widget-markdown (1.1.5). In a
 `timestampFormat`, `MMM` is the month's short name in the viewer's language.
 
+`columns[].hideWhenEmpty: $bool:true` (widget-table 1.7.0) leaves out a column, with
+its header, while no row has a value in it, such as a note or an error text that is
+rare. It appears with the first value.
+
 ## Filter widgets
 
 Filter widgets set URL parameters for other widgets to read:
@@ -366,6 +384,31 @@ Filter widgets set URL parameters for other widgets to read:
 - **widget-filter-calendar:** set `startKey` and `endKey`. Each widget it should
   filter needs `timeStartParam` and `timeEndParam` with those names, plus a
   complete time window, which serves as the default range.
+
+**The order of the choices.** A bound list shows them as the rows arrive, oldest
+first. `sortValues: $str:asc` or `$str:desc` orders them by the text people see, or by
+`sortValue` where the choices have one, usually a column of the row:
+
+```yaml
+parameterKey: $str:order
+sortValues: $str:desc                  # the newest order first
+data:
+    tableRef:
+        tablename: orders
+        format: {label: order_no, value: order_no, sortValue: created_at}
+        queryParams: {limit: 200, filterAnd: [{latest: true, column: '', operator: '=', value: '', dataType: boolean}]}
+```
+
+Numbers go by size and dates by time; choices without a value come last. `sortValue`
+alone changes nothing here, other than in a widget-sidenav. A list with more than ten
+choices can be searched by typing, without a setting, so do not split a long list
+only to make it shorter.
+
+| Widget | `sortValues` | `sortValue` |
+|---|---|---|
+| widget-filter-dropdown (1.2.0) | the top level | a choice in `data` |
+| widget-toolbar (1.3.0) | the entry of `tools`, a dropdown | a choice in `options` |
+| widget-form (2.7.0; `sortValues` alone from 2.6.0) | the dropdown field | a choice in `values` |
 
 A field of a form can filter the list of another field the same way
 (`parameterKey`, board-forms.md, "Lists and fields that follow another field").

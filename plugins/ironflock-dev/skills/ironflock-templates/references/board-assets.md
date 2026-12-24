@@ -31,7 +31,8 @@ The asset types are the main menu. A widget-sidenav down the left side has one
 fixed item per route at the top of the route tree: the asset types that belong
 to no other (`/machine`, `/line`, `/recipe`), and the views across all assets.
 Its title links home, and it is on every page. Each item opens the page of that
-asset type. Use a widget-navbar across the top only when no asset has tab pages
+asset type; the last one, Close (icon `close`, `route: $str:/close`), closes the
+board, so no tile is kept free for a close button. Use a widget-navbar across the top only when no asset has tab pages
 (section 8): the main menu and the tab bar would be two rows of tabs on top of
 each other, and users could not tell them apart.
 
@@ -267,7 +268,7 @@ from a page directly below it.
 An asset's tab page on a 96 × 64 grid:
 
 ```text
-types   x=0  y=0  w=16 h=64  widget-sidenav: Machines · Lines · Recipes (fixedWidth)
+types   x=0  y=0  w=16 h=64  widget-sidenav: Machines · Lines · Recipes · Close (fixedWidth)
 list    x=16 y=0  w=16 h=64  widget-sidenav of the machines (fixedWidth)
 new     x=25 y=0  w=7  h=7   widget-form, floating action button, z: 1 (over the list)
 tabs    x=32 y=0  w=64 h=5   widget-navbar: title = machine name; History · KPIs (fixedHeight)
@@ -278,7 +279,7 @@ On a board people touch, the "New" button takes a band above the list
 instead:
 
 ```text
-types   x=0  y=0  w=16 h=64  widget-sidenav: Machines · Lines · Recipes (fixedWidth), style.fontSize 22
+types   x=0  y=0  w=16 h=64  widget-sidenav: Machines · Lines · Recipes · Close (fixedWidth), style.fontSize 22
 new     x=16 y=0  w=20 h=7   widget-form, button with text, fixedWidth, fixedHeight
 list    x=16 y=7  w=20 h=57  widget-sidenav of the machines (fixedWidth), style.fontSize 22
 tabs    x=36 y=0  w=60 h=5   widget-navbar: title = machine name; History · KPIs (fixedHeight)

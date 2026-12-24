@@ -13,7 +13,8 @@
 # navigation, aggregation, latest-per-entity rows and a fully covered grid.
 # Every page is reachable by clicking and leads back: the sidenav's title links
 # home. The sidenavs highlight only the most specific matching item (1.0.26 and
-# later), so the Machines item stays on while a machine's page is open.
+# later), so the Machines item stays on while a machine's page is open. Its last
+# item closes the board: /close is a reserved link, not a page of the board.
 # Both sidenavs have fixedWidth, so they keep their width on every screen size.
 name: machine-monitor
 widgets:
@@ -27,6 +28,9 @@ widgets:
               - label: $str:Machines
                 iconName: $str:precision_manufacturing
                 route: $str:/machines
+              - label: $str:Close
+                iconName: $str:close
+                route: $str:/close
     - layout_id: temperature-gauges
       package_name: widget-gauge
       version: 1.7.45

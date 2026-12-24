@@ -27,8 +27,8 @@ header carries the short version; both change together.
 | `/devices/<device_id>` | Device | the device's live view above its readings | "Delete" (a device that is gone) |
 | `/settings` | Settings | the limit in force and the saved settings | the settings form |
 
-The main menu (a sidenav on every page, its title linking home) has Devices and
-Settings. The device list on `/devices` and `/devices/<device_id>` is a
+The main menu (a sidenav on every page, its title linking home) has Devices,
+Settings and, last, Close, whose route `/close` closes the board. The device list on `/devices` and `/devices/<device_id>` is a
 data-driven sidenav bound to `devices` with `{latest: true}` and the filter on
 `deleted`, so a new device appears in it within a second, and a deleted one
 leaves it. Each item's route is absolute, built from the row's `device_id`

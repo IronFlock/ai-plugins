@@ -1,0 +1,129 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# Subtitles that repeat the title or only explain a click get a warning; one that
+# says anything else, or comes from data, gets none.
+# offline: checks the texts, not the widgets' settings
+# expect: WARN widgets[0].chartconfig.subTitle :: only explains a click
+# expect: WARN widgets[1].chartconfig.subTitle :: only explains a click
+# expect: WARN widgets[2].chartconfig.subTitle :: only explains a click
+# expect: WARN widgets[3].chartconfig.subTitle :: only explains a click
+# expect: WARN widgets[4].chartconfig.subTitle :: only explains a click
+# expect: WARN widgets[5].chartconfig.subTitle :: repeats the title
+# expect: WARN widgets[6].chartconfig.subTitle :: repeats the title
+# expect-none: widgets[7].chartconfig.subTitle
+# expect-none: widgets[8].chartconfig.subTitle
+# expect-none: widgets[9].chartconfig.subTitle
+# expect-none: widgets[10].chartconfig.subTitle
+# expect-none: widgets[11].chartconfig.subTitle
+# expect-none: widgets[12].chartconfig.subTitle
+# expect-none: widgets[13].chartconfig.subTitle
+# expect-none: widgets[14].chartconfig.subTitle
+# expect-none: widgets[15].chartconfig.subTitle
+# expect-none: widgets[16].chartconfig.subTitle
+# expect-none: widgets[17].chartconfig.subTitle
+# expect: WARN widgets[18].chartconfig.subTitle :: repeats the title
+name: subtitles
+widgets:
+    - layout_id: t0
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Cases', subTitle: '$str:Click a row to open it'}
+    - layout_id: t1
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Cases', subTitle: '$str:Tap for details.'}
+    - layout_id: t2
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Machines', subTitle: '$str:Select a machine to see its readings'}
+    - layout_id: t3
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Fälle', subTitle: '$str:Klicken Sie auf eine Zeile, um sie zu öffnen.'}
+    - layout_id: t4
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Fälle', subTitle: '$str:Zum Öffnen auf eine Zeile klicken'}
+    - layout_id: t5
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Open alarms', subTitle: '$str:The open alarms.'}
+    - layout_id: t6
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Temperature, last 24 h', subTitle: '$str:Last 24 h'}
+    - layout_id: t7
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Orders', subTitle: '$str:Click a row to open it. Cancelled orders are hidden.'}   # more than a click
+    - layout_id: t8
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Calls', subTitle: '$str:Newest first, click a row to open it'}   # more than a click
+    - layout_id: t9
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Force', subTitle: '$str:Press 3, night shift'}   # a machine called press
+    - layout_id: t10
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Picking', subTitle: '$str:Pick the goods in the order of the list'}   # the work, not the board
+    - layout_id: t11
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Badge', subTitle: '$str:Tap the badge on the reader'}   # the work, not the board
+    - layout_id: t12
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Booking', subTitle: '$str:Choose a part for the order'}   # what to enter
+    - layout_id: t13
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Machines', subTitle: '$str:All machines of hall 2'}   # a filter
+    - layout_id: t14
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Stops', subTitle: '$str:Stops over 5 minutes'}   # a filter
+    - layout_id: t15
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:Temperature', subTitle: '$str:{{Temperature}}'}   # filled from data
+    - layout_id: t16
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig:
+          title: $str:Cases
+          subTitle: {valueRef: {tablename: machine_status, column: state_text, queryParams: {limit: 1}}}
+    - layout_id: t17
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:{{machine}} temperature', subTitle: '$str:Machine temperature'}   # the title shows a name
+    - layout_id: t18
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig: {title: '$str:{{machine}} temperature', subTitle: '$str:Temperature'}
+    - layout_id: close
+      package_name: widget-navbutton
+      version: 1.1.0
+      chartconfig: {title: $str:Close, iconName: $str:close, route: $str:/close}
+layout:
+    gridLayout:
+        - {id: t0, x: 0, y: 0, w: 16, h: 20}
+        - {id: t1, x: 16, y: 0, w: 16, h: 20}
+        - {id: t2, x: 32, y: 0, w: 16, h: 20}
+        - {id: t3, x: 48, y: 0, w: 16, h: 20}
+        - {id: t4, x: 64, y: 0, w: 16, h: 20}
+        - {id: t5, x: 80, y: 0, w: 16, h: 20}
+        - {id: t6, x: 0, y: 20, w: 16, h: 20}
+        - {id: t7, x: 16, y: 20, w: 16, h: 20}
+        - {id: t8, x: 32, y: 20, w: 16, h: 20}
+        - {id: t9, x: 48, y: 20, w: 16, h: 20}
+        - {id: t10, x: 64, y: 20, w: 16, h: 20}
+        - {id: t11, x: 80, y: 20, w: 16, h: 20}
+        - {id: t12, x: 0, y: 40, w: 16, h: 20}
+        - {id: t13, x: 16, y: 40, w: 16, h: 20}
+        - {id: t14, x: 32, y: 40, w: 16, h: 20}
+        - {id: t15, x: 48, y: 40, w: 16, h: 20}
+        - {id: t16, x: 64, y: 40, w: 16, h: 20}
+        - {id: close, x: 80, y: 40, w: 16, h: 20}
+        - {id: t17, x: 0, y: 60, w: 48, h: 4}
+        - {id: t18, x: 48, y: 60, w: 48, h: 4}

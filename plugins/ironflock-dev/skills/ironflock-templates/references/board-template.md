@@ -391,7 +391,10 @@ Some values only exist inside a running platform, and a template cannot know the
    comes after a type segment, a child's pages sit below its parent's key, each
    entity has one page, and its aspects (events, settings, details) are pages
    below it. Every page fills the grid. Every page can be reached from the home
-   page by clicking and leads back to it, and every route leads to a page. The
+   page by clicking and leads back to it, and every route leads to a page. Every
+   page has an entry or a button for `/close`, which closes the board, normally the
+   last entry of the main menu (board-navigation.md, "Every page closes the
+   board"), and no tile is kept free for a close button. The
    items of every data-driven menu have absolute routes built from the row's
    keys with `format.variables`, never the key column alone. Menus
    pin widget-navbar and widget-sidenav 1.0.26 or later, and no two items of a

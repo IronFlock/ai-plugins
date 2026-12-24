@@ -8,6 +8,7 @@
 #                 with a "Delete" button for a device that is gone (devices
 #                 register themselves and cannot tell offline from gone)
 #   /settings     the form that writes the settings table, which every device applies
+# The main menu's last item closes the board (/close, a reserved link, not a page).
 # The toast shows the errors the app reports with report_error (source app).
 # Viewers: the people who run the devices, at a desk or laptop (office preset).
 # States: OK green, TOO_HOT red, NO_READING grey, the same on every widget.
@@ -26,6 +27,9 @@ widgets:
               - label: $str:Settings
                 iconName: $str:tune
                 route: $str:/settings
+              - label: $str:Close
+                iconName: $str:close
+                route: $str:/close
     - layout_id: temperature-now
       package_name: widget-value
       version: 1.1.39

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A board with a page of its own named close: /close opens that page, so nothing on
+# the board closes it. One warning says so, on the first link. A page named close
+# further down (/shift/close) takes nothing away.
+# board: mobile
+# offline: checks where the links lead, not the widgets' settings
+# expect: WARN widgets[0].chartconfig.navItems[1].route :: the board has a page /close of its own
+# expect-none: widgets[1].chartconfig.route
+# expect-none: layout
+# expect-none: layout.subRoutes.close
+# expect-none: layout.subRoutes.shift
+# expect-none: layout.subRoutes.shift.subRoutes.close
+name: closing-own-page
+widgets:
+    - layout_id: menu
+      package_name: widget-navbar
+      version: 1.1.1
+      chartconfig:
+          navItems:
+              - {label: $str:Home, route: $str:/}
+              - {label: $str:Close, route: $str:/close}
+              - {label: $str:Shift, route: $str:/shift}
+    - layout_id: button
+      package_name: widget-navbutton
+      version: 1.1.0
+      chartconfig: {title: $str:Close the shift, route: $str:/shift/close}
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 48, h: 9, pin: bottom}, {id: button, x: 0, y: 0, w: 48, h: 7}]
+    subRoutes:
+        close: {gridLayout: [{id: menu, x: 0, y: 0, w: 48, h: 9, pin: bottom}]}
+        shift:
+            gridLayout: [{id: menu, x: 0, y: 0, w: 48, h: 9, pin: bottom}, {id: button, x: 0, y: 0, w: 48, h: 7}]
+            subRoutes:
+                close: {gridLayout: [{id: menu, x: 0, y: 0, w: 48, h: 9, pin: bottom}]}
