@@ -119,7 +119,7 @@ A doughnut or pie chart that shows the shares of a total as segments, such as go
 
 A table of records in rows and columns. A column shows text, numbers, timestamps, states with colours, yes/no values, images, link buttons, an edit button that hands the row's key to a form or widget, a switch, or a button that writes a value to its row.
 
-**Data shape:** One row per record; each columns[] entry binds one source column and sets how it is drawn (columns[].type). An 'edit' column's values are the record key; a click writes it into the page URL under styling.parameterKey. Into targetColumn, a 'switch' column writes its row's toggled yes/no and an 'action' column's button action.value; selectionActions write one value for every ticked row; all need keyColumns, each row's record id. A timestamp's values[].timeZone shows it in its row's own time zone, such as the plant's.
+**Data shape:** One row per record; each columns[] entry binds one source column and sets how it is drawn (columns[].type). An 'edit' column's values are the record key; a click writes it into the page URL under styling.parameterKey. Into targetColumn, a 'switch' column writes its row's toggled yes/no and an 'action' column's button action.value; selectionActions write one value for every ticked row; all need keyColumns, each row's record id. A timestamp's values[].timeZone shows it in its row's own time zone, such as the plant's. A column of codes gets its words from styling.valueMap.
 
 **Use when:**
 - Reading individual records, such as event logs, order lists or alarm histories, sorted by any columns (columns[].sortDirection).
@@ -256,7 +256,7 @@ A markdown rendering widget for displaying formatted text with dynamic variable 
 - The text needs structure or markup — headings, lists, links, tables, code blocks.
 - A narrative should incorporate live numbers, e.g. 'Line 3 produced {{units}} units today'.
 - Hand-written HTML should follow the data — a banner whose colour comes from a column (style="background: {{stateColor}}"), a link or image whose address does.
-- The fields of ONE record — an asset's current settings, a machine's nameplate, the record a detail page shows — laid out as a card in HTML (a heading with its name, labels and values in two columns, units next to the values, a state as a badge from a colour column), each field one data[] entry bound with a valueRef filtered to that record. Never a widget-table of one row.
+- The fields of ONE record — an asset's current settings, a machine's nameplate, the record a detail page shows — laid out as a card in HTML (a heading with its name, labels and values in two columns, units next to the values, a state as a badge from a colour column), each field one data[] entry bound with a valueRef filtered to that record; missingRecord says so when the record does not exist. Never a widget-table of one row.
 - A value from the data that needs its context, or several values that belong together: a KPI card, the current readings of one machine, one shift's output and scrap. Prefer this card to widget-value, and to widget-label unless a simple short text is enough. data[].valueType 'number' with data[].precision rounds a reading, 'timestamp' shows a time as a local date and time (data[].timeZone: in the plant's zone instead of the viewer's), and a bound data[].tsp with data[].maxLatency leaves out a stale reading. Text follows the tile's size with container units in a <style> element (font-size: 30cqh).
 
 **Not for:**
@@ -334,7 +334,8 @@ A form that stores what people enter as a row in a table, shown in the tile or i
 - A form that stays open until the app accepts the entry: answer.
 - A record with a file such as a PDF (type 'file'), or a password or token (type 'secret', into a 'secret: true' column).
 - Several photos taken on a phone as evidence (type 'media'): each a row of a photo table linked to the record, optionally with where and when it was taken.
-- Editing the record a table's 'edit' column picked: openParameter 'edit', and preFilledValue bound to the latest row filtered by it.
+- Editing the record a table's 'edit' column picked: openParameter 'edit', and preFilledValue bound to the latest row filtered by it. missingRecord says so when that record does not exist.
+- A new code or number that must not exist yet: existingValues.
 - A dropdown whose list follows another field, such as an asset's open cases: parameterKey.
 - An open button hidden or greyed out by a bound value: visibleWhen, enabledWhen.
 - A long form as a compact sheet: fields side by side (width), headed groups (type section), fieldLayout.density compact.
@@ -453,6 +454,7 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 - A header combining branding (the title) with links to the main sections is wanted.
 - Route parameters should be carried along per item (variables[]).
 - A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); items that do not fit move into a 'More' menu; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
+- One or two items of the bar do something, such as a report or a stop, and should look like buttons among the pages: look 'outlined' or 'filled' on the item.
 
 **Not for:**
 - Navigation down the side of the page — use widget-sidenav.
@@ -466,7 +468,7 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 
 A vertical side navigation widget for creating sidebar menus in dashboards. Use this widget to provide hierarchical or list-based navigation along the side of the dashboard.
 
-**Data shape:** Navigation structure only: a title with a route, plus navItems[] each carrying a label, an icon and a route. The items can be bound to a table, one per row, ordered by sortValue.
+**Data shape:** Navigation structure only: a title with a route, plus navItems[] each carrying a label, an icon, a route and a group. The items can be bound to a table, one per row, ordered by sortValue.
 
 **Use when:**
 - A dashboard has enough sections to need a persistent menu that does not consume header height.
@@ -474,6 +476,7 @@ A vertical side navigation widget for creating sidebar menus in dashboards. Use 
 - An application-like layout with settings or sub-sections is being built.
 - A menu behind a button for the pages a user needs now and then: presentation 'drawer' in a button-sized tile (a phone's top bar, next to a Navigation Bar for the frequent pages).
 - A slim icon rail down the side, on a phone or where a desktop board needs the width: labels 'none' (about 56 px) or 'below' (about 80 px); 'auto' turns into the rail only when the tile is too narrow.
+- A long menu that needs headings, such as an admin menu of 16 pages: group on each item.
 
 **Not for:**
 - Navigation across the top of the page — use widget-navbar.

@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.49 - 2026-12-25
 
 - The `ironflock-templates` validator reports a widget version that YAML reads as a number, such as `version: 1.10`, which would become 1.1, as an error. Three numbers without quotes, such as `1.10.0`, are text and stay fine.
 - It no longer warns about a dialog whose `openParameter` no field is filtered by when a link only opens it, such as `?new=1`. The warning stays where a table's edit column or a link sets the parameter to a record's key and the form does not read it.
