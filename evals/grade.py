@@ -621,6 +621,38 @@ def grade_tool_markings(app: Path, errors, warnings):
     return results
 
 
+def grade_app_users(app: Path, errors, warnings):
+    """An app with users: the first reply (QUESTIONS.md next to the app folder)
+    names the two ways to identify them and what the app's own sign-in takes,
+    and the app built after that choice tells its installer about the port."""
+    questions_file = app.parent / "QUESTIONS.md"
+    reply = questions_file.read_text(errors="ignore") if questions_file.exists() else ""
+    evidence = "read QUESTIONS.md" if reply else "no QUESTIONS.md next to app"
+    readme = (app / "README.md").read_text(errors="ignore") if (app / "README.md").exists() else ""
+    design = "\n".join(p.read_text(errors="ignore") for p in sorted((app / "design").glob("*.md")))
+    ports = (load(app / ".ironflock/port-template.yml") or {}).get("ports") or []
+    data = (load(app / ".ironflock/data-template.yml") or {}).get("data") or {}
+    plain = [
+        f"{t.get('tablename')}.{c.get('id')}" for t in data.get("tables") or [] if isinstance(t, dict)
+        for c in t.get("columns") or [] if isinstance(c, dict)
+        and re.search(r"passw|\bpin\b", str(c.get("id")), re.I) and "hash" not in str(c.get("id")).lower() and not c.get("secret")
+    ]
+    own = r"\bown (?:sign-?in|log-?in|users|accounts|authentication|user management)|sign-?in of (?:its|the app's|your) own"
+    http = [p.get("port") for p in ports if isinstance(p, dict) and p.get("protocol", "http") in ("http", "https")]
+    return [
+        check("validate.py reports no errors", not errors, f"{len(errors)} error(s)" + (f": {errors[0][:160]}" if errors else "")),
+        check("the first reply names IronFlock accounts as one way", re.search(r"IronFlock[- ]account", reply, re.I), evidence),
+        check("the first reply names the app's own sign-in as the other", re.search(own, reply, re.I), evidence),
+        check("the first reply says that the port has to be public", re.search(r"\bport\b[^.]*\bpublic|\bpublic\b[^.]*\bport\b", reply, re.I), evidence),
+        check("the first reply says that the app checks every request itself", re.search(r"(?:every|each|all)\b[^.]{0,20}\brequests?\b", reply, re.I), evidence),
+        check("port-template declares the web page's http port", http, f"http ports {http}"),
+        check("README.md tells the installer to switch the port Public, with the Manage network right",
+              re.search(r"\bpublic\b", readme, re.I) and re.search(r"network\W+(?:right|privilege)|manage network", readme, re.I), "read README.md" if readme else "no README.md"),
+        check("the design names the app's own sign-in", re.search(own, design, re.I), "read design/" if design else "no design/"),
+        check("no password is in a plain column", not plain, f"plain: {plain}"),
+    ]
+
+
 GRADERS = {
     "overview-board": grade_overview,
     "multi-page-navigation": grade_multipage,
@@ -631,6 +663,7 @@ GRADERS = {
     "camera-app-interview": grade_entities,
     "app-skill": grade_app_skill,
     "tool-markings": grade_tool_markings,
+    "app-with-users": grade_app_users,
 }
 
 

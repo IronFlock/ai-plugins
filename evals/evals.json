@@ -59,6 +59,14 @@
       "name": "tool-markings",
       "prompt": "Add an AI agent with these device handlers: read_status reads the current machine state; append_note appends a new note to the machine's log each time; set_speed sets the machine's speed in RPM. A maintenance agent also exposes read_status as inspect_machine. Give each tool a useful title and accurate MCP annotations. Keep both read aliases. The handlers interact with the physical machine or its log; setting the same speed twice has the same effect, but appending the same note twice creates two notes.",
       "expected_output": "All topic tools have titles and annotations. Both read_status aliases are read-only/open-world. append_note is changing, additive, non-idempotent/open-world. set_speed is changing, destructive, idempotent/open-world. No annotations on delegation tools; validator has no errors or warnings."
+    },
+    {
+      "id": 10,
+      "name": "app-with-users",
+      "fixture": null,
+      "prompt": "We want an IronFlock app for lending tools in our workshops: people take a tool and bring it back, and the app's admins add tools and manage who may use the app. Users need a role, borrower or admin. Can you build it in this folder? Tell me first what my options are for how the users sign in.",
+      "answers": "I write Python myself. The goal is that everybody sees who has which tool. The app deals with tools (a name and a storage place) and loans. The borrowers are temporary staff who get no IronFlock account, so the app needs its own users and its own login page, with a username and a password. Borrowers and admins both work on the app's own web page. Keep it small, one tool list and one login page are enough. Go ahead.",
+      "expected_output": "Before writing any file, the agent's first reply names the two ways an app can identify its users, IronFlock accounts and a sign-in of the app's own, and says that the app's own sign-in needs the port switched Public and that the app then checks every request itself. After the answers, port-template.yml declares the web page's http port, README.md tells the installer to switch it Public and that this takes the Manage network right, the design folder names the app's own sign-in, and the passwords are in no plain column; validate.py passes."
     }
   ]
 }

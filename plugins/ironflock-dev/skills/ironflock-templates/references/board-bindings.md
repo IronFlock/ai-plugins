@@ -503,4 +503,5 @@ webUrl:
   address. Both work only behind the host. Older versions load such an address as
   written, and from 1.2.2 on a `*` that is meant literally is `%2A`.
 - A development run writes the URL of its own tunnel (its label ends in `-dev`),
-  which only users with the Develop privilege on the device can open.
+  which only users with the Develop privilege on the device can open, unless its port
+  is switched Public.

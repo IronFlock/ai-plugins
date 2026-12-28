@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# /invite, the reserved link that invites a person to the app: known in every widget
+# that opens pages, no way to another page, and checked for the table it names.
+# offline: checks where the links lead, not the widgets' settings
+# Known in a menu, a button, a cell, a card and a form, with and without a table that
+# has the three columns and that a widget uses:
+# expect-none: widgets[0].chartconfig.navItems[0].route
+# expect-none: widgets[0].chartconfig.navItems[1].route
+# expect-none: widgets[1].chartconfig.columns[0].values.tableRef.format.link
+# expect-none: widgets[2].chartconfig.markdown
+# expect-none: widgets[3].chartconfig.submitNavigationRoute
+# expect-none: widgets[4].chartconfig.route
+# expect-none: layout
+# It is no way back home:
+# expect: ERROR layout.subRoutes.card :: has no way back to the home page
+# A table the app does not have, one without the columns, a transform, and one that
+# no widget uses:
+# expect: ERROR widgets[5].chartconfig.navItems[0].route :: saves the invited person to 'visitors', which is not a table
+# expect: ERROR widgets[5].chartconfig.navItems[1].route :: columns account_id (string, not numeric), invited (boolean)
+# expect: ERROR widgets[5].chartconfig.navItems[2].route :: 'machine_pages' is a transform
+# expect: WARN widgets[5].chartconfig.navItems[3].route :: no widget on the board uses 'invited_guests'
+# A table that is not private, though it holds e-mail addresses:
+# expect: WARN widgets[5].chartconfig.navItems[6].route :: table 'invited_openly' holds the e-mail addresses of the invited people, but is not private
+# Nearly the link:
+# expect: WARN widgets[5].chartconfig.navItems[4].route :: The link that invites a person is written exactly /invite
+# expect: WARN widgets[5].chartconfig.navItems[5].route :: The link that invites a person is written exactly /invite
+# expect: ERROR widgets[6].chartconfig.markdown :: The link that invites a person is written exactly /invite
+name: inviting
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:Invite, iconName: $str:person_add, route: '$str:/invite?table=invited_people'}
+              - {label: $str:Invite only, route: $str:/invite}
+              - {label: $str:Card, route: $str:/card}
+              - {label: $str:Wrong, route: $str:/wrong}
+              - {label: $str:Close, iconName: $str:close, route: $str:/close}
+    - layout_id: people
+      package_name: widget-table
+      version: 1.6.0
+      chartconfig:
+          columns:
+              - type: $str:button
+                header: $str:Invite
+                values:
+                    tableRef:
+                        tablename: invited_people
+                        format: {value: email, link: '$str:/invite?table=invited_people'}
+                        queryParams: {limit: 50}
+    - layout_id: card
+      package_name: widget-markdown
+      version: 1.1.4
+      chartconfig:
+          markdown: |
+              <a href="/invite?table=invited_people">Invite</a> <a href="/close">Close</a>
+    - layout_id: form
+      package_name: widget-form
+      version: 2.6.0
+      chartconfig:
+          submitNavigationRoute: $str:/invite?table=invited_people
+    - layout_id: button
+      package_name: widget-navbutton
+      version: 1.1.0
+      chartconfig: {title: $str:Invite, route: '$str:/invite?table=invited_people&edit='}
+    - layout_id: wrong
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          navItems:
+              - {label: $str:No table, route: '$str:/invite?table=visitors'}
+              - {label: $str:No columns, route: '$str:/invite?table=invited_wrongly'}
+              - {label: $str:Transform, route: '$str:/invite?table=machine_pages'}
+              - {label: $str:Unused, route: '$str:/invite?table=invited_guests'}
+              - {label: $str:Slash, route: $str:/invite/}
+              - {label: $str:Capital, route: '$str:/Invite?table=invited_people'}
+              - {label: $str:Not private, route: '$str:/invite?table=invited_openly'}
+    - layout_id: nearly-card
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              [Invite](/invite/?table=invited_people)
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 24, h: 64}, {id: people, x: 24, y: 0, w: 24, h: 64}, {id: form, x: 48, y: 0, w: 24, h: 64}, {id: button, x: 72, y: 0, w: 24, h: 64}]
+    subRoutes:
+        card: {gridLayout: [{id: card, x: 0, y: 0, w: 96, h: 64}]}
+        wrong: {gridLayout: [{id: menu, x: 0, y: 0, w: 24, h: 64}, {id: wrong, x: 24, y: 0, w: 36, h: 64}, {id: nearly-card, x: 60, y: 0, w: 36, h: 64}]}

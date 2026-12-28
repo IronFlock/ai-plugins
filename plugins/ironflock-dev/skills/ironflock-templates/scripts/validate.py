@@ -315,6 +315,7 @@ class DataModel:
 
     tables: dict[str, dict[str, str]] = field(default_factory=dict)  # name -> col -> dataType
     transforms: set[str] = field(default_factory=set)
+    private: set[str] = field(default_factory=set)  # the tables with private: true
     transform_sql: dict[str, str] = field(default_factory=dict)  # name -> its SQL
     consumes: set[str] = field(default_factory=set)
     entity_keys: dict[str, list[str]] = field(default_factory=dict)  # table -> maintainLatestFlagFor
@@ -470,6 +471,8 @@ def check_data(doc: Doc, report: Report) -> DataModel:
             report.error(doc, tpath + ["tablename"], f"'{name}_ds' (the downsampled copy) exceeds 63 bytes")
         if isinstance(name, str):
             model.tables[name] = {**cols, "device_key": "bigint", "authid": "string"}
+            if table.get("private") is True:
+                model.private.add(name)
 
     for i, transform in enumerate(root.get("transforms") or []):
         if not isinstance(transform, dict):
@@ -810,9 +813,10 @@ def run(folder: Path, offline: bool) -> Report:
             agents = {k for k, v in ai.items() if isinstance(v, dict)} if isinstance(ai, dict) else None
         elif (folder / "ai-template.yml").exists() or (folder / "ai-template.yaml").exists():
             agents = None
+        bound = board_checks.bound_tables(boards)
         for name, mobile in BOARDS.items():
             if name in docs:
-                board_checks.check_board(docs[name], report, data, offline, mobile=mobile, agents=agents)
+                board_checks.check_board(docs[name], report, data, offline, mobile=mobile, agents=agents, bound=bound)
     if not docs and not report.issues:
         report.issues.append(Issue("WARN", str(folder), None, [], "no templates found"))
     return report

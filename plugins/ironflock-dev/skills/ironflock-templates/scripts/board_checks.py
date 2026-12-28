@@ -23,6 +23,8 @@ checks what a structural schema cannot see:
   whether every page can be reached from the home page by clicking, and left
   again, following links the way the widgets and the board navigator resolve them,
 - the reserved link /close, which closes the board: every page has one,
+- the reserved link /invite, which invites a person to the app: the table it
+  tells the app in,
 - subtitles that repeat the title or only explain a click,
 - widget-markdown bodies: markup that renders broken, such as a {{placeholder}}
   inside a tag or HTML that Markdown turns into a code block (markdown_markup.py).
@@ -40,7 +42,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache, reduce
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 from zoneinfo import available_timezones
 
 import markdown_markup
@@ -68,15 +70,24 @@ CARD_LINKS_SINCE = (1, 1, 5)
 #: a scheme opens a page of the board.
 CONTENT_LINKS_SINCE = {"widget-table": (1, 4, 0), "widget-markdown": CARD_LINKS_SINCE}
 
-#: The reserved link that closes the board, in every widget that opens pages. It
-#: is no page: a board's own page of that name at the root takes its place.
+#: The reserved links, in every widget that opens pages: one closes the board, one
+#: invites a person to the app. They are no pages: a board's own page of that name
+#: at the root takes the link's place.
 CLOSE_ROUTE = "/close"
+INVITE_ROUTE = "/invite"
+#: How to write each of them.
+RESERVED_ROUTES = {
+    CLOSE_ROUTE: f"The link that closes the board is written exactly {CLOSE_ROUTE}",
+    INVITE_ROUTE: f"The link that invites a person is written exactly {INVITE_ROUTE}, or {INVITE_ROUTE}?table=<table>",
+}
+#: The row about an invited person that Studio saves into the link's table.
+INVITE_COLUMNS = {"account_id": "string", "email": "string", "invited": "boolean"}
 #: What a text card shows as a link to CLOSE_ROUTE, in HTML and in Markdown, and
 #: what it does not show as markup: comments, fenced code and code in a line.
 CLOSE_IN_CARD = re.compile(r"""(?i:<a\b[^>]*\shref)\s*=\s*(?:"/close"|'/close'|/close(?=[\s>]))|\]\(\s*/close(?=[\s)])""")
 NOT_MARKUP = re.compile(r"<!--.*?(?:-->|\Z)|^ {0,3}(```+|~~~+).*?(?:^ {0,3}\1|\Z)|(`+)[^`].*?\2", re.S | re.M)
-#: A route meant as CLOSE_ROUTE, written in a way that does not close the board.
-NEARLY_CLOSE = re.compile(r"/?close/?(?:[?#].*)?", re.I)
+#: A route meant as one of RESERVED_ROUTES, written in a way that opens a page.
+NEARLY_RESERVED = re.compile(r"/?(close|invite)/?(?:[?#].*)?", re.I)
 
 #: The first widget-form that fills its own fields into submitNavigationRoute.
 OWN_FIELDS_IN_ROUTE_SINCE = (2, 6, 0)
@@ -344,6 +355,8 @@ class Board:
     # The agent names of the app's ai-template.yml; None when they cannot be
     # known (the file is there but did not load).
     agents: set[str] | None = None
+    # The app's own tables that a widget on one of its boards uses (bound_tables).
+    bound: set[str] = field(default_factory=set)
     filter_params_used: dict[str, list] = field(default_factory=dict)
     time_params_used: dict[str, list] = field(default_factory=dict)
     filter_params_offered: dict[str, list] = field(default_factory=dict)
@@ -389,12 +402,14 @@ def is_alarms(provider: Any) -> bool:
 # --------------------------------------------------------------------------
 
 
-def check_board(doc, report, data, offline: bool, mobile: bool = False, agents: set[str] | None = None) -> None:
+def check_board(doc, report, data, offline: bool, mobile: bool = False, agents: set[str] | None = None,
+                bound: set[str] = frozenset()) -> None:
     """One board: the desktop board (board-template.yml), or with mobile the
     board for phones (mobile-board-template.yml), which has the same schema
     and the same checks, with its own default grid. agents: the agent names
-    of the app's ai-template.yml (empty without one, None when unknown)."""
-    board = Board(doc, report, data, grid=MOBILE_GRID if mobile else DESKTOP_GRID, agents=agents)
+    of the app's ai-template.yml (empty without one, None when unknown).
+    bound: the tables the app's boards use (bound_tables)."""
+    board = Board(doc, report, data, grid=MOBILE_GRID if mobile else DESKTOP_GRID, agents=agents, bound=bound)
     tpl = doc.data if isinstance(doc.data, dict) else {}
     widgets = tpl.get("widgets") if isinstance(tpl.get("widgets"), list) else []
     layout = tpl.get("layout") if isinstance(tpl.get("layout"), dict) else None
@@ -430,6 +445,7 @@ def check_board(doc, report, data, offline: bool, mobile: bool = False, agents: 
     check_page_links(board, layout, placements)
     check_navigation(board, layout, placements)
     check_closing(board, layout)
+    check_inviting(board, layout)
     check_list_item_routes(board, layout, placements)
     check_filter_wiring(board, placements)
     if offline:
@@ -2111,9 +2127,9 @@ def check_routes(board: Board, layout: dict | None, placements: dict) -> None:
                 continue
             if missing_page(layout, route, placements.get(w.get("layout_id"), [])):
                 if is_form:
-                    board.error(rpath, f"route '{route}' matches no page; after a save the board opens its home page{close_hint(route)}")
+                    board.error(rpath, f"route '{route}' matches no page; after a save the board opens its home page{reserved_hint(route)}")
                 else:
-                    board.warn(rpath, f"route '{route}' matches no page; clicking it lands on the board's home page{close_hint(route)}")
+                    board.warn(rpath, f"route '{route}' matches no page; clicking it lands on the board's home page{reserved_hint(route)}")
 
 
 def opens_after_save(cfg: Any) -> bool:
@@ -2133,9 +2149,9 @@ def opens_after_save(cfg: Any) -> bool:
 
 def missing_page(layout: dict, route: str, pages: list) -> bool:
     """Whether no page of the board fits a route, from none of the pages its
-    widget is on. A segment with a value in it may be any page's. The link that
-    closes the board needs no page."""
-    if closes(route):
+    widget is on. A segment with a value in it may be any page's. A reserved link
+    needs no page."""
+    if is_action(layout, route):
         return False
     route = re.split(r"[?#]", route, maxsplit=1)[0]
     route = "/".join("*" if VALUE in s or "{{" in s else s for s in route.split("/"))
@@ -2164,8 +2180,8 @@ def check_page_links(board: Board, layout: dict | None, placements: dict) -> Non
                     board.warn(link.path, f"{link.table}.{link.column} opens {' or '.join(map(shown, own))}, which this board does "
                                "not have; clicking it lands on the board's home page")
                 continue
-            if since is None or link.kind != "route" or (closes(link.route) and not has_close_page(layout)):
-                continue  # Studio takes a link that closes the board from every version
+            if since is None or link.kind != "route" or is_action(layout, link.route):
+                continue  # Studio takes a reserved link from every version
             line = f"line {link.line}: " if link.line else ""
             route = shown(link.route)
             other_app = bool(OTHER_APP.match(link.route))
@@ -2178,12 +2194,13 @@ def check_page_links(board: Board, layout: dict | None, placements: dict) -> Non
                             + (" or a {{placeholder}}. Bind the link to a column that holds the whole address"
                                if package == "widget-table" else ". Use a placeholder with the key instead"))
             elif not other_app and missing_page(layout, link.route, pages):
-                board.error(link.path, f"{line}the link '{route}' matches no page; clicking it lands on the board's home page{close_hint(link.route)}")
+                board.error(link.path, f"{line}the link '{route}' matches no page; clicking it lands on the board's home page{reserved_hint(link.route)}")
 
 
-def close_hint(route: str) -> str:
-    """What to write instead of a route that is nearly the link that closes the board."""
-    return f". The link that closes the board is written exactly {CLOSE_ROUTE}" if NEARLY_CLOSE.fullmatch(route.strip()) else ""
+def reserved_hint(route: str) -> str:
+    """What to write instead of a route that is nearly a reserved link."""
+    nearly = NEARLY_RESERVED.fullmatch(route.strip())
+    return f". {RESERVED_ROUTES['/' + nearly[1].lower()]}" if nearly else ""
 
 
 # --------------------------------------------------------------------------
@@ -2249,17 +2266,22 @@ def opens_page(address: str) -> bool:
     return bool(address) and not address.startswith(("#", "?")) and not WEB_ADDRESS.match(address) and not OTHER_APP.match(address)
 
 
-def closes(route: str) -> bool:
-    """Whether a link closes the board, unless the board has_close_page. Parameters
+def leads_to(route: str, reserved: str) -> bool:
+    """Whether a link is this reserved one, unless the board has_own_page. Parameters
     do not matter: a form adds the ones it takes out of the address."""
-    return route.partition("?")[0] == CLOSE_ROUTE
+    return route.partition("?")[0] == reserved
 
 
-def has_close_page(layout: dict) -> bool:
-    """Whether the board has a page of its own named `close` at its root, which
-    CLOSE_ROUTE then opens."""
-    subs = layout.get("subRoutes")
-    return isinstance(subs, dict) and isinstance(subs.get(CLOSE_ROUTE[1:]), dict)
+def has_own_page(layout: Any, reserved: str) -> bool:
+    """Whether the board has a page of its own at its root with the name of a
+    reserved link, which the link then opens."""
+    subs = layout.get("subRoutes") if isinstance(layout, dict) else None
+    return isinstance(subs, dict) and isinstance(subs.get(reserved[1:]), dict)
+
+
+def is_action(layout: Any, route: str) -> bool:
+    """Whether a link is a reserved one that does something and opens no page."""
+    return any(leads_to(route, reserved) and not has_own_page(layout, reserved) for reserved in RESERVED_ROUTES)
 
 
 def shown(route: str) -> str:
@@ -2736,12 +2758,10 @@ def check_navigation(board: Board, layout: dict | None, placements: dict) -> Non
     forms after a save), as the widget and the board navigator resolve it. A URL is tracked with its trailing slash, because a relative link
     resolves against it."""
     widgets = board.doc.data.get("widgets") or []
-    # The link that closes the board leads to no page, unless the board has one there.
-    closing = isinstance(layout, dict) and has_close_page(layout)
     links_of: dict[int, list[NavLink]] = {}
     for i, w in enumerate(widgets):
         if isinstance(w, dict) and w.get("package_name") in LINK_WIDGETS:
-            links_of[i] = [link for link in ways(board, i, w) if closing or not closes(link.route)]
+            links_of[i] = [link for link in ways(board, i, w) if not is_action(layout, link.route)]
             if w.get("package_name") in MENU_WIDGETS:
                 pages_of = [tuple(route) for route in placements.get(w.get("layout_id"), [])]
                 check_menu_highlighting(board, i, w, pages_of)
@@ -2881,9 +2901,9 @@ def check_closing(board: Board, layout: dict | None) -> None:
     if not isinstance(layout, dict):
         return
     widgets = [w for w in board.doc.data.get("widgets") or [] if isinstance(w, dict)]
-    if has_close_page(layout):
+    if has_own_page(layout, CLOSE_ROUTE):
         links = [link.path for i, w in enumerate(board.doc.data.get("widgets") or []) if isinstance(w, dict)
-                 for link in nav_links(i, w) if link.kind == "route" and closes(link.route)]
+                 for link in nav_links(i, w) if link.kind == "route" and leads_to(link.route, CLOSE_ROUTE)]
         board.warn(
             links[0] if links else ["layout", "subRoutes", CLOSE_ROUTE[1:]],
             f"the board has a page {CLOSE_ROUTE} of its own, so a link to {CLOSE_ROUTE} opens that page and does not close the "
@@ -2908,6 +2928,69 @@ def check_closing(board: Board, layout: dict | None) -> None:
             "one filled from a table, a widget-navbutton with that route does it. A tile with hideWhenEmpty does not count "
             "(board-navigation.md, \"Every page closes the board\")",
         )
+
+
+def bound_tables(boards: list) -> set[str]:
+    """The app's own tables that its boards use, in a binding or as the target of
+    a form. The platform goes by the same list, of both boards together, when it
+    decides which private tables a board may read and write."""
+    found: set[str] = set()
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            provider = value.get("provider_app")
+            if isinstance(value.get("tablename"), str) and not (isinstance(provider, str) and provider):
+                found.add(value["tablename"])
+        for child in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+            walk(child)
+
+    for doc in boards:
+        walk(doc.data)
+    return found
+
+
+def check_inviting(board: Board, layout: dict | None) -> None:
+    """The links that invite a person: no page of that name takes their place,
+    and the table a link names can take the row about the person."""
+    links = [link for i, w in enumerate(board.doc.data.get("widgets") or []) if isinstance(w, dict)
+             for link in nav_links(i, w) if link.kind == "route" and leads_to(link.route, INVITE_ROUTE)]
+    tables: dict[str, NavLink] = {}  # table -> the first link that names it
+    for link in links:
+        for name in parse_qs(link.route.partition("?")[2]).get("table", [])[:1]:
+            tables.setdefault(name, link)
+    if has_own_page(layout, INVITE_ROUTE):
+        # With a table the link is certainly meant to invite; without one it may be meant for the page.
+        first = next(iter([*tables.values(), *links]), None)
+        (board.error if tables else board.warn)(
+            first.path if first else ["layout", "subRoutes", INVITE_ROUTE[1:]],
+            f"the board has a page {INVITE_ROUTE} of its own, so a link to {INVITE_ROUTE} opens that page and invites nobody: "
+            "give the page another name",
+        )
+        return
+    if not board.data.present:
+        return
+    for table, link in tables.items():
+        if "{{" in table or VALUE in table:
+            continue  # filled in on the board
+        line = f"line {link.line}: " if link.line else ""
+        columns = board.data.tables.get(table)
+        if columns is None:
+            board.error(link.path, f"{line}the link saves the invited person to '{table}', which is not a table in data-template.yml")
+            continue
+        if table in board.data.transforms:
+            board.error(link.path, f"{line}'{table}' is a transform; the link can only save the invited person to a table")
+            continue
+        wrong = [f"{name} ({kind}{f', not {columns[name]}' if name in columns else ''})"
+                 for name, kind in INVITE_COLUMNS.items() if columns.get(name) != kind]
+        if wrong:
+            board.error(link.path, f"{line}table '{table}' cannot take the row about an invited person. Give it the "
+                        f"column{'s' if len(wrong) > 1 else ''} {', '.join(wrong)} (app-users.md, \"Telling the app who was invited\")")
+        if table not in board.data.private:
+            board.warn(link.path, f"{line}table '{table}' holds the e-mail addresses of the invited people, but is not private: "
+                       "give it private: true in data-template.yml")
+        if table not in board.bound:
+            board.warn(link.path, f"{line}no widget on the board uses '{table}', and a board writes a private table only when one does: "
+                       "show it on the board, for example as a list of the invited people (app-users.md, \"Telling the app who was invited\")")
 
 
 #: How a data-driven menu's items reach pages below a '*' page from anywhere.

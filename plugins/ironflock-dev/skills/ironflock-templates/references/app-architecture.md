@@ -87,7 +87,8 @@ needs no address and no credentials.
    always the wrong design.
 7. **The board is the UI; a device's web UI adds to it.** Serve a web page from a
    device only for what a board cannot show: a machine's own HMI, video, a
-   high-rate live view, an operator screen at the machine. The board embeds it.
+   high-rate live view, an operator screen at the machine, or for users who are to
+   have no IronFlock account (app-users.md). The board embeds what its own users need.
 8. **The user's flow comes first, never the code's convenience.** Every flow on
    the board, in a device's web UI and with the app's AI agent asks users only
    for what makes sense to them: one intent, one step, in the words of what they
@@ -141,6 +142,14 @@ only what the request leaves open, and wait:
     a desk, so a board for phones and one for the desk?" The user confirms or
     drops one. One board is the default; two boards are twice the board work,
     so never build both unasked (board-mobile.md, "When to ship one");
+  - **how the app's users sign in**, when it has to know who somebody is: for
+    roles, for "my" records, or for a login of its own. Name the two ways and
+    what they mean, as a conclusion from the answers: "the operators have
+    IronFlock accounts, so the app can go by these; or does it need a sign-in
+    of its own, on a port that is open to everybody and that the app
+    guards itself?" [app-users.md](app-users.md) has both. Ask also which
+    roles there are, who gives them, and whether everybody has an e-mail
+    address;
   - where the data comes from: the machine, sensor or system, its protocol,
     the sample rate, what is read and what is computed;
   - what users set or change while the app runs, and what differs per device
@@ -181,7 +190,7 @@ its example, and every new app keeps these documents:
 | Document | What it holds |
 |---|---|
 | `design/README.md` | The index, and the app's purpose: its users, the goal, the value, what this version leaves out |
-| `design/architecture.md` | The parts (containers, the board, web UIs), what runs where, every table with its kind and its one writer, the data flows between devices and board, parameters, ports and tunnels, device functions and topics, the failure behaviour |
+| `design/architecture.md` | The parts (containers, the board, web UIs), what runs where, every table with its kind and its one writer, the data flows between devices and board, how users sign in, parameters, ports and tunnels, device functions and topics, the failure behaviour |
 | `design/entities.md` | The entity model (below): each entity, its key, its table, who writes it, what users do with it on the board, and the relations |
 | `design/board.md` | The board's design: the brief, the route tree with what each page shows and offers, the band plan of each page, the look and the state colours; the same for the mobile board, when the app has one |
 | `design/decisions.md` | The decisions, newest first, dated: what was decided between which alternatives, why, and what was left out |
@@ -846,12 +855,15 @@ What the device agent gives a container and expects from it:
   through a shell.
 - **Development runs.** Running the app from the IDE is a development run (`ENV`
   is `DEV`): it writes to the app's development tables and gets default
-  parameters. Each port gets a tunnel of its own, whose label ends in `-dev`, so
-  it never collides with the production install's. An http(s) one is private:
-  only users with the Develop privilege on the device open it, from the IDE's
-  side menu or at the URL `getRemoteAccessUrlForPort` returns. A tcp/udp one has
-  no login, and `getRemoteAccessUrlForPort` returns its address once it is up.
-  Those users can switch each port's tunnel off.
+  parameters. Its ports have tunnels of their own, whose labels end in `-dev`, so
+  they never collide with the production install's. An http(s) one starts on and
+  is private: only users with the Develop privilege on the device open it, from
+  the IDE's side menu or at the URL `getRemoteAccessUrlForPort` returns. A
+  tcp/udp one has no login, so it starts off; once somebody switched it on,
+  `getRemoteAccessUrlForPort` returns its address when it is up. Switching a
+  run's tunnel on or off, or its port Public, takes the Develop and the
+  "Manage network" privilege on the device, both. The switches keep their
+  setting from run to run.
 - **Architectures.** Devices are arm64, amd64 or armv7. A `Dockerfile.<arch>`
   next to the `Dockerfile` overrides it for one architecture.
 
@@ -919,13 +931,14 @@ remote-access tunnel of its port:
 
 1. **Serve on a fixed port** (bind `0.0.0.0`) and declare it in
    port-template.yml with `protocol: http`. A production install switches the
-   tunnel on, and serves it as HTTPS with websockets.
+   tunnel of an http or https port on, and serves it as HTTPS with websockets.
 2. **Write its URL into a table.** `getRemoteAccessUrlForPort(port)` gives the
    tunnel's URL. Write it into the device's row of the device table (keyed by
    `device_id`, see [Devices that register themselves](#devices-that-register-themselves)),
    at start. A development run writes the URL of its own tunnel
    (its label ends in `-dev`) into the development tables, and only users with
-   the Develop privilege on the device can open it. `ironflock` 1.11.0 and
+   the Develop privilege on the device can open it, unless the port is
+   switched Public. `ironflock` 1.11.0 and
    earlier give a development run the production install's URL instead.
 3. **Embed it in the board.** Bind widget-embed's `webUrl` to that column,
    filtered to one device (board-bindings.md, "Embedding a web UI the app
@@ -945,7 +958,9 @@ Rules for the page:
   to Public. On the device's network it is open to everyone at
   `http://DEVICE_LAN_IP:DEVICE_PORT_FOR_<port>`. Show nothing there that the
   plant's network may not see, and require a login of your own for anything that
-  changes state.
+  changes state. For people who have only a login of the app, the tunnel is no
+  way in: the port has to be Public, and the app then checks every request and
+  every websocket itself (app-users.md, "The app's own sign-in").
 - **Relative URLs.** Load assets, call the API and open the websocket relative to
   the page, so it works on the device's network, through the tunnel and behind a
   reverse proxy path.
@@ -1045,7 +1060,9 @@ network or scrapped, so neither the device nor the app can tell "offline" from
 3. Every row has a `tsp`; state rows are written on change and hold only the key
    and the changed columns. Entity tables are read with `{latest: true}` and a
    filter on `deleted`, never through a transform that deduplicates or cleans
-   them.
+   them. The one exception is a table with the users' roles: it is private, only
+   the app's code writes it, and the board shows it through a private transform
+   (app-users.md).
 4. Board-written state is followed in the three steps above, with `ironflock`
    1.10.0 or later; the code never touches `flock.connection`, and `main()` never
    returns.
@@ -1056,12 +1073,13 @@ network or scrapped, so neither the device nor the app can tell "offline" from
 7. Nothing polls: the board binds, devices subscribe, web UIs push.
 8. Each served port is declared in port-template.yml, its URL comes from
    `getRemoteAccessUrlForPort` and is written to a table, and the board embeds it
-   from there.
+   from there. README.md names every port the installer has to switch: a tcp or
+   udp port on, the port of the app's own sign-in Public.
 9. A Compose app follows the rules above: no `env_file:`, no `profiles:`, no
    `${VAR}` host ports, named volumes for files, and only the ports users need
    published.
-10. `design/` describes the app as it is now: its purpose, architecture, entity
-    model, board and decisions match the code and the templates, and the
+10. `design/` describes the app as it is now: its purpose, architecture, the way
+    its users sign in (app-users.md), entity model, board and decisions match the code and the templates, and the
     starter's `TODO:` comments are gone.
 11. Where board users talk to an agent, a widget-aichat writes its
     conversation row into a table of the app; the code follows the

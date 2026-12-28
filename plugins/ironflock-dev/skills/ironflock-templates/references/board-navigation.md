@@ -227,6 +227,11 @@ more.
   cell no `{{name}}` either: bind its `link` to a column that holds the whole
   address (below). A card's `{{name}}` takes the value of its `data` entry.
 - **`/close` closes the board** ("Every page closes the board", above).
+- **`/invite` invites a person to the app**, and `/invite?table=<table>` also tells the
+  app. It is an action like `/close`, not a page, works in every widget that opens
+  pages, and is no way back to another page. Do not name a page at the root of the
+  board `invite`. The table has fixed columns, is private, and must be used by a widget
+  on the board (app-users.md, "A link that invites a person").
 - **`/@<app name>/<path>` opens a page of another app's board** in the same
   project, such as `/@line_monitor/line/4`, with the name as in `provider_app`. It
   works in every widget that opens pages and needs an IronFlock version that knows

@@ -99,7 +99,8 @@ each answering its line. A board about a single subject can be one page.
     not in the order of the tree: Streams before Devices when people come for
     the streams. Its last entry is Close (icon `close`) with the route `/close`,
     a reserved link that closes the board; so never name a route `/close`, and
-    give every page without that menu a widget-navbutton to `/close`.
+    give every page without that menu a widget-navbutton to `/close`. `/invite` is
+    reserved as well (app-users.md): never name a route `/invite`.
 12. **A board for phones has a tree of its own.** It is designed for the
     people who use it on a phone and the jobs they do there (`/report`,
     `/stream`), not after the desktop board's sections, and changes

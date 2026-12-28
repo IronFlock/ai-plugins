@@ -94,7 +94,7 @@ tunnels and embedded in the board. It holds:
 
 - an interview before a new app or a refactor (how much the user codes, what
   the app is for and gives its users, which entities it deals with, and the
-  follow-ups), and the entity model that the tables, the board's lists, forms
+  follow-ups, among them how its users sign in), and the entity model that the tables, the board's lists, forms
   and pages are built from: one entity table per entity, keyed by what
   identifies it, and a list, a "New" form in a dialog and a detail page with
   edit and delete for every entity users manage;
@@ -102,6 +102,8 @@ tunnels and embedded in the board. It holds:
   entity table's current state and its deletes are read live, how a device
   follows what users set on the board, device functions and topics, what the
   device agent does with a container or a Compose stack, and web UIs on devices;
+- the two ways an app can identify its users: their IronFlock accounts, with a link
+  on the board that invites people, or a sign-in of the app's own on a public port;
 - a starter app, and `new_app.py`, which scaffolds a new app from it: a Python
   program that keeps each device's state and readings in tables, applies the
   settings users save on the board, and serves a live view that the board embeds,
@@ -287,6 +289,7 @@ plugins/ironflock-dev/
     │   ├── NOTICE, LICENSE-APACHE-2.0.txt  the licence of the adapted references
     │   ├── references/
     │   │   ├── app-architecture.md      how an app is built: the interview, entities, state, data flow, containers, web UIs
+    │   │   ├── app-users.md             users and sign-in: IronFlock accounts and /invite, or the app's own sign-in
     │   │   ├── board-template.md        board format basics, which board reference to read for which task, checklist
     │   │   ├── board-design.md          the brief, what goes where, colours, the look and its presets
     │   │   ├── board-route-tree.md      the pages and routes, following the entities
@@ -533,11 +536,11 @@ runs each prompt in `evals/evals.json` against a fresh copy of
 `evals/fixtures/machine-monitor`, once with the skill and once without, and
 scores the runs with `uv run evals/grade.py` (layout:
 `<eval-name>/<config>/app`). An eval with `"fixture": null` (`new-app`,
-`camera-app-interview`) starts in an empty `app` folder instead. An eval with
+`camera-app-interview`, `app-with-users`) starts in an empty `app` folder instead. An eval with
 an `answers` field is a conversation: the runner answers the agent's questions
 from that field in a second turn, and saves the agent's first reply as
 `QUESTIONS.md` next to `app`, which the grader reads for
-`camera-app-interview`. On 2026-10-17, after
+`camera-app-interview` and `app-with-users`. On 2026-10-17, after
 the architecture guide and the starter app were added, the skill scored 28/28
 (the three template evals 18/18 as before, `new-app` 10/10). Without the skill,
 `new-app` scored 9/10: the agent worked the architecture out from the SDK's
@@ -570,6 +573,12 @@ four of those eight runs reading the skill anyway
 The ninth, `tool-markings`, checks titles and semantic annotations on a read,
 an additive write and a destructive machine setting, including a read alias in
 another agent; it has not been run yet.
+
+The tenth, `app-with-users`, asks for an app with users and roles. It grades that
+the first reply names the two ways to identify them, IronFlock accounts and a
+sign-in of the app's own, and says that the second needs a public port and an app
+that checks every request itself, and that the README and the design of the
+finished app say so; it has not been run yet.
 
 The fleet cases that ask for something on a device (delete a device, stop an
 app everywhere, install an app, reset a counter through an app) and the

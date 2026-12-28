@@ -87,7 +87,32 @@ def main():
         tools["alias"]["annotations"]["readOnlyHint"] = False
         save()
         assert not passed(templates.grade_tool_markings(app, [], []))
-    print("22 eval grader controls passed (no model calls)")
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "app"
+        (app / ".ironflock").mkdir(parents=True)
+        (app / "design").mkdir()
+        reply = ("There are two ways. The users have IronFlock accounts, or the app gets its own sign-in. Then its port has to be "
+                 "switched Public, and the app checks every request itself. Which one do you want?")
+        readme = 'Switch the port "Tools" to Public. This takes the "Manage network" right on the device.'
+        column = {"id": "password", "dataType": "string", "secret": True}
+
+        def users(reply=reply, readme=readme, design="The app has its own sign-in.", secret=True):
+            (app.parent / "QUESTIONS.md").write_text(reply)
+            (app / "README.md").write_text(readme)
+            (app / "design/architecture.md").write_text(design)
+            (app / ".ironflock/port-template.yml").write_text(json.dumps({"ports": [{"name": "Tools", "port": 8080}]}))
+            table = {"tablename": "users", "columns": [{**column, "secret": secret}]}
+            (app / ".ironflock/data-template.yml").write_text(json.dumps({"data": {"tables": [table]}}))
+            return templates.grade_app_users(app, [], [])
+        assert passed(users())
+        assert not passed(users(reply=reply.replace("IronFlock accounts", "accounts")))
+        assert not passed(users(reply=reply.replace("its own sign-in", "a page")))
+        assert not passed(users(reply=reply.replace("Public", "on")))
+        assert not passed(users(reply=reply.replace("every request", "the password")))
+        assert not passed(users(readme="Open the app."))
+        assert not passed(users(design="A web page."))
+        assert not passed(users(secret=False))
+    print("30 eval grader controls passed (no model calls)")
 
 
 if __name__ == "__main__":

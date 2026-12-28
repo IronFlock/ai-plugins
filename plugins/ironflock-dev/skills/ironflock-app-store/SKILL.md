@@ -31,7 +31,7 @@ Check that each promise is supported by the version the page describes.
   it illustrates and with alt text of its own.
 - Finish with the facts a buyer needs to decide whether the app fits, such as
   compatible equipment, integrations, where data goes, or what installation
-  requires. Preserve useful existing details here or link the relevant manual.
+  requires, such as a port that a person has to switch on or Public. Preserve useful existing details here or link the relevant manual.
   Keep build commands, schema inventories and SDK instructions in developer docs.
 
 ## What the page shows around the README

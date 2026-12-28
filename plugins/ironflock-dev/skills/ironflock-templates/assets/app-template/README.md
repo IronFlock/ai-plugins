@@ -34,6 +34,11 @@ nothing: the limit stays yours to set on the Settings page.
 
 Each device serves a live view of its machine. Installing the app switches on a
 remote-access tunnel for it, and the board shows it on each device's page. Only
-people who are signed in to IronFlock and have access to the device can open it.
-Users with the network privilege on a device can switch the tunnel off in the
-device's app settings.
+people who are signed in to IronFlock and have access to the device can open it,
+unless its port is switched Public. Users with the network privilege on a device
+can switch the tunnel off and on in the device's app settings.
+
+<!-- TODO: name every port a person has to switch after the install, or delete this
+comment. A tcp or udp port starts off: say which one, and that a person with the
+"Manage network" right on the device switches it on. A port with a sign-in of the
+app's own has to be switched Public. -->

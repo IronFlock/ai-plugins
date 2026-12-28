@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A page named invite may be deliberate as long as no link names a table: a warning.
+# offline: checks where the links lead, not the widgets' settings
+# expect: WARN widgets[0].chartconfig.navItems[0].route :: the board has a page /invite of its own
+# expect-none: layout.subRoutes.invite
+name: inviting-page-only
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:Invite, route: $str:/invite}
+              - {label: $str:Close, iconName: $str:close, route: $str:/close}
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]
+    subRoutes:
+        invite: {gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]}

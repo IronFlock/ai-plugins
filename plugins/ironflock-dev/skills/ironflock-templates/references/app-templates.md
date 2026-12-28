@@ -210,21 +210,38 @@ Parameters the user can set per device or per device group without a custom UI.
 Docs: <https://ironflock.com/docs/remote-access/port-template>
 
 Ports the app serves (a web UI, a video stream, VNC, an OPC UA server), offered
-as remote-access tunnels. A production install switches every declared port's
-tunnel on; users with the network privilege on the device can switch it off. A
-development run gets a tunnel for each declared port while it runs, which
-users with the Develop privilege on the device can switch off: an
-`http`/`https` one that only they open, from the IDE's side menu, and a
-`tcp`/`udp` one whose remote port the SDK reads once the tunnel is up. An
-`http` tunnel stays private (IronFlock login or account API key) unless the port
-is switched Public; a `tcp`/`udp` tunnel is a raw port with no login in front, so
-the app must authenticate its clients itself.
+as remote-access tunnels:
+
+- **`http` and `https` ports start switched on**, in a production install and in a
+  development run. The tunnel stays private (IronFlock login or account API key)
+  unless the port is switched Public. That of a development run opens only for users
+  with the Develop privilege on the device, from the IDE's side menu.
+- **A `tcp` or `udp` port always starts switched off**, because its tunnel is a raw
+  port with no login in front: at every install, in a development run, and when an
+  update or a new build brings a port that was not there. A person with the
+  network privilege on the device ("Manage network") switches it on in Studio. It
+  then stays on over updates and from build to build, and is off again when the app
+  is uninstalled and installed anew. The app must authenticate its clients itself.
+- **An app with such a port says so in its README**: which port waits, and that a
+  person with that privilege switches it on. Until then the app finds no remote
+  port in its environment (`remote_port_environment`, `REMOTE_PORT_FOR_<port>`),
+  and the SDK gives no address and says so in the log. Handle that as a normal
+  state, not as an error.
+- **Switching takes the network privilege**: a tunnel off or on, and a port Public. For
+  the ports of a development run it takes the Develop privilege as well.
+- **A template cannot declare a port Public**, nor a `tcp` or `udp` port on. An app with a
+  sign-in of its own needs its port Public, and its README says so
+  ([app-users.md](app-users.md), "The app's own sign-in").
+
+In the file:
 
 - `ports: [{name, port, main?, protocol?, remote_port_environment?}]`. `port` is the
   port the app listens on. `protocol` defaults to `http`, which is served to the
   user as HTTPS with websockets working. Use `tcp` or `udp` for raw sockets.
 - Mark at most one port `main: true`. It is opened when the user clicks the app's
   icon on a device.
+- Declare each port once, and at most 64 ports. Of a port that is declared twice, the
+  platform takes only the first entry.
 - Several apps can run on one device, so the platform maps each declared port to a
   free host port. The app learns the real values from injected variables:
   `DEVICE_LAN_IP`, `DEVICE_PORT_FOR_<port>`, and for an active tcp/udp tunnel
