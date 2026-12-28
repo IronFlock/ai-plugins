@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.50 - 2026-12-29
 
 - `ironflock-templates` teaches the two ways an app can identify its users: by their IronFlock accounts, or with a sign-in of the app's own. For the second it says clearly that the port has to be switched Public, that the app then checks every request and every websocket itself, that the board is not the place for these users, and that the app's README tells the installer to switch the port. The new reference is `app-users.md`. The interview before a new app asks who the users are and how they sign in, and the design names the way that was chosen.
 - It describes the new reserved board link `/invite`: a menu entry or a button that opens a dialog, in which a person gives somebody access to the app by e-mail address. Somebody without an account gets an e-mail and makes one. With `/invite?table=<table>` the app learns who was invited, from a row in a private table of its own. An IronFlock release that has the link is needed; an older one opens the board's home page instead.
