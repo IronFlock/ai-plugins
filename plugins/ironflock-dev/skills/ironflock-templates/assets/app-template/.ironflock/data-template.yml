@@ -48,9 +48,8 @@ data:
         - id: ui_url
           name: Live view
           description: >-
-            The remote-access address of the device's live view (port 8080). Empty
-            while the app runs in development, because only production installs get
-            remote-access tunnels.
+            The remote-access address of the device's live view (port 8080). A
+            development run writes the address of its own tunnel, which ends in -dev.
           dataType: string
     - tablename: measurements
       description: >-

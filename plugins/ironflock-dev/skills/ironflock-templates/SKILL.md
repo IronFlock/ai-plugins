@@ -34,7 +34,7 @@ files. Each file is optional and independent:
 | `board-template.yml` | Installs the app's board (dashboard): widgets bound to those tables, laid out on pages. |
 | `mobile-board-template.yml` | Installs the app's board for phones, next to that board: pages, widgets and layout of its own on a finer grid ([references/board-mobile.md](references/board-mobile.md)). |
 | `env-template.yml` | Renders a parameters form per device or device group. Values reach the app as environment variables. |
-| `port-template.yml` | Lists the ports the app serves. A production install opens a remote-access tunnel for each. |
+| `port-template.yml` | Lists the ports the app serves, offered as remote-access tunnels. An install switches those of http and https ports on; a tcp or udp port starts off until a person switches it on. |
 | `ai-template.yml` | Registers the app's AI agents with the IronFlock assistant and the board's chat tiles (widget-aichat). |
 | `skills/<name>/SKILL.md` | App skills: instructions an agent of `ai-template.yml` loads only when a task needs them ("App skills" in app-templates.md). |
 
@@ -68,7 +68,8 @@ in it is described.
    [references/app-architecture.md](references/app-architecture.md) has the
    questions: how much the user codes, what the app is for and what it gives
    its users, which entities it deals with and how each one is identified, and
-   the follow-ups those answers call for. Ask only what the request leaves
+   the follow-ups those answers call for, such as how its users sign in
+   ([references/app-users.md](references/app-users.md)). Ask only what the request leaves
    open, all in one message, and wait for the answers. When the request already
    answers everything, write your understanding down in a few lines (users,
    goal, entities with their keys) and go on; the user corrects it at the
@@ -171,6 +172,7 @@ in it is described.
    | Buttons in the rows of a table, or a button that shows only in some states | board-bindings.md ("Buttons that follow the data"), board-interaction.md |
    | A filter dropdown or a date range | board-bindings.md for wiring, board-layout-style.md for placement and the tile background |
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
+   | Know who the users are: roles, a sign-in of the app's own, inviting people from the board | [references/app-users.md](references/app-users.md), "Answering what the board writes" in app-architecture.md |
    | Let board users talk to an AI agent (widget-aichat) | "AI chat tiles" in board-template.md, then "AI conversations" in app-architecture.md for the conversation row, the tables and the code |
    | Build or change the board for phones (`mobile-board-template.yml`) | board-mobile.md and [references/example-mobile-board.yml](references/example-mobile-board.yml), then the references of the task as for the desktop board, and board-look.md with a `mobile` page |
 
@@ -202,10 +204,11 @@ in it is described.
    editor reads and writes the same `board-template.yml`, and
    `mobile-board-template.yml` for the board for phones. For a new app, add how
    to get it running: push it to the app's repository in IronFlock and run it on
-   a device from the IDE. That development run gets a tunnel for each port. Its
-   http(s) tunnels are private to its developers, who open them from the IDE's
+   a device from the IDE. The http(s) ports of that development run get tunnels
+   that are private to its developers, who open them from the IDE's
    side menu; the URL the app writes for the board is the run's own, ending in
-   `-dev`.
+   `-dev`. Its tcp and udp ports start off. Name every port that a person has to
+   switch: a tcp or udp port on, the port of the app's own sign-in Public.
 
 ## Checking the app on a device
 
@@ -391,6 +394,12 @@ complete reference.
 - **Reach a device's web UI through its tunnel.** Declare the port in
   port-template.yml, write the URL from `getRemoteAccessUrlForPort` into a table,
   and bind widget-embed to it. Never hard-code a device's address, port or URL.
+- **Users have IronFlock accounts, or the app signs them in itself.** An app takes one
+  of the two ways, and the design names it. With IronFlock accounts, every save on the
+  board carries the account id, the roles are the app's own, and its code checks them.
+  A sign-in of the app's own cannot use the private tunnel: the port has to be switched
+  Public, the app then checks every request and every websocket itself, and the README
+  tells the installer to switch the port. app-users.md has the rules.
 - **One colour, one meaning.** The look's four state colours mark ok,
   warning, alarm and idle, with the same value on every widget. The board's chrome
   stays quiet, what people click may take one accent colour, chart series take
@@ -426,7 +435,7 @@ complete reference.
   page without that menu gets a widget-navbutton with the route. Do not count on
   Studio's own close button: it is an emergency exit, hidden at first and then on
   top of the tiles. Keep no tile free for it, and name no page at the board's root
-  `close`.
+  `close`, nor `invite`, which is a reserved link too (app-users.md).
   Never put two widget-navbars on top of each other: two rows of tabs confuse
   users. Make one of them a widget-sidenav, usually the main menu, and keep the
   navbar for the open entity's tabs.

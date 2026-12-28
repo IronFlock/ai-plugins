@@ -76,6 +76,29 @@ data:
         - {id: answer_key, name: Request, description: "Table and ID of the request, as machine_reports:<report_id>", dataType: string}
         - {id: result, name: Result, description: "applied, refused or incomplete", dataType: string}
         - {id: reason, name: Reason, description: What the person is told, dataType: string}
+    - tablename: invited_people
+      description: One row per person invited from the board, written by the link /invite.
+      private: true
+      maintainLatestFlagFor: [account_id]
+      columns: &invited
+        - {id: tsp, name: Timestamp, description: Time of the invitation (UTC), dataType: timestamp}
+        - {id: account_id, name: Account, description: Account id of the invited person, dataType: string}
+        - {id: email, name: E-mail, description: Address the person was invited with, dataType: string}
+        - {id: invited, name: Invited, description: Whether the account is new, dataType: boolean}
+    - tablename: invited_guests
+      description: The same columns, in a table no board uses.
+      private: true
+      columns: *invited
+    - tablename: invited_openly
+      description: The same columns, in a table that is not private.
+      columns: *invited
+    - tablename: invited_wrongly
+      description: The row about an invited person does not fit into it.
+      private: true
+      columns:
+        - {id: tsp, name: Timestamp, description: Time of the invitation (UTC), dataType: timestamp}
+        - {id: account_id, name: Account, description: Account id of the invited person, dataType: numeric}
+        - {id: email, name: E-mail, description: Address the person was invited with, dataType: string}
     - tablename: machine_photos
       description: Photos of machine reports, one row per photo.
       maintainLatestFlagFor: [photo_id]

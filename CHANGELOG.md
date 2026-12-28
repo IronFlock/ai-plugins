@@ -6,6 +6,14 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates` teaches the two ways an app can identify its users: by their IronFlock accounts, or with a sign-in of the app's own. For the second it says clearly that the port has to be switched Public, that the app then checks every request and every websocket itself, that the board is not the place for these users, and that the app's README tells the installer to switch the port. The new reference is `app-users.md`. The interview before a new app asks who the users are and how they sign in, and the design names the way that was chosen.
+- It describes the new reserved board link `/invite`: a menu entry or a button that opens a dialog, in which a person gives somebody access to the app by e-mail address. Somebody without an account gets an e-mail and makes one. With `/invite?table=<table>` the app learns who was invited, from a row in a private table of its own. An IronFlock release that has the link is needed; an older one opens the board's home page instead.
+- The `ironflock-templates` validator knows `/invite` and checks the table it names. A table that does not exist, that is a transform, or that lacks one of the columns `account_id`, `email` and `invited` in the right type is an error. A table that is not `private: true`, although it holds e-mail addresses, and one that no widget on the board uses are warnings. It also says so when a link is nearly right, such as `/invite/`, and when the board has a page of its own named `invite`, which the link would open instead: an error where a link names a table, a warning otherwise.
+- `ironflock-templates` and `ironflock-dev-run` say which ports start switched on. The http and https ports of an app do. A tcp or udp port always starts switched off, after an install and in a development run, until a person with the "Manage network" right on the device switches it on, and the app's README tells the installer so. In a development run, switching a port off, on or Public takes the "Develop" and the "Manage network" right, both. An IronFlock release that has these changes is needed; an older one also switches tcp and udp ports on at the install.
+- The starter app has a section on users and sign-in in its design, and its README has a place for the ports a person has to switch.
+
 ## 1.1.49 - 2026-12-25
 
 - The `ironflock-templates` validator reports a widget version that YAML reads as a number, such as `version: 1.10`, which would become 1.1, as an error. Three numbers without quotes, such as `1.10.0`, are text and stay fine.

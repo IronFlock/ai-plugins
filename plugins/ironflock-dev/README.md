@@ -50,8 +50,8 @@ environment.
   it, and which entities it deals with. The tables, lists, forms and pages
   are built from that entity model;
 - the architecture: where each kind of data goes, how a device follows what
-  users set on the board, and how a web UI that a device serves is embedded
-  in the board;
+  users set on the board, how a web UI that a device serves is embedded
+  in the board, and the two ways an app can identify its users;
 - a starter app and `new_app.py`, which scaffolds a new app from it, with a
   `design/` folder that records the app's purpose, entities and board;
 - a design step for the board: who looks at it and where, one meaning per

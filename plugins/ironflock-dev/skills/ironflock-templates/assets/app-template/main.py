@@ -151,7 +151,8 @@ async def announce() -> None:
     deleted: False brings back a device a user deleted on the board, now that it
     runs the app again. The state rows leave the column out, so they keep a
     deletion in force. A development run writes the URL of its own tunnel, which
-    ends in -dev and only users with the Develop privilege on the device can open."""
+    ends in -dev and only users with the Develop privilege on the device can open,
+    unless the port is switched Public."""
     url = flock.getRemoteAccessUrlForPort(UI_PORT)
     await flock.append_to_table("devices", {
         "tsp": now(), "device_id": DEVICE_ID, "device_name": DEVICE_NAME,

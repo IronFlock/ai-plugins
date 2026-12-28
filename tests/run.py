@@ -32,6 +32,9 @@ Then the starter app: assets/app-template must produce no findings at all, and
 scripts/new_app.py must scaffold an app from it that keeps no trace of the
 starter's name, produces no findings either, and is never overwritten.
 
+Then an app with two boards: a table the link /invite names on one of them may be
+shown by the other.
+
 Then privileged access: scripts/compose_privileges.py must classify every case
 of privileged-compose-fixture.json (a byte-identical copy of the test vectors
 the platform and the device agent share) exactly as its `features` say, and
@@ -158,6 +161,27 @@ def check_starter() -> list[str]:
         problems += [f"unexpected {lvl} {path}: {msg}" for lvl, path, msg in validate(dest, "the scaffolded app")]
         if subprocess.run(new_app, capture_output=True, text=True).returncode == 0:
             problems.append("new_app.py wrote into an existing app")
+    return problems
+
+
+def check_two_boards() -> list[str]:
+    """Problems with a table that the link /invite names on the board for phones and
+    that only the desktop board shows: a widget on either board is enough."""
+    link = "{layout_id: invite, package_name: widget-navbutton, version: 1.1.0, chartconfig: {title: $str:Invite, route: '$str:/invite?table=invited_people'}}"
+    label = ("{layout_id: people, package_name: widget-label, version: 1.0.0, chartconfig: {text: {valueRef: "
+             "{tablename: invited_people, column: email, queryParams: {limit: 1}}}}}")
+    layout = "layout: {gridLayout: [{id: %s, x: 0, y: 0, w: 48, h: 64}]}\n"
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "app"
+        shutil.copytree(ROOT / "app", app)
+        write(app, ".ironflock/mobile-board-template.yml", f"name: phones\nwidgets: [{link}]\n" + layout % "invite")
+        for desktop, wanted in ((False, True), (True, False)):
+            if desktop:
+                write(app, ".ironflock/board-template.yml", f"name: desk\nwidgets: [{label}]\n" + layout % "people")
+            reported = any("no widget on the board uses 'invited_people'" in msg for _, _, msg in validate(app, "two boards", "--offline"))
+            if reported != wanted:
+                problems.append(f"{'with' if desktop else 'without'} a desktop board that shows the table: {'no ' if wanted else 'a '}warning about it")
     return problems
 
 
@@ -756,6 +780,11 @@ def main() -> int:
         failed += bool(problems)
     problems = check_starter()
     print(f"{'ok  ' if not problems else 'FAIL'} starter app and new_app.py")
+    for problem in problems:
+        print(f"     {problem}")
+    failed += bool(problems)
+    problems = check_two_boards()
+    print(f"{'ok  ' if not problems else 'FAIL'} /invite over two boards")
     for problem in problems:
         print(f"     {problem}")
     failed += bool(problems)

@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A board with a page of its own named invite: a link with a table was meant to
+# invite, but opens that page. One error says so, on the first such link. A page named
+# invite further down (/people/invite) takes nothing away.
+# offline: checks where the links lead, not the widgets' settings
+# expect: ERROR widgets[0].chartconfig.navItems[2].route :: the board has a page /invite of its own
+# expect-none: widgets[0].chartconfig.navItems[1].route
+# expect-none: layout
+# expect-none: layout.subRoutes.invite
+# expect-none: layout.subRoutes.people.subRoutes.invite
+name: inviting-own-page
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      version: 1.1.1
+      chartconfig:
+          title: $str:Plant
+          navItems:
+              - {label: $str:People, route: $str:/people}
+              - {label: $str:Page, route: $str:/invite}
+              - {label: $str:Invite, route: '$str:/invite?table=invited_people'}
+              - {label: $str:Below, route: $str:/people/invite}
+              - {label: $str:Close, iconName: $str:close, route: $str:/close}
+layout:
+    gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]
+    subRoutes:
+        invite: {gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]}
+        people:
+            gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]
+            subRoutes:
+                invite: {gridLayout: [{id: menu, x: 0, y: 0, w: 96, h: 64}]}

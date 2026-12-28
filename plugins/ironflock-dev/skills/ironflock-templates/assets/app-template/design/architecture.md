@@ -46,12 +46,23 @@ One writer per table. Every row has a `tsp`.
 5. **Errors:** a device that cannot read its machine reports it with
    `report_error`; the board's toast shows it.
 
+## Users and sign-in
+
+- **The way:** IronFlock accounts. The app has no sign-in of its own; the live view
+  sits behind the private tunnel, and its port is not switched Public.
+- **Roles:** none. Whoever may use the app may change the limit, and each row of
+  `settings` keeps in `authid` who did. Roles would go into a private table that
+  only the app's code writes, never one that a widget is bound to.
+- **New users** are invited into the project, because the live view needs access to
+  the device.
+
 ## Parameters, ports and tunnels
 
 - `SAMPLE_INTERVAL` (`.ironflock/env-template.yml`): seconds between readings,
   per device, 1 to 60, default 5. The same default is in `main.py`.
 - Port 8080 (`.ironflock/port-template.yml`, `UI_PORT` in `main.py`): the live
-  view. A production install opens a remote-access tunnel for it; `main.py`
+  view. A production install switches on a remote-access tunnel for it, as for
+  every http port (a tcp or udp port would start off); `main.py`
   writes the tunnel's URL into `devices.ui_url`, and the board embeds that URL
   on each device's page. A development run gets a private tunnel ending in
   `-dev`.

@@ -72,6 +72,14 @@ device is offline, report that.
 - **Start or stop.** A successful development build leaves the app stopped.
   When asked to start or stop it, use `set_app_state` with explicit
   `stage: "DEV"` and only the selected device.
+- **Know which ports are open.** The run's http and https ports start switched on, with
+  a tunnel that only users with the Develop privilege on the device can open. Its tcp
+  and udp ports start off, because nothing asks for a login in front of them; until one
+  is on, the app finds no remote address for it. Switching a run's tunnel on or off, or
+  a port Public to try out the app's own sign-in, takes the Develop and the "Manage
+  network" privilege on the device, both. No tool does it: name the port and ask
+  the user to switch it in Studio. The switches keep their setting from run to run, so
+  say also when a port can be switched back.
 - **Run an app tool.** To create a demo connection through the collector,
   for example, call `list_app_tools` with `app_key`, `swarm_key` and explicit
   `stage: "DEV"`. Choose the tool whose description and argument schema match
