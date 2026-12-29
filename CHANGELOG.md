@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.53 - 2026-12-29
 
 - `ironflock-templates` describes the calls of the app's own file storage, in the new section "Storing files" of `app-architecture.md`: every call in Python, the names in JavaScript, Go and .NET, the errors, the sizes and which keys are allowed. `FileStoreError` is not a `RuntimeError`, so code that has to keep running catches both.
 - It says that the file namespace `default` is gone once the app declares a namespace of its own, and which errors a call without a `namespace` then gives.
