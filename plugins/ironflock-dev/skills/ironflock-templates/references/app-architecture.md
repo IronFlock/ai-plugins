@@ -157,7 +157,8 @@ only what the request leaves open, and wait:
   - what the devices do on their own, and what waits for a user's decision;
   - what must be seen at a glance, what should raise an alarm, and how long
     data is kept;
-  - whether a device serves a web page of its own, and who may open it;
+  - whether a device serves a web page of its own, who may open it, and whether
+    the page has to know who is signed in (app-users.md);
   - **whether an AI agent helps, and what it has to know.** Suggest one, as a
     conclusion from the answers, where users would ask why something happened
     or what to do next: "when a machine stops, the operator could ask why and
@@ -957,10 +958,17 @@ Rules for the page:
   IronFlock and have access to the device open it, unless a user switches the port
   to Public. On the device's network it is open to everyone at
   `http://DEVICE_LAN_IP:DEVICE_PORT_FOR_<port>`. Show nothing there that the
-  plant's network may not see, and require a login of your own for anything that
-  changes state. For people who have only a login of the app, the tunnel is no
-  way in: the port has to be Public, and the app then checks every request and
-  every websocket itself (app-users.md, "The app's own sign-in").
+  plant's network may not see. Anything that changes state needs a person the app
+  knows: somebody signed in to IronFlock (next rule), or a login of your own. For
+  people who have only a login of the app, the tunnel is no way in: the port has
+  to be Public, and the app then checks every request and every websocket itself
+  (app-users.md, "The app's own sign-in").
+- **Who is signed in.** Behind the private tunnel the page's server reads the person's
+  account id with `get_signed_in_account` (Python) or `getSignedInAccount`
+  (JavaScript), `ironflock` 1.13.0 and later, on every request. On the plant network
+  and on a Public port nobody is signed in, and the page has to work for that too.
+  app-users.md, "Who is signed in on the app's own page", has an example and the
+  rules; read them before you build such a page.
 - **Relative URLs.** Load assets, call the API and open the websocket relative to
   the page, so it works on the device's network, through the tunnel and behind a
   reverse proxy path.
@@ -1074,7 +1082,9 @@ network or scrapped, so neither the device nor the app can tell "offline" from
 8. Each served port is declared in port-template.yml, its URL comes from
    `getRemoteAccessUrlForPort` and is written to a table, and the board embeds it
    from there. README.md names every port the installer has to switch: a tcp or
-   udp port on, the port of the app's own sign-in Public.
+   udp port on, the port of the app's own sign-in Public. A page that needs to know
+   the person asks the SDK on every request and treats a visitor from the plant
+   network as not signed in (app-users.md).
 9. A Compose app follows the rules above: no `env_file:`, no `profiles:`, no
    `${VAR}` host ports, named volumes for files, and only the ports users need
    published.

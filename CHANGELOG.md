@@ -6,6 +6,10 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## 1.1.51 - 2026-12-29
+
+- `ironflock-templates` describes how a page the app serves itself reads who is signed in to IronFlock, with `get_signed_in_account` in Python and `getSignedInAccount` in JavaScript, and what the app has to take care of. A visitor from the plant network, and everybody on a port that is switched Public, counts as not signed in. It also describes how an app gets the names of its users from their account ids, in Python, JavaScript, Go and .NET. The reference `app-users.md` has a page in Python and in JavaScript that greets the person by name. Both need the IronFlock SDK 1.13.0 and IronFlock 1.7.56, or later.
+
 ## 1.1.50 - 2026-12-29
 
 - `ironflock-templates` teaches the two ways an app can identify its users: by their IronFlock accounts, or with a sign-in of the app's own. For the second it says clearly that the port has to be switched Public, that the app then checks every request and every websocket itself, that the board is not the place for these users, and that the app's README tells the installer to switch the port. The new reference is `app-users.md`. The interview before a new app asks who the users are and how they sign in, and the design names the way that was chosen.

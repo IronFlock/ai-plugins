@@ -11,6 +11,8 @@ and the tables follow from it.
 - [IronFlock accounts](#ironflock-accounts): who saved a row, roles, the app's own pages
   - [A link that invites a person](#a-link-that-invites-a-person): `/invite`
   - [Telling the app who was invited](#telling-the-app-who-was-invited): its table
+  - [Who is signed in on the app's own page](#who-is-signed-in-on-the-apps-own-page): the SDK function, an example, the rules
+  - [Names of the app's users](#names-of-the-apps-users): from account ids to names
 - [The app's own sign-in](#the-apps-own-sign-in): the port is Public, the app checks everything
 - [What to write down](#what-to-write-down): the design and the README
 
@@ -20,7 +22,7 @@ and the tables follow from it.
 |---|---|---|
 | Who the user is | the signed-in IronFlock account | whatever the app decides: its own users, passwords, a company login |
 | The app's board | every save carries the account id | open only to people with an IronFlock account, so it is not the surface for the app's own users |
-| The app's own pages | behind the private tunnel | on a port that is switched Public; the app checks every request itself |
+| The app's own pages | behind the private tunnel; the SDK tells the app who is signed in | on a port that is switched Public; the app checks every request itself |
 | New users | the `/invite` link, or an invitation into the project | the app's own business |
 | Roles | the app's own, kept in its tables | the app's own |
 
@@ -56,8 +58,10 @@ that these users never see the board.
 - **The app's own pages** sit behind the private tunnel, which opens only for people
   who are signed in to IronFlock and have access to the device. Somebody who may
   only open the app's board cannot open them: invite people who need these pages into
-  the project. On the device's own network the tunnel does not protect them
-  (app-architecture.md, "Web UIs on the device").
+  the project. The app can read who is signed in on them
+  ([below](#who-is-signed-in-on-the-apps-own-page)). On the device's own network the tunnel
+  does not protect them, and nobody is signed in there (app-architecture.md, "Web UIs on
+  the device").
 
 ### A link that invites a person
 
@@ -126,7 +130,8 @@ the invitation, the way a form of the board saves a row:
   of a form. Only its `authid`, the account of the person who invited, is vouched for by the
   platform. Before the app's code makes a user record or gives a role, it checks
   that this account may manage the app's users.
-- **The person's name is not in the row:** before the sign-up they have none.
+- **The person's name is not in the row:** before the sign-up they have none. Afterwards the
+  app can ask for it ([Names of the app's users](#names-of-the-apps-users)).
 - The app follows the table like any other the board writes (app-architecture.md,
   "Following what the board writes") and keeps its users and their roles in a table of its
   own, so that each table has one writer.
@@ -136,6 +141,176 @@ their first save.
 
 The validator checks the link: that the table exists, has the three columns and is
 private, that a widget uses it, and that no page of the board has the link's name.
+
+### Who is signed in on the app's own page
+
+A page the app serves itself on an http or https port can read who opened it. The private
+tunnel adds a signed proof of the account to each request, and an SDK function checks it:
+`await flock.get_signed_in_account(request.headers, 8080)` in Python,
+`await flock.getSignedInAccount(req.headers, 8080)` in JavaScript. It returns the account id
+as a string, the same value as `authid` on the rows this person saves on the board, or
+`None` / `null` when nobody is signed in.
+
+**Needs `ironflock` 1.13.0 and IronFlock 1.7.56, both or later.** Raise the version in
+`requirements.txt` or `package.json`; the starter app has an older one. Go and .NET do not have
+this function: let a Python or JavaScript service of the app serve such a page.
+
+**Nobody is signed in** for a visitor from the plant network, on a port that is switched
+Public, before the app is connected, and on a platform that signs no proofs. That is a
+normal state, not an error. Such a visitor sees only what everybody who can reach
+the page may see, and the app refuses them what only a signed-in person may do.
+
+The proof holds the account id and nothing else. For the name, ask the function in
+[Names of the app's users](#names-of-the-apps-users). This page greets the person by name.
+In Python, in the starter's `main.py`, where `flock` is the app's `IronFlock` and this `page`
+takes the place of the starter's:
+
+```python
+import html
+import os
+import time
+
+from aiohttp import web
+
+UI_PORT = 8080  # the port in .ironflock/port-template.yml
+# Only the boards may show the page in a frame: in the Studio the device belongs to, and in
+# the cloud's Studio, through which the boards of an appliance can be opened too.
+FRAMES = " ".join(filter(None, ["frame-ancestors 'self'", os.environ.get("STUDIO_URL"),
+                                "https://studio.ironflock.com"]))
+names: dict[str, tuple[str, float]] = {}  # account id -> (name, when to ask again)
+
+
+async def name_of(account: str) -> str:
+    """The person's name, only to show it. Empty when there is none."""
+    name, ask_again = names.get(account, ("", 0.0))
+    if time.monotonic() >= ask_again:
+        wait = 3600
+        try:
+            people = await flock.get_user_names([account])
+            name = (people[0]["firstname"] or people[0]["username"]) if people else ""
+        except Exception as error:  # the page works without the name
+            print(f"No name now: {error}")
+            wait = 60
+        names[account] = (name, time.monotonic() + wait)
+    return name
+
+
+async def page(request: web.Request) -> web.Response:
+    account = await flock.get_signed_in_account(request.headers, UI_PORT)
+    if account is None:
+        text = "Nobody is signed in."
+    else:
+        text = f"Hello {html.escape(await name_of(account)) or 'there'}!"
+    return web.Response(text=f"<!doctype html><p>{text}</p>", content_type="text/html",
+                        headers={"Content-Security-Policy": FRAMES})
+```
+
+In JavaScript, on Node.js 22.3 or later, as a whole program (an ES module: `server.mjs`, or
+`"type": "module"` in `package.json`):
+
+```js
+import { createServer } from "node:http";
+import { IronFlock } from "ironflock";
+
+const UI_PORT = 8080; // the port in .ironflock/port-template.yml
+const FRAMES = `frame-ancestors 'self' ${process.env.STUDIO_URL ?? ""} https://studio.ironflock.com`;
+const flock = new IronFlock();
+const names = new Map(); // account id -> { name, askAgain }
+
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// The person's name, only to show it. Empty when there is none.
+async function nameOf(account) {
+  const known = names.get(account);
+  if (known && Date.now() < known.askAgain) return known.name;
+  let name = known?.name ?? "";
+  let wait = 3_600_000;
+  try {
+    const [person] = await flock.getUserNames([account]);
+    name = person ? person.firstname || person.username : "";
+  } catch (error) { // the page works without the name
+    console.warn("No name now:", error);
+    wait = 60_000;
+  }
+  names.set(account, { name, askAgain: Date.now() + wait });
+  return name;
+}
+
+createServer(async (req, res) => {
+  const account = await flock.getSignedInAccount(req.headers, UI_PORT);
+  const text = account ? `Hello ${escapeHtml(await nameOf(account)) || "there"}!` : "Nobody is signed in.";
+  res.setHeader("Content-Security-Policy", FRAMES);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end(`<!doctype html><p>${text}</p>`);
+}).listen(UI_PORT, "0.0.0.0");
+
+process.on("SIGTERM", () => process.exit(0)); // so that stopping the app is quick
+await flock.start();
+```
+
+Rules for such a page:
+
+- **Check every request**, also those of the page's API. Never keep the account for the next
+  request, and make no login cookie of your own from it: the person at a shared terminal
+  changes.
+- **A websocket is checked once**, with the headers of its upgrade request. Close it after
+  about an hour and let the page connect again, because a sign-out does not end it.
+- **Read the account only from the function**, never from the header itself. On the plant
+  network anybody can send any header.
+- **Give the function the port as port-template.yml declares it**, never one taken from the
+  request, and the headers as they are, not a copy as a `dict`.
+- **Never change anything on a `GET`.** A link on another website can cause one in the
+  person's name.
+- **Forbid other sites to frame the page**, with the `Content-Security-Policy` header of the
+  examples. Without it, another site can make people click on something they do not see.
+- **Serve the page and its API on one port.** Requests from the page to another port of the
+  app carry no proof.
+- **Never log, store or pass on the header**, and never send it back to the page. It is no
+  unique number either. A web server of your own in front of the app's code hands it on
+  as it is.
+- **The account says who it is, not what they may do.** Check the app's own roles, as for a
+  row the board saves.
+- **Rows the app's code writes for this person** have the device's `authid`, not theirs. Write
+  the account id into a column of its own, of the type `string`.
+- In Python, call the function on the event loop the `IronFlock` runs on. From another
+  thread, such as a Flask view, use
+  `asyncio.run_coroutine_threadsafe(flock.get_signed_in_account(request.headers, 8080), loop).result()`.
+
+When nobody is signed in although the page was opened through the tunnel, look at the app's
+log: the SDK writes the reason there now and then. One reason is a device whose clock is
+more than one minute behind or three minutes ahead.
+
+### Names of the app's users
+
+The app knows people by their account ids: the `authid` of the rows they saved, or the person
+signed in on its page. The SDK gives the names for them, from `ironflock` 1.13.0 with
+IronFlock 1.7.56 on:
+
+| Language | Call | A person's entry |
+|---|---|---|
+| Python | `await flock.get_user_names(["17", "18"])` | a dict with `account_id`, `username`, `firstname`, `lastname`, `pending` |
+| JavaScript | `await flock.getUserNames(["17", "18"])` | an object with the same fields |
+| Go | `ifl.GetUserNames(ctx, []string{"17", "18"})` | `AccountID`, `Username`, `Firstname`, `Lastname`, `Pending` |
+| .NET | `await ironflock.GetUserNamesAsync(["17", "18"])` | `AccountId`, `Username`, `Firstname`, `Lastname`, `Pending` |
+
+- **It answers only for people who can open the app**, and with names only, never with an
+  e-mail address. An id without an entry is no error: the account cannot open the app, was
+  deleted or never existed. So hand over the `authid` values of the rows as they are,
+  those of devices too. The entries come in no particular order: match them by the id.
+- **Every name can be empty.** `pending` is true while an invited person has not signed up, and
+  all their names are empty until then. Have a text for a person without a name.
+- **A name is for showing.** It never decides who somebody is or what they may do: that is the
+  account id. People can change their names.
+- **Keep the names in a table of the app** when it needs them often, for example in a column
+  beside the role, written by the app's code only. A board shows names from there. The SDK
+  keeps none. Ask when the app meets an id it does not know, and again now and then, because
+  names change and people lose access.
+- **Not on every page view.** The platform takes 120 calls a minute from one app in a project,
+  all its devices together. One call can ask for many ids.
+- **The call can fail**, for example at that limit, or on a platform or with a device agent that
+  is too old for it. Go on without the name and ask again later.
+- In the explore project of the IronFlock cloud, which every new user can open, the answer is
+  always empty. An app that is shown there has to work without names.
 
 ## The app's own sign-in
 
@@ -150,7 +325,7 @@ authentication. Tell the user what that means before you build it:
   the sign-in page. A route without a check, such as an API call the page makes or a file
   it loads, is open to everybody.
 - **It cannot use the tunnel with the IronFlock sign-in**, and the two ways do not mix on one
-  port.
+  port. On a Public port the SDK's function for the signed-in person finds nobody.
 - **The board is not the surface for these users**, because it opens only for people with an
   IronFlock account. Build what they need into the app's own pages. The people who run the
   app can still use the board, with their IronFlock accounts.
@@ -169,7 +344,8 @@ Passwords go into a `secret: true` column and are compared with `verify_secret`
 
 - **`design/architecture.md`**, "Users and sign-in": which of the two ways the app takes and why,
   its roles, who the first admin is, where the roles are kept and which code checks
-  them, and how a new user gets in.
+  them, and how a new user gets in. Where a page of the app's own reads who is signed in:
+  what it does with that, and what a visitor from the plant network gets.
 - **`README.md`**, for the people who install the app. With IronFlock accounts: who invites
   people and where, and that somebody who needs the app's own pages is invited into the
   project. With the app's own sign-in: which port to switch Public, on each device, and
