@@ -103,7 +103,8 @@ tunnels and embedded in the board. It holds:
   follows what users set on the board, device functions and topics, what the
   device agent does with a container or a Compose stack, and web UIs on devices;
 - the two ways an app can identify its users: their IronFlock accounts, with a link
-  on the board that invites people, or a sign-in of the app's own on a public port;
+  on the board that invites people, or a sign-in of the app's own on a public port,
+  and how a page the app serves itself reads who is signed in and shows their name;
 - a starter app, and `new_app.py`, which scaffolds a new app from it: a Python
   program that keeps each device's state and readings in tables, applies the
   settings users save on the board, and serves a live view that the board embeds,
@@ -289,7 +290,7 @@ plugins/ironflock-dev/
     │   ├── NOTICE, LICENSE-APACHE-2.0.txt  the licence of the adapted references
     │   ├── references/
     │   │   ├── app-architecture.md      how an app is built: the interview, entities, state, data flow, containers, web UIs
-    │   │   ├── app-users.md             users and sign-in: IronFlock accounts and /invite, or the app's own sign-in
+    │   │   ├── app-users.md             users and sign-in: IronFlock accounts, /invite, the signed-in person and names, or the app's own sign-in
     │   │   ├── board-template.md        board format basics, which board reference to read for which task, checklist
     │   │   ├── board-design.md          the brief, what goes where, colours, the look and its presets
     │   │   ├── board-route-tree.md      the pages and routes, following the entities

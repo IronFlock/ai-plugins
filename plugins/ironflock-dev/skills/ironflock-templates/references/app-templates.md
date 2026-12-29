@@ -216,6 +216,9 @@ as remote-access tunnels:
   development run. The tunnel stays private (IronFlock login or account API key)
   unless the port is switched Public. That of a development run opens only for users
   with the Develop privilege on the device, from the IDE's side menu.
+- **Behind the private tunnel of an `http` or `https` port the app can read who is signed
+  in**, with a function of the SDK. On a Public port it finds nobody
+  ([app-users.md](app-users.md), "Who is signed in on the app's own page").
 - **A `tcp` or `udp` port always starts switched off**, because its tunnel is a raw
   port with no login in front: at every install, in a development run, and when an
   update or a new build brings a port that was not there. A person with the

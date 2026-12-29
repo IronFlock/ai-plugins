@@ -172,7 +172,7 @@ in it is described.
    | Buttons in the rows of a table, or a button that shows only in some states | board-bindings.md ("Buttons that follow the data"), board-interaction.md |
    | A filter dropdown or a date range | board-bindings.md for wiring, board-layout-style.md for placement and the tile background |
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
-   | Know who the users are: roles, a sign-in of the app's own, inviting people from the board | [references/app-users.md](references/app-users.md), "Answering what the board writes" in app-architecture.md |
+   | Know who the users are: roles, who is signed in on a page the app serves itself, people's names, a sign-in of the app's own, inviting people from the board | [references/app-users.md](references/app-users.md), "Answering what the board writes" in app-architecture.md |
    | Let board users talk to an AI agent (widget-aichat) | "AI chat tiles" in board-template.md, then "AI conversations" in app-architecture.md for the conversation row, the tables and the code |
    | Build or change the board for phones (`mobile-board-template.yml`) | board-mobile.md and [references/example-mobile-board.yml](references/example-mobile-board.yml), then the references of the task as for the desktop board, and board-look.md with a `mobile` page |
 
@@ -396,7 +396,8 @@ complete reference.
   and bind widget-embed to it. Never hard-code a device's address, port or URL.
 - **Users have IronFlock accounts, or the app signs them in itself.** An app takes one
   of the two ways, and the design names it. With IronFlock accounts, every save on the
-  board carries the account id, the roles are the app's own, and its code checks them.
+  board carries the account id, the roles are the app's own, and its code checks them. A
+  page the app serves itself reads the signed-in person with a function of the SDK.
   A sign-in of the app's own cannot use the private tunnel: the port has to be switched
   Public, the app then checks every request and every websocket itself, and the README
   tells the installer to switch the port. app-users.md has the rules.
