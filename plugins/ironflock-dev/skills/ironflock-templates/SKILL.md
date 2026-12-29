@@ -174,6 +174,7 @@ in it is described.
    | Show a device's web UI | board-bindings.md ("Embedding a web UI the app serves"), board-navigation.md |
    | Know who the users are: roles, who is signed in on a page the app serves itself, people's names, a sign-in of the app's own, inviting people from the board | [references/app-users.md](references/app-users.md), "Answering what the board writes" in app-architecture.md |
    | Let board users talk to an AI agent (widget-aichat), by voice, with answers as buttons, or so that it opens pages of the board | "AI chat tiles" in board-template.md with "A chat that leads people through a task", then "AI conversations" in app-architecture.md for the conversation row, the tables, the code and who is asking; "ai-template.yml" in app-templates.md for the agent |
+   | Store files from the app's code, or read files people uploaded | "Storing files" in app-architecture.md |
    | Turn a recording into text (a voice note, a handover) | "Text from a recording" in app-architecture.md |
    | Build or change the board for phones (`mobile-board-template.yml`) | board-mobile.md and [references/example-mobile-board.yml](references/example-mobile-board.yml), then the references of the task as for the desktop board, and board-look.md with a `mobile` page |
 

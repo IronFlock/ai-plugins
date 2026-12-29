@@ -61,7 +61,8 @@ data:
   (`widget.py <pkg> --path dataseries.data`). For an array of objects it is an
   object. For an array of arrays, such as doughnut `sections`, it is a list.
 - **Leaves are column ids or json paths**, or prefixed constants such as
-  `iconName: $str:settings`. Only properties of the item are allowed.
+  `iconName: $str:settings`. Only properties of the item are allowed. A path goes
+  through objects only, not into a list ("JSON columns" below).
 - **Rows arrive oldest first.**
 - **`pivot` splits the rows** into one series, gauge or doughnut per distinct
   value. For example, `pivot: machine_id` draws one line per machine. Gauges and
@@ -70,6 +71,35 @@ data:
   nested rings; bind the same pivot column on every slice of its format.
 - **`limit` is required.** Charts usually want 500 to 3000; a list of entities as
   many as you expect.
+
+### JSON columns
+
+- **A path reads one field of an object**: `payload.sensor.value`. Bind such a path for each
+  value you want to show. A widget-table shows it like the value of any other column.
+- **A path cannot pick an entry of a list.** `attachments[0].name` stays empty when a table
+  is read, although `attachments` holds a list.
+- **A whole json column is not readable in a widget-table.** An object shows as
+  `[object Object]`, a list of objects as that text once per entry, and a list of texts as
+  the texts without a space between them. A widget-markdown shows the raw JSON.
+
+To show a list, such as the files in `attachments` of `ai-messages`, make a transform that
+turns it into rows or into a text, and bind the widget to that. This one gives a row per file:
+
+```yaml
+- tablename: attached_files
+  private: true                        # the conversations are private as well
+  materialize: false
+  schedule: "*/5 * * * *"
+  sql: |
+    SELECT m.tsp, m.message_id, f->>'name' AS file_name, f->>'type' AS file_type
+    FROM "ai-messages" m, jsonb_array_elements(m.attachments) f
+    ORDER BY m.tsp DESC
+  columns:
+    - {id: tsp, name: Time, description: When the person sent the file (UTC), dataType: timestamp}
+    - {id: message_id, name: Message, description: ID of the message with the file, dataType: string}
+    - {id: file_name, name: File, description: Name of the file, dataType: string}
+    - {id: file_type, name: Type, description: "MIME type, such as image/jpeg", dataType: string}
+```
 
 ### queryParams
 
@@ -139,6 +169,8 @@ filterAnd:
 - **From a filter widget:** `useFilter: true`, where `value` is the URL parameter
   name, i.e. a filter-dropdown's `parameterKey`. When the parameter is absent, the
   filter is dropped, so the widget shows everything.
+- **To show the parameter or the segment itself as text**, see "Showing a URL parameter
+  as text" below.
 - **OR logic:** `{combinator: OR, filters: [ ... ]}`.
 - **A filter that is off until the user switches it on.** An unset `useFilter`
   parameter removes its predicate, also inside a group. So put the switchable
@@ -347,7 +379,7 @@ always holds.
 | widget-table (1.6.0): columns of type `action`, `button`, `edit`, `switch` | the row's `format` | a column of the same table |
 | widget-toolbar (1.2.0) | the entry of `tools` | a valueRef |
 | widget-form (2.6.0): the button that opens it, not with `openParameter` | the top level | a valueRef |
-| widget-navbar (after 1.3.0) and widget-sidenav (after 1.2.0): an entry of the menu, `visibleWhen` only | the entry of `navItems`, or `format` when a table fills the menu | a valueRef; in `format` a column of the same table |
+| widget-navbar (1.4.0) and widget-sidenav (1.3.0): an entry of the menu, `visibleWhen` only | the entry of `navItems`, or `format` when a table fills the menu | a valueRef; in `format` a column of the same table |
 
 - **In a `format`, `oneOf` needs `$str:`.** Without it the list is read as
   the name of a column, and the whole table or menu does not load.
@@ -468,6 +500,33 @@ only to make it shorter.
 
 A field of a form can filter the list of another field the same way
 (`parameterKey`, board-forms.md, "Lists and fields that follow another field").
+
+### Showing a URL parameter as text
+
+- **The record the parameter names:** bind its name, or its key, with the filter
+  `useFilter: true`, as the other widgets of the page do. This is the usual way: people read
+  "Press 1", not a key.
+- **The filter shows its own value.** A widget-filter-dropdown, a widget-filter-calendar and
+  a widget-toolbar tool with a `parameterKey` show what is chosen, so a page with one of
+  them needs no second text.
+- **The bare value** is filled in only inside the `format` of a tableRef: a constant with
+  `{{name}}` takes the parameter `name`, and one with `{segment-1}` the first segment of the
+  path. The table only has to have a row. In a widget-markdown:
+
+  ```yaml
+  markdown: 'Period: **{{chosen}}**'
+  data:
+      tableRef:
+          tablename: devices                       # any table with at least one row
+          format: {label: $str:chosen, value: '$str:{{period}}'}
+          queryParams: {limit: 1}
+  ```
+
+  All of the card's `data` comes from this one binding, so give the text a card of its own.
+  Without the parameter in the address the card shows `{{period}}` as it is written, so use
+  it only on a page that is always opened with the parameter.
+- **In a widget's own texts `{{name}}` is not the parameter**, such as the `text` of a
+  widget-label, a `title` or the `markdown`.
 
 ### Names Studio keeps for itself
 

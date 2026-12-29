@@ -6,6 +6,20 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## Unreleased
+
+- `ironflock-templates` describes the calls of the app's own file storage, in the new section "Storing files" of `app-architecture.md`: every call in Python, the names in JavaScript, Go and .NET, the errors, the sizes and which keys are allowed. `FileStoreError` is not a `RuntimeError`, so code that has to keep running catches both.
+- It says that the file namespace `default` is gone once the app declares a namespace of its own, and which errors a call without a `namespace` then gives.
+- It corrects `create_conversation`: `agent` has no default, and `user` is a number, while account ids arrive as text. It also says how a development run gets a `user` that comes from a parameter.
+- It says what `transcribe_file` answers to a path that leaves the app's storage.
+- It says how a JSON column shows on a board, that a binding cannot pick an entry of a list, and how a transform shows such a list.
+- It describes how a card shows a URL parameter as text, and what a card says when a queue is empty (`missingRecord`).
+- It names the versions from which menus know `visibleWhen`: widget-navbar 1.4.0 and widget-sidenav 1.3.0.
+- It no longer asks for exactly one agent with `main: true`: an agent that is reached only from the board or the app's code needs none. The validator gives a warning where it gave an error.
+- What the agent says first in a chat tile (`openingPrompt`) is shown and no longer read aloud: in talk mode the first tap starts listening. An IronFlock release that has this change is needed; an older one reads it aloud at the first tap.
+- It says that a toolbar button counts fast repeated presses as one, from widget-toolbar 1.3.1 on, so an app needs no guard of its own. Another button of the same toolbar is not held back.
+- The starter app uses version 1.14.0 of the Python SDK, which has conversations from code, the call context and `transcribe_file`.
+
 ## 1.1.52 - 2026-12-29
 
 - `ironflock-templates` describes how an agent in a chat tile leads people through a task, in `board-template.md` ("A chat that leads people through a task"), with an example of the agent, the function, the tile and the page. The agent can speak first (`openingPrompt`), people can talk with it and hear its answers (`talkMode`, `talkPause`), a question with a few fixed answers stands in the tile as large buttons, and a tool can open a page of the board (`followRoutes`, and `ironflock_route` in what the tool returns). IronFlock 1.7.58 and widget-aichat 1.2.0, or later versions, are needed.

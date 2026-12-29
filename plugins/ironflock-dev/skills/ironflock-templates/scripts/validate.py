@@ -707,19 +707,21 @@ def topic_markings(tool: dict) -> tuple | None:
 
 def check_ai(doc: Doc, report: Report, data: DataModel, chat_agents: set[str] = frozenset()) -> None:
     """chat_agents: the agents a widget-aichat on the app's boards talks to.
-    They are reached from the board, so they need no main: true."""
+    They are reached from the board, so they need no main: true. Agents that only
+    the app's code starts need none either, which no template shows: so a warning."""
     if not isinstance(doc.data, dict):
         return
     agents = {k: v for k, v in doc.data.items() if isinstance(v, dict)}
     mains = [k for k, v in agents.items() if v.get("main")]
     if agents and not mains and not (chat_agents & set(agents)):
-        report.error(
+        report.warn(
             doc, [],
             "no agent has main: true, so the IronFlock assistant cannot reach any of them "
-            "(an agent that a widget-aichat on the board talks to needs no main: true)",
+            "(an agent that a widget-aichat on the board talks to, or that the app's code starts "
+            "with create_conversation, needs no main: true)",
         )
     elif len(mains) > 1:
-        report.warn(doc, [mains[1], "main"], "more than one main agent; normally exactly one is main")
+        report.warn(doc, [mains[1], "main"], "more than one main agent: the IronFlock assistant gets each as a tool of its own; normally one is enough")
     topics: dict[str, tuple[list, tuple]] = {}
     for name, agent in agents.items():
         tools = agent.get("tools") if isinstance(agent.get("tools"), dict) else {}

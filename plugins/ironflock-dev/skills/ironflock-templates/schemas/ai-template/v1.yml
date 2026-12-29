@@ -18,7 +18,9 @@ title: IronFlock AI Agent Template
 description: >
   Schema for defining 3rd-party AI agents that are registered as tools
   to the IronFlock router agent. A template file contains one or more
-  named agents. Exactly one agent should have main: true.
+  named agents. The agent the IronFlock assistant reaches has main: true;
+  normally that is one. An agent that is reached only from a chat tile on
+  the app's board, or that the app's code starts, needs none.
 
 type: object
 minProperties: 1

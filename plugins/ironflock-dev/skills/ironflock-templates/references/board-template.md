@@ -385,8 +385,9 @@ person's first message on.
   - That table is a plain log of conversations, **not an entity table**
     (no `maintainLatestFlagFor`): there, the scope columns would write a new
     latest row of the entity the page shows and overwrite its state.
-- **`fileNamespace`**: a namespace from `files.namespaces` in data-template.yml
-  (`default` when none are declared). The files people attach are then stored
+- **`fileNamespace`**: a namespace from `files.namespaces` in data-template.yml.
+  `default` exists only when none are declared, or when it is declared too
+  (app-architecture.md, "Storing files"). The files people attach are then stored
   there, the app finds them in `attachments` of `ai-messages`, and phones and
   tablets show a camera button. For photos the namespace has to take image
   types, such as `image/jpeg`. Only people who may write the app's data can
@@ -560,8 +561,9 @@ parameter: `{column: check_id, operator: '=', value: check, dataType: string, us
   has it under the role `opening`. So no password, key or internal remark in it. How many
   openings a person can have is in the table above; after that the tile shows its `greeting`.
   `{{variables}}` in it are not filled in. The language of the text sets the language of
-  the agent's first turn, so write it in the one people use IronFlock in: talk mode reads
-  the opening aloud in that one. Each opening is an agent run the project's owner pays,
+  the agent's first turn, so write it in the one people use IronFlock in. The opening is
+  shown and not read aloud: in talk mode it stands in large type, and the first tap on
+  the microphone starts listening. Each opening is an agent run the project's owner pays,
   also when nobody answers, so do not put it on a page that people only pass through.
   "New" shows the `greeting` instead, so give the tile one as well.
 - **All of this works on the app's own board and its development board, with one of
