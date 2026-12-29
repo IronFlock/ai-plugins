@@ -34,6 +34,7 @@
 # expect-none: widgets[7].chartconfig.columns[0].values.tableRef.queryParams.filterAnd[1].column
 # expect-none: widgets[7].chartconfig.columns[1].values.tableRef.format.value
 # expect: ERROR widgets[8].chartconfig.columns[0].values.tableRef.format.value :: table 'ai-messages' has no column 'content'
+# expect-none: widgets[8].chartconfig.columns[1].values.tableRef.format.value
 # expect-none: widgets[9].chartconfig.agent
 # expect-none: widgets[9].chartconfig.handle.conversationIdColumn
 # expect-none: widgets[0].chartconfig.handle.conversationIdColumn.tablename
@@ -141,6 +142,13 @@ widgets:
                     tableRef:
                         tablename: ai-messages
                         format: {value: content}
+                        queryParams: {limit: 100}
+              - header: $str:Files
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: ai-messages
+                        format: {value: attachments}
                         queryParams: {limit: 100}
     - layout_id: other-app-agent
       package_name: widget-aichat

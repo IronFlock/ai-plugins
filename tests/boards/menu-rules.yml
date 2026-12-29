@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# visibleWhen on an entry of a menu: the same {value, oneOf} as on a button.
+#
+# offline: visibleWhen on navItems is not on npm yet (widget-sidenav 1.2.0 and
+# widget-navbar 1.3.0 do not have it). Once it is, remove this line; the schema
+# walk then words the errors at widgets[0]'s rules itself.
+# expect-none: widgets[0].chartconfig.navItems[0].visibleWhen
+# expect-none: widgets[0].chartconfig.navItems[0].visibleWhen.value.valueRef.column
+# expect: ERROR widgets[0].chartconfig.navItems[1].visibleWhen :: 'visibleWhen' is an object with value (the column that holds the state) and oneOf ($str:open,planned), not '$str:lead'
+# expect: ERROR widgets[0].chartconfig.navItems[2].visibleWhen :: not a list
+# expect: ERROR widgets[0].chartconfig.navItems[3].visibleWhen :: not a binding
+# expect: ERROR widgets[0].chartconfig.navItems[4].visibleWhen.equals :: it has no 'equals'
+# expect: WARN  widgets[0].chartconfig.navItems[4].visibleWhen :: it always holds
+# expect: WARN  widgets[0].chartconfig.navItems[5].visibleWhen :: it never holds
+# Entries from a table: value is a column, and the list needs $str:.
+# expect-none: widgets[1].chartconfig.navItems.tableRef.format.visibleWhen
+# expect-none: widgets[1].chartconfig.navItems.tableRef.format.visibleWhen.value
+# expect-none: widgets[1].chartconfig.navItems.tableRef.format.visibleWhen.oneOf
+# expect: ERROR widgets[2].chartconfig.navItems.tableRef.format.visibleWhen.oneOf :: write $str:RUNNING,IDLE
+# expect: ERROR widgets[3].chartconfig.navItems.tableRef.format.visibleWhen :: not 'state'
+# An entry that closes the board may have a rule: where it is hidden, Studio shows its own button.
+# expect-none: layout.subRoutes.hidden
+name: menu-rules
+widgets:
+    - layout_id: menu
+      package_name: widget-sidenav
+      chartconfig:
+          navItems:
+              - label: $str:Hidden
+                route: $str:/hidden
+                visibleWhen:
+                    value:
+                        valueRef:
+                            tablename: machine_status
+                            column: state
+                            queryParams:
+                                limit: 1
+                                filterAnd:
+                                    - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                    oneOf: $str:RUNNING,FAULT
+              - {label: $str:Shown, route: $str:/shown, visibleWhen: $str:lead}
+              - {label: $str:Shown, route: $str:/shown, visibleWhen: [$str:lead]}
+              - {label: $str:Shown, route: $str:/shown, visibleWhen: {valueRef: {tablename: machine_status, column: state, queryParams: {limit: 1}}}}
+              - {label: $str:Shown, route: $str:/shown, visibleWhen: {value: $str:lead, equals: $str:lead}}
+              - {label: $str:Shown, route: $str:/shown, visibleWhen: {oneOf: $str:lead}}
+              - {label: $str:Close, route: $str:/close}
+    - layout_id: from-table
+      package_name: widget-navbar
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_status
+                  format: {label: machine_id, route: $str:/shown, visibleWhen: {value: state, oneOf: '$str:RUNNING,IDLE'}}
+                  queryParams: {limit: 50}
+    - layout_id: list-without-prefix
+      package_name: widget-navbar
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_status
+                  format: {label: machine_id, route: $str:/shown, visibleWhen: {value: state, oneOf: 'RUNNING,IDLE'}}
+                  queryParams: {limit: 50}
+    - layout_id: column-only
+      package_name: widget-navbar
+      chartconfig:
+          navItems:
+              tableRef:
+                  tablename: machine_status
+                  format: {label: machine_id, route: $str:/shown, visibleWhen: state}
+                  queryParams: {limit: 50}
+    - layout_id: close-sometimes
+      package_name: widget-sidenav
+      chartconfig:
+          navItems:
+              - {label: $str:Home, route: $str:/}
+              - {label: $str:Close, route: $str:/close, visibleWhen: {value: $str:lead, oneOf: $str:lead}}
+layout:
+    gridLayout:
+        - {id: menu, x: 0, y: 0, w: 16, h: 64}
+        - {id: from-table, x: 16, y: 0, w: 80, h: 8}
+        - {id: list-without-prefix, x: 16, y: 8, w: 80, h: 8}
+        - {id: column-only, x: 16, y: 16, w: 80, h: 8}
+    subRoutes:
+        hidden:
+            gridLayout:
+                - {id: close-sometimes, x: 0, y: 0, w: 96, h: 64}
+        shown:
+            gridLayout:
+                - {id: close-sometimes, x: 0, y: 0, w: 96, h: 64}

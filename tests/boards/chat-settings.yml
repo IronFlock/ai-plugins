@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# widget-aichat: talk mode, the pages a tool opens and the prompt the agent
+# speaks first with. Anything but true leaves talkMode and followRoutes off
+# without a word, so a wrong type is an error, not a warning.
+#
+# offline: these settings are not on npm yet (widget-aichat 1.1.0 has none of
+# them). Once they are, remove this line, so that the schema walk covers them too;
+# it then words the finding at widgets[2]'s openingPrompt itself.
+# ai-agents: case
+#
+# expect-none: widgets[0].chartconfig.talkMode
+# expect-none: widgets[0].chartconfig.talkPause
+# expect-none: widgets[0].chartconfig.followRoutes
+# expect-none: widgets[0].chartconfig.openingPrompt
+# expect: ERROR widgets[1].chartconfig.talkMode :: talkMode is true or false, not '$str:true'
+# expect: ERROR widgets[1].chartconfig.talkPause :: talkPause is a number of seconds, not '$str:3'
+# expect: ERROR widgets[1].chartconfig.followRoutes :: followRoutes is true or false, not 'yes'
+# expect: ERROR widgets[1].chartconfig.openingPrompt :: openingPrompt is a text, not '$num:5'
+# expect: ERROR widgets[2].chartconfig.talkMode :: talkMode is true or false, not '$bool:yes'
+# expect: ERROR widgets[2].chartconfig.talkPause :: talkPause is a number of seconds, not True
+# expect: ERROR widgets[2].chartconfig.followRoutes :: followRoutes is true or false, not 1
+# expect: ERROR widgets[2].chartconfig.openingPrompt :: openingPrompt is a text, not ['Greet the user']
+# A setting that has no effect here:
+# expect: WARN  widgets[3].chartconfig.talkPause :: talkPause goes from 1 to 5 seconds; with 8 the tile waits 1.2 seconds
+# expect: WARN  widgets[3].chartconfig.followRoutes :: followRoutes works only with an agent of this app
+# expect: WARN  widgets[3].chartconfig.openingPrompt :: openingPrompt works only with an agent of this app
+# expect: WARN  widgets[4].chartconfig.talkPause :: talkPause is only for talk mode
+# expect: WARN  widgets[4].chartconfig.openingPrompt :: openingPrompt has no {{variables}}
+# expect-none: widgets[4].chartconfig.followRoutes
+# Off, or not set at all, is right everywhere:
+# expect-none: widgets[5].chartconfig.talkMode
+# expect-none: widgets[5].chartconfig.talkPause
+# expect-none: widgets[5].chartconfig.followRoutes
+# expect-none: widgets[5].chartconfig.openingPrompt
+name: chat-settings
+widgets:
+    - layout_id: right
+      package_name: widget-aichat
+      chartconfig:
+          agent: $str:case
+          talkMode: $bool:true
+          talkPause: $num:3
+          followRoutes: true
+          openingPrompt: $str:Greet the user and ask which machine it is about.
+          handle: &handle
+              conversationIdColumn: {tablename: machine_conversations, column: conversation_id, dataType: string}
+    - layout_id: texts
+      package_name: widget-aichat
+      chartconfig: {agent: $str:case, talkMode: $str:true, talkPause: $str:3, followRoutes: 'yes', openingPrompt: $num:5, handle: *handle}
+    - layout_id: other-types
+      package_name: widget-aichat
+      chartconfig: {agent: $str:case, talkMode: $bool:yes, talkPause: true, followRoutes: 1, openingPrompt: [Greet the user], handle: *handle}
+    - layout_id: assistant
+      package_name: widget-aichat
+      chartconfig: {talkMode: $bool:true, talkPause: $num:8, followRoutes: $bool:true, openingPrompt: $str:Greet the user., handle: *handle}
+    - layout_id: no-effect
+      package_name: widget-aichat
+      chartconfig: {agent: $str:case, talkPause: $num:3, followRoutes: $bool:true, openingPrompt: '$str:Ask about {{machine}}.', handle: *handle}
+    - layout_id: turned-off
+      package_name: widget-aichat
+      chartconfig: {talkMode: $bool:false, talkPause: '$num:', followRoutes: $bool:false, openingPrompt: '$str:', handle: *handle}
+layout:
+    gridLayout:
+        - {id: right, x: 0, y: 0, w: 32, h: 32}
+        - {id: texts, x: 32, y: 0, w: 32, h: 32}
+        - {id: other-types, x: 64, y: 0, w: 32, h: 32}
+        - {id: assistant, x: 0, y: 32, w: 32, h: 32}
+        - {id: no-effect, x: 32, y: 32, w: 32, h: 32}
+        - {id: turned-off, x: 64, y: 32, w: 32, h: 32}

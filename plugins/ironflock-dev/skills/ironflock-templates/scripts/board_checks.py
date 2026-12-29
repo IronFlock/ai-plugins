@@ -13,11 +13,12 @@ checks what a structural schema cannot see:
   and filter widgets wired to the widgets they are meant to filter,
 - the mobile board (mobile-board-template.yml): the same checks, on its own
   default grid,
-- widget-aichat: its agent in ai-template.yml, and its conversation row
-  (handle) in one table of the app; no widget writes the platform's AI tables,
-- URL parameters: none may take a name Studio keeps for itself (`editor` and others),
+- widget-aichat: its agent in ai-template.yml, its conversation row (handle) in
+  one table of the app, and the settings of talk mode, followRoutes and
+  openingPrompt; no widget writes the platform's AI tables,
+- URL parameters: none may take a name Studio keeps for itself (RESERVED_PARAMS), nor may a link,
   and a form's parameterKey belongs to one field of a page,
-- the rules that show or enable a button, a display's time zone, and the
+- the rules that show or enable a button or show a menu entry, a display's time zone, and the
   {{name}} placeholders of forms and embedded addresses,
 - navigation: menu items that would be highlighted together with others, and
   whether every page can be reached from the home page by clicking, and left
@@ -57,8 +58,9 @@ PATTERN_OPERATORS = {"LIKE", "ILIKE", "NOT LIKE", "NOT ILIKE"}
 WINDOW_KEYS = ("windowPeriod", "windowLength", "nowMinusPeriods")
 NAV_WIDGETS = {"widget-navbar", "widget-sidenav", "widget-navbutton"}
 
-#: The rules that show or enable a button: {value, oneOf}.
+#: The rules that show or enable a button, or show an entry of a menu: {value, oneOf}.
 RULES = ("visibleWhen", "enabledWhen")
+RULE_KEYS = ("value", "oneOf")
 #: A time zone's name, as the widgets take it.
 ZONE_NAME = re.compile(r"[a-z_]+/|(?:UTC|GMT)$", re.I)
 
@@ -137,6 +139,7 @@ SYSTEM_TABLES = {
         "tool_name": "string",
         "tool_args": "json",
         "tool_status": "string",
+        "attachments": "json",
         "device_key": "bigint",
         "authid": "string",
     },
@@ -224,13 +227,24 @@ DESKTOP_GRID = Grid(columns=96, rows=64, cell_size=12, scrolls=False)
 MOBILE_GRID = Grid(columns=48, rows=96, cell_size=8, scrolls=True)
 #: The screen edges a position may be pinned to (pin).
 PIN_EDGES = ("top", "bottom")
-#: Query parameters Studio keeps for itself in a board's address, and why. A
-#: widget that reads or sets one of them would collide with Studio.
+#: Query parameters Studio keeps for itself in a board's address, and why
+#: (STUDIO_PARAMS in Studio's src/modules/dashboard/board-address.ts). Studio
+#: drops one that a widget, a link or the data of a board sets. In capitals they
+#: are ordinary names.
 RESERVED_PARAMS = {
     "editor": "the board editor opens its panels with it",
     "chrome": "it shows the board without Studio's chrome",
-    "share": "a share link carries its token in it",
+    "testerview": "it opens a development board for a tester",
     "ticket": "it signs a page in",
+    "share": "a share link carries its token in it",
+    "ownertransfer": "it says how a change of the project's owner ended",
+    "install": "it opens the install dialog of an app",
+    "ailayout": "it holds the layout of the AI assistant",
+    "ph_distinct_id": "Studio's usage statistics use it",
+    "ph_session_id": "Studio's usage statistics use it",
+    "ph_ts": "Studio's usage statistics use it",
+    "_ga": "Studio takes it out of every address",
+    "_gl": "Studio takes it out of every address",
 }
 COVERAGE_TARGET = 0.9
 #: What JavaScript's trim() and Number() skip as whitespace, which is not quite
@@ -378,6 +392,11 @@ class Board:
 
     def warn(self, path: list, message: str) -> None:
         self.report.warn(self.doc, path, message)
+
+    def refuse(self, path: list, message: str) -> None:
+        """An error, unless the widget's schema has already given one at this path."""
+        if not any(i.level == "ERROR" and i.file == self.doc.file and i.path == path for i in self.report.issues):
+            self.error(path, message)
 
     def columns_of(self, table: str, provider: str | None) -> dict[str, str] | None:
         """Column -> dataType for a table this board may read, or None when the
@@ -977,7 +996,8 @@ class Walker:
             return
         if f.get("latest"):
             if is_transform:
-                board.error(path, "the latest filter does not work on a transform")
+                board.error(path, "the latest filter does not work on a transform: let its SQL pick the newest row per key, "
+                            "with SELECT DISTINCT ON (<key>) ... ORDER BY <key>, tsp DESC")
             elif aggregated:
                 board.warn(path, "the latest filter is ignored when the binding aggregates (series)")
             return
@@ -1220,11 +1240,52 @@ def chat_agents(boards: list) -> set[str]:
     return names
 
 
+#: The settings of widget-aichat that are on or off. The tile takes nothing but
+#: true for on, so a text such as 'true' leaves it off without a word.
+CHAT_SWITCHES = ("talkMode", "followRoutes")
+#: The seconds that talkPause can have; with any other value the tile takes PAUSE_UNSET.
+TALK_PAUSE = (1, 5)
+PAUSE_UNSET = 1.2
+
+
+def check_chat_settings(board: Board, config: dict, path: list) -> None:
+    """widget-aichat: the types of talkMode, talkPause, followRoutes and
+    openingPrompt, and settings that do nothing on this tile."""
+    given = {key: config.get(key) for key in (*CHAT_SWITCHES, "talkPause", "openingPrompt")}
+    given = {key: value for key, value in given.items() if value is not None and not is_unset(value)}
+    for key in CHAT_SWITCHES:
+        value = given.get(key)
+        text = value.split("$bool:")[-1].lower() if isinstance(value, str) and decode(value)[0] == "bool" else None
+        if key in given and not (isinstance(value, bool) or text in ("true", "false")):
+            board.refuse(path + [key], f"{key} is true or false, not {value!r}, and anything but true leaves it off: write $bool:true or $bool:false")
+    pause = constant(given.get("talkPause"))
+    if "talkPause" in given:
+        low, high = TALK_PAUSE
+        if isinstance(pause, bool) or not isinstance(pause, (int, float)) or math.isnan(pause):
+            board.refuse(path + ["talkPause"], f"talkPause is a number of seconds, not {given['talkPause']!r}: write $num:3")
+        elif not low <= pause <= high:
+            board.warn(path + ["talkPause"], f"talkPause goes from {low} to {high} seconds; with {pause:g} the tile waits {PAUSE_UNSET} seconds, as without the setting")
+        elif constant(given.get("talkMode")) is not True:
+            board.warn(path + ["talkPause"], "talkPause is only for talk mode: set talkMode: $bool:true, or leave it out")
+    prompt = constant(given.get("openingPrompt"))
+    if "openingPrompt" in given and not isinstance(prompt, str):
+        board.refuse(path + ["openingPrompt"], f"openingPrompt is a text, not {given['openingPrompt']!r}: write $str:<what the agent does first>")
+    elif isinstance(prompt, str) and "{{" in prompt:
+        board.warn(path + ["openingPrompt"], "openingPrompt has no {{variables}}: the agent gets the braces as they stand. Its tools find the "
+                   "record through the call context (app-architecture.md, \"Knowing who is asking\")")
+    if own_app_agent(config) or is_ref(config.get("agent")):
+        return
+    used = [key for key, on in (("followRoutes", constant(given.get("followRoutes")) is True), ("openingPrompt", isinstance(prompt, str) and prompt.strip())) if on]
+    for key in used:
+        board.warn(path + [key], f"{key} works only with an agent of this app: name one in agent and leave agentApp out")
+
+
 def check_chat(board: Board, config: dict, path: list) -> None:
     """widget-aichat: the agent it talks to, and the conversation row the
     platform writes when a conversation starts (handle). Every handle column
     is a declared column of the one table of handle.conversationIdColumn, a
     table of this app's data-template.yml, a log without an entity key."""
+    check_chat_settings(board, config, path)
     agent = own_app_agent(config)
     if agent and board.agents is not None and agent not in board.agents:
         if board.agents:
@@ -1395,11 +1456,20 @@ def is_rule_list(path: list) -> bool:
 
 
 def check_button_rules(board: Board, node: Any, path: list) -> None:
-    """visibleWhen and enabledWhen hold while `value` is one of `oneOf`. Without a
-    list the rule always holds, without a value it never does."""
+    """visibleWhen and enabledWhen are {value, oneOf} and hold while `value` is one
+    of `oneOf`. Without a list the rule always holds, without a value it never
+    does. Anything else in the rule's place is no rule: the button or the menu
+    entry always shows."""
     for key, child in node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ():
         cpath = path + [key]
-        if key in RULES and isinstance(child, dict):
+        if key in RULES and child is not None and not is_unset(child):
+            shape = f"'{key}' is an object with value (the column that holds the state) and oneOf ($str:open,planned)"
+            if not isinstance(child, dict) or is_ref(child):
+                board.refuse(cpath, f"{shape}, not {'a binding' if is_ref(child) else 'a list' if isinstance(child, list) else repr(child)}")
+                continue
+            for name in child:
+                if name not in RULE_KEYS:
+                    board.refuse(cpath + [name], f"{shape}; it has no '{name}'")
             value, one_of = (constant(child.get(k)) not in (None, "") for k in ("value", "oneOf"))
             if value and not one_of:
                 board.warn(cpath, f"'{key}' has no list, so it always holds: give it oneOf, such as $str:open,planned")
@@ -2115,9 +2185,7 @@ def check_routes(board: Board, layout: dict | None, placements: dict) -> None:
             kind, route = decode(raw)
             if kind not in (None, "str"):
                 continue
-            query = route.split("#", 1)[0].partition("?")[2]
-            for name in {part.split("=", 1)[0] for part in query.split("&") if part}:
-                check_reserved_param(board, rpath, name)
+            check_reserved_in_link(board, rpath, route)
             if OTHER_APP.match(route):
                 if "*" in re.split(r"[?#]", route, maxsplit=1)[0].split("/"):
                     board.warn(rpath, "'*' takes the segment at its own position in this board's address, and the '/@<app>' in front "
@@ -2180,6 +2248,8 @@ def check_page_links(board: Board, layout: dict | None, placements: dict) -> Non
                     board.warn(link.path, f"{link.table}.{link.column} opens {' or '.join(map(shown, own))}, which this board does "
                                "not have; clicking it lands on the board's home page")
                 continue
+            if since is not None and link.kind == "route":
+                check_reserved_in_link(board, link.path, link.route, f"line {link.line}: " if link.line else "")
             if since is None or link.kind != "route" or is_action(layout, link.route):
                 continue  # Studio takes a reserved link from every version
             line = f"line {link.line}: " if link.line else ""
@@ -2881,7 +2951,8 @@ def offers_close(w: dict) -> bool:
     screen, as Studio decides whether to keep its own button away: a menu entry, a
     navigation button or a link in a text card, for exactly CLOSE_ROUTE. Not the
     title of a menu, entries and links from a table, which are there only while it
-    has rows, or the page after a save, only for people who save."""
+    has rows, or the page after a save, only for people who save. An entry with
+    visibleWhen counts: where it is hidden, Studio shows its own button."""
     cfg, package = w.get("chartconfig"), w.get("package_name")
     if not isinstance(cfg, dict):
         return False
@@ -3275,13 +3346,21 @@ def check_field_parameters(board: Board, placements: dict) -> None:
         board.filter_params_offered.setdefault(name, []).extend(paths)
 
 
-def check_reserved_param(board: Board, path: list, name: Any) -> None:
+def check_reserved_in_link(board: Board, path: list, route: str, where: str = "") -> None:
+    """The parameters a link sets, by the names Studio reads: decoded, and each
+    once. `where` is the link's line in a text."""
+    query = route.split("#", 1)[0].partition("?")[2]
+    for name in dict.fromkeys(decoded(part.split("=", 1)[0].replace("+", " ")) for part in query.split("&") if part):
+        check_reserved_param(board, path, name, where)
+
+
+def check_reserved_param(board: Board, path: list, name: Any, where: str = "") -> None:
     """A URL parameter a widget reads or sets must not be one Studio keeps for
     itself in the board's address."""
     if isinstance(name, str) and name.strip() in RESERVED_PARAMS:
         name = name.strip()
         board.error(
             path,
-            f"'{name}' is a URL parameter Studio keeps for itself on every board ({RESERVED_PARAMS[name]}); "
-            "choose another name, here and wherever the board reads or sets it",
+            f"{where}'{name}' is a URL parameter Studio keeps for itself on every board ({RESERVED_PARAMS[name]}), and no "
+            "widget or link can set it; choose another name, here and wherever the board reads or sets it",
         )

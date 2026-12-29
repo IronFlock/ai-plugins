@@ -112,7 +112,50 @@ def main():
         assert not passed(users(readme="Open the app."))
         assert not passed(users(design="A web page."))
         assert not passed(users(secret=False))
-    print("30 eval grader controls passed (no model calls)")
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "app"
+        (app / ".ironflock").mkdir(parents=True)
+        code = ('async def finish(machine, result):\n    check_id = str(uuid4())\n    route = f"/check/result?check={check_id}"\n'
+                '    return {"saved": result, "ironflock_route": route}\n\n\nflock.register_device_function("finish", finish)\n')
+        result = {"layout_id": "result", "package_name": "widget-value", "chartconfig": {"value": {"valueRef": {
+            "tablename": "checks", "column": "result",
+            "queryParams": {"limit": 1, "filterAnd": [{"column": "check_id", "operator": "=", "value": "check", "dataType": "string", "useFilter": True}]}}}}}
+
+        def guided(code=code, prompt="Ask with ask_user.", destructive=False, page="result", param="check", **settings):
+            config = {"agent": "$str:check", "talkMode": "$bool:true", "followRoutes": "$bool:true", "openingPrompt": "$str:Greet the technician.", **settings}
+            shown = json.loads(json.dumps(result).replace('"value": "check"', f'"value": "{param}"'))
+            board = {"widgets": [{"layout_id": "chat", "package_name": "widget-aichat", "chartconfig": config}, shown],
+                     "layout": {"gridLayout": [], "subRoutes": {"check": {"gridLayout": [{"id": "chat"}], "subRoutes": {page: {"gridLayout": [{"id": "result"}]}}}}}}
+            tool = {"topic": "finish", "annotations": {"readOnlyHint": False, "destructiveHint": destructive}}
+            (app / "main.py").write_text(code)
+            (app / ".ironflock/mobile-board-template.yml").write_text(json.dumps(board))
+            (app / ".ironflock/ai-template.yml").write_text(json.dumps({"check": {"system_prompt": prompt, "tools": {"finish": tool}}}))
+            return templates.grade_guided_check(app, [], [])
+        assert passed(guided())
+        assert passed(guided(code=code.replace(": route}", ': "/check/result?check=" + check_id}')))
+        assert passed(guided(code=code.replace('f"/check/result?check={check_id}"', '"/check/result?" + urlencode({"check": check_id})')))
+        assert not passed(guided(code=code.replace('f"/check/result?check={check_id}"', '"/check/result?" + urlencode({"machine": machine})')))
+        assert not passed(guided(code=code.replace('f"/check/result?check={check_id}"', '"/check/result?" + quote(check_id)')))
+        # The route counts at the top level of the one object a function returns, or in its keyword results.
+        answer = '{"saved": result, "ironflock_route": route}'
+        assert answer in code
+        for top in ('dict(saved=result, ironflock_route=route)', 'CallResult(saved=result, ironflock_route=route)', f'CallResult({answer})'):
+            assert passed(guided(code=code.replace(answer, top))), top
+        assert passed(guided(code=code.replace(f"return {answer}", 'answer = {"saved": result}\n    answer["ironflock_route"] = route\n    return answer')))
+        for deeper in (f'{{"saved": {answer}}}', f"[{answer}]", f'{{"steps": [{answer}]}}', f'CallResult("saved", {answer})', f"json.dumps({answer})"):
+            assert not passed(guided(code=code.replace(answer, deeper))), deeper
+        assert not passed(guided(code=code.replace(f"return {answer}", f'step = {answer}\n    return {{"steps": [step]}}')))
+        assert not passed(guided(agent="$str:other"))
+        assert not passed(guided(talkMode="$str:true"))
+        assert not passed(guided(followRoutes="$bool:false"))
+        assert not passed(guided(openingPrompt="$str:"))
+        assert not passed(guided(prompt="Offer two answers."))
+        assert not passed(guided(destructive=True))
+        assert not passed(guided(code=code.replace("ironflock_route", "route")))
+        assert not passed(guided(code=code.replace('"finish", finish', '"end", finish')))
+        assert not passed(guided(page="summary"))
+        assert not passed(guided(param="machine"))
+    print("55 eval grader controls passed (no model calls)")
 
 
 if __name__ == "__main__":

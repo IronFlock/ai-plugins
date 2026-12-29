@@ -173,9 +173,10 @@ boards. The segment after the board's address names which board is shown:
   the AI assistant. The pages around it may differ: the mobile board needs no
   `/machines/*/settings`.
 - **Route parameters and filter values are in the address**, so they carry
-  over the same way. The URL parameter names `editor`, `chrome`, `share` and
-  `ticket` belong to Studio: no filter, switch, toolbar, table edit column or
-  form may use them, on either board. The validator refuses them.
+  over the same way. Thirteen URL parameter names, such as `editor` and `share`,
+  belong to Studio: no filter, switch, toolbar, table edit column, form or link
+  may use them, on either board. The validator refuses them (board-bindings.md,
+  "Names Studio keeps for itself").
 
 ## Two boards, two kinds of use
 
@@ -241,6 +242,12 @@ reachability and every route on each board separately.
   too much width for four items) or `labels: none` (icons only), and
   `indicator: top` or `pill`, so the mark of the current page does not sit
   against the screen's edge.
+- **A conversation in place of a long form.** For a task at the machine with one
+  hand free, a widget-aichat in talk mode asks one question at a time, offers
+  answers as large buttons and opens the next page (board-template.md, "A chat
+  that leads people through a task"). Give it the full width and most of the
+  page's height. The pages it opens must be on this board, not only on the
+  desktop board.
 - **A drawer for the rare pages.** Settings, help and the rarely used pages
   go into a widget-sidenav with `presentation: drawer`: the tile is a menu
   button (about 48 × 48 px, wider with `title`), typically in a bar pinned to

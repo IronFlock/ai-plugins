@@ -273,8 +273,8 @@ AI agents the app contributes to the IronFlock assistant.
   how board users reach an agent.
 - Conversations the chat tile or the app's code starts belong to the app: the
   platform records them in the app's private tables `ai-conversations` and
-  `ai-messages`, and a tool learns its conversation with `call_context()`
-  (app-architecture.md, "AI conversations"). An agent's `data_access` cannot
+  `ai-messages`, and a tool learns the conversation and the person with
+  `call_context()` (app-architecture.md, "AI conversations"). An agent's `data_access` cannot
   read those two tables. The app's code starts conversations only with its
   own agents.
 - Required on every agent: `system_prompt`, `tools` (at least one),
@@ -284,8 +284,18 @@ AI agents the app contributes to the IronFlock assistant.
   `await flock.register_device_function("<name>", handler)`. The names must match
   exactly. The platform adds a required `device_key` parameter so the assistant can
   pick the device, and strips it before the call, so don't declare it and don't
-  expect it in the handler. The handler's return value and error messages go
-  straight to the model, so make them readable text or small JSON.
+  expect it in the handler. With a person who is not a member of the project the agent
+  cannot look a device up: board-template.md ("The device key") says where it gets the
+  key then. The handler's return value and error messages go
+  straight to the model, so make them readable text or small JSON. One field is
+  not for the model: a route in `ironflock_route`, at the top level of the object the
+  handler returns, opens a page of the board
+  (board-template.md, "A chat that leads people through a task").
+- **Say in `system_prompt` when to offer answers as buttons.** In a chat tile the
+  platform gives the agent the person talks to the tool `ask_user`, so do not declare
+  it. An agent it delegates to does not have it. A sentence
+  such as "When you need a choice between a few fixed answers, ask with ask_user
+  and short labels" is enough.
 - `register_function()` still works but is deprecated. Write
   `register_device_function()` in new code.
 - `data_access: true` gives the agent read-only SQL over the app's own tables.

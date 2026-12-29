@@ -97,7 +97,8 @@ find the way out.
   widget-sidenav, a widget-navbutton, a link in a table cell or a card, the page a
   form opens after a save. Write exactly `/close`, without anything behind it.
 - **What counts as the way out of a page** is a menu entry, a widget-navbutton, or a
-  link in a card, as `<a href="/close">Close</a>` or `[Close](/close)`. What is there
+  link in a card, as `<a href="/close">Close</a>` or `[Close](/close)`. An entry with a rule
+  counts too ("Entries for some people only", below). What is there
   only sometimes does not: a link in a table's rows, the page after a save, or a tile
   with `hideWhenEmpty`.
 - **A menu filled from a table cannot hold a fixed entry.** Where it is the only
@@ -194,6 +195,41 @@ the same one in the main menu and in the bar for phones.
   about 20 px, so check that the menu still fits its tile. A rail of icons shows the
   line only.
 
+## Entries for some people only
+
+An entry with the rule `visibleWhen` shows only while a value is one of a list, such as
+the Team page in the menu of a lead. Bind `value` to the role in the viewer's own row.
+Here `current_roles` is the private transform over the app's table of roles, with one row
+for each person (its SQL is in app-users.md, "IronFlock accounts"). The table of roles
+itself is never bound on a board:
+
+```yaml
+- label: $str:Team
+  iconName: $str:group
+  route: $str:/team
+  visibleWhen:
+      value:
+          valueRef:
+              tablename: current_roles
+              column: role
+              queryParams:
+                  limit: 1
+                  filterAnd:
+                      - {column: account_id, operator: IS CURRENT USER, dataType: string}
+      oneOf: $str:lead,admin
+```
+
+- **It hides the entry and protects nothing.** Whoever knows the link opens the page and
+  reads its data. The app's code refuses what is not allowed.
+- **Nobody's role is known at first**, and somebody without a row never has one: until the
+  value arrives, and while it is empty, the entry is hidden and takes no space. Upper and
+  lower case count.
+- **In a menu filled from a table**, `value` is a column of that table and `oneOf` needs its
+  `$str:`. To give each person other entries there, filter the table instead.
+- **The entry for `/close` may have a rule as well.** Where it is hidden, Studio shows its own
+  close button.
+- It needs widget-navbar 1.4.0 or widget-sidenav 1.3.0, or a later version.
+
 ## A bar with more entries than fit
 
 From widget-navbar 1.2.0 on, a bar whose entries do not fit its width first makes the
@@ -240,6 +276,9 @@ more.
   in front moves every segment by one. On a development board the link opens
   another app in development, and shared and embedded boards do not follow it.
   The validator cannot check that the page exists.
+- **A link cannot set Studio's own parameters**, such as `share`, `chrome` or `editor`:
+  Studio leaves them out, and the validator refuses them (board-bindings.md, "Names
+  Studio keeps for itself").
 - **Any other link stays on its board.** An app's desktop board and its board for
   phones (board-mobile.md) each resolve their links against their own pages: a
   route the board does not have opens that board's home page. Where both

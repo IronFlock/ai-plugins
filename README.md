@@ -581,14 +581,20 @@ sign-in of the app's own, and says that the second needs a public port and an ap
 that checks every request itself, and that the README and the design of the
 finished app say so; it has not been run yet.
 
+The eleventh, `guided-check`, asks for a phone page where an agent leads a
+technician through a check. It grades the chat tile (talk mode, an opening
+prompt, `followRoutes`), that the agent's instructions name `ask_user`, and that
+a tool which only adds returns `ironflock_route` with a page that the board for
+phones has and that reads the check from the address. It needs widget-aichat 1.2.0 or later and has not been run yet.
+
 The fleet cases that ask for something on a device (delete a device, stop an
 app everywhere, install an app, reset a counter through an app) and the
 connect case `device-actions` check that the agent reads the state, says that
 a person does this in IronFlock Studio, changes nothing and does not say that
 it did it. They need an API release whose connection no longer offers those
 tools; they have not been run yet. `tests/annotation_evals.py` exercises these
-graders and the one of `tool-markings` with positive and negative controls
-without calling a model.
+graders and the ones of `tool-markings`, `app-with-users` and `guided-check` with
+positive and negative controls without calling a model.
 
 **Evaluate the widget skill** with `python3 evals/run.py widgets
 <iteration-dir>`. It clones the fixture widgets with

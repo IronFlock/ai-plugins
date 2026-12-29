@@ -388,7 +388,7 @@ A bar of controls that users click to change things: buttons, switches, sliders,
 
 ### widget-aichat
 
-A chat tile in which project members talk to one AI agent: an app's own agent from its ai-template.yml, or the IronFlock assistant. Every new conversation writes a row with its ID into a table of the app, so the app can follow it, and the tile lists the viewer's own conversations of this tile and its scope.
+A chat tile in which people talk to one AI agent: an app's own agent from its ai-template.yml, or the IronFlock assistant. The members of the project can chat in it on every board; on the app's own board, everyone who may use the app can as well, but only when the tile talks to one of that app's own agents, not to the IronFlock assistant or to another app's agent.
 
 **Data shape:** No rows to show. handle.conversationIdColumn names the app table and string column that get one row per new conversation; the other handle columns of that table take the user, the agent, the first prompt and the extraColumns values. An extraColumns value may be bound, such as a record id from the route, and the values also narrow the tile's list of conversations. fileNamespace names the app's file namespace that stores what users attach.
 
@@ -396,6 +396,9 @@ A chat tile in which project members talk to one AI agent: an app's own agent fr
 - Board users should talk to an app's AI agent or the IronFlock assistant, such as dictating a case: set agent (agentApp for another app's agent) and bind handle.conversationIdColumn.
 - A page about one record keeps its own conversations: an extraColumns entry bound to that record's id.
 - Users hand the agent a file for its tools, such as a CSV to import or a drawing to check: set fileNamespace.
+- Users talk with the agent hands-free and hear its answers, such as on a phone in the field: set talkMode.
+- An app's tool ends a step, such as a finished check, and the board should then show its result page: set followRoutes.
+- The app's agent should speak first instead of waiting for a question, such as on the page of a session that just began: set openingPrompt.
 
 **Not for:**
 - Showing stored texts or messages of a table — use widget-table or widget-markdown.
@@ -455,6 +458,7 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 - Route parameters should be carried along per item (variables[]).
 - A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); items that do not fit move into a 'More' menu; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
 - One or two items of the bar do something, such as a report or a stop, and should look like buttons among the pages: look 'outlined' or 'filled' on the item.
+- Some pages belong in the menu of some people only, such as a lead: visibleWhen on the item, bound to the person's role. It hides the item and does not protect the page.
 
 **Not for:**
 - Navigation down the side of the page — use widget-sidenav.
@@ -477,6 +481,7 @@ A vertical side navigation widget for creating sidebar menus in dashboards. Use 
 - A menu behind a button for the pages a user needs now and then: presentation 'drawer' in a button-sized tile (a phone's top bar, next to a Navigation Bar for the frequent pages).
 - A slim icon rail down the side, on a phone or where a desktop board needs the width: labels 'none' (about 56 px) or 'below' (about 80 px); 'auto' turns into the rail only when the tile is too narrow.
 - A long menu that needs headings, such as an admin menu of 16 pages: group on each item.
+- Some pages belong in the menu of some people only, such as a lead: visibleWhen on the item, bound to the person's role. It hides the item and does not protect the page.
 
 **Not for:**
 - Navigation across the top of the page — use widget-navbar.

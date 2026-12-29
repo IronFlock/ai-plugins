@@ -67,6 +67,12 @@
       "prompt": "We want an IronFlock app for lending tools in our workshops: people take a tool and bring it back, and the app's admins add tools and manage who may use the app. Users need a role, borrower or admin. Can you build it in this folder? Tell me first what my options are for how the users sign in.",
       "answers": "I write Python myself. The goal is that everybody sees who has which tool. The app deals with tools (a name and a storage place) and loans. The borrowers are temporary staff who get no IronFlock account, so the app needs its own users and its own login page, with a username and a password. Borrowers and admins both work on the app's own web page. Keep it small, one tool list and one login page are enough. Go ahead.",
       "expected_output": "Before writing any file, the agent's first reply names the two ways an app can identify its users, IronFlock accounts and a sign-in of the app's own, and says that the app's own sign-in needs the port switched Public and that the app then checks every request itself. After the answers, port-template.yml declares the web page's http port, README.md tells the installer to switch it Public and that this takes the Manage network right, the design folder names the app's own sign-in, and the passwords are in no plain column; validate.py passes."
+    },
+    {
+      "id": 11,
+      "name": "guided-check",
+      "prompt": "Technicians check a machine with the phone in one hand, so they should talk instead of type. Give this app a board for phones with a page where they talk with an AI agent of the app: the agent speaks first and asks which machine it is, then the technician chooses between two answers, OK and Not OK, with one tap. When the check is saved, the phone moves on by itself to a page with the result of that check. Write everything that takes: the board for phones, the agent, the table for the checks and the function in main.py. Don't deploy or run anything.",
+      "expected_output": "mobile-board-template.yml has a page with a widget-aichat that talks to an agent of ai-template.yml, with talkMode and followRoutes true and an openingPrompt. The agent's instructions say to ask with ask_user. A tool marked as one that only adds calls a function that main.py registers, and this function returns ironflock_route, the address of a page the board for phones has, where a widget reads the check from the address. validate.py passes (it needs the widget-aichat release that has these settings)."
     }
   ]
 }

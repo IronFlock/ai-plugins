@@ -16,6 +16,7 @@ prints pass rates per configuration.
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
@@ -653,6 +654,152 @@ def grade_app_users(app: Path, errors, warnings):
     ]
 
 
+def text_of(node):
+    """The text an expression gives, with * for each part known only at run time; None if it is no text."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else None
+    if isinstance(node, ast.JoinedStr):
+        return "".join(str(part.value) if isinstance(part, ast.Constant) else "*" for part in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = text_of(node.left), text_of(node.right)
+        return None if left is None and right is None else (left or "*") + (right or "*")
+    if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", None)) == "urlencode" and node.args and isinstance(node.args[0], ast.Dict):
+        return "&".join(f"{text_of(key) or '*'}=*" for key in node.args[0].keys)
+    return None
+
+
+def own_nodes(function):
+    """The nodes of a function, without those of the functions inside it."""
+    waiting = list(ast.iter_child_nodes(function))
+    while waiting:
+        node = waiting.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            waiting.extend(ast.iter_child_nodes(node))
+
+
+def route_fields(result, fields, seen=()):
+    """What `ironflock_route` holds at the top level of the object an expression gives, the
+    only place where the platform takes it. Not in an object or a list inside it, one of
+    several results or JSON text. `fields` has what a function puts into its variables."""
+    if isinstance(result, ast.Name):
+        found = [] if result.id in seen else fields[result.id]
+        return [v for kind, node in found
+                for v in ([node] if kind == "route" else route_fields(node, fields, (*seen, result.id)))]
+    if isinstance(result, ast.Dict):
+        return [v for key, node in zip(result.keys, result.values)
+                for v in (route_fields(node, fields, seen) if key is None else [node] if text_of(key) == "ironflock_route" else [])]
+    if isinstance(result, ast.IfExp):
+        return route_fields(result.body, fields, seen) + route_fields(result.orelse, fields, seen)
+    if isinstance(result, ast.BinOp) and isinstance(result.op, ast.BitOr):
+        return route_fields(result.left, fields, seen) + route_fields(result.right, fields, seen)
+    if isinstance(result, ast.Call) and getattr(result.func, "attr", getattr(result.func, "id", None)) in ("dict", "CallResult", "update"):
+        one = result.args if len(result.args) == 1 else []
+        return [v for node in one for v in route_fields(node, fields, seen)] + [
+            v for k in result.keywords
+            for v in (route_fields(k.value, fields, seen) if k.arg is None else [k.value] if k.arg == "ironflock_route" else [])]
+    return []
+
+
+def tool_routes(source: str) -> set[str]:
+    """The addresses the functions of the code return in ironflock_route, written there or in a variable."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set()
+    names, values = defaultdict(list), []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    names[target.id].append(node.value)
+    for function in ast.walk(tree):
+        if isinstance(function, ast.Lambda):
+            values += route_fields(function.body, defaultdict(list))
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        fields, returned = defaultdict(list), []
+        for node in own_nodes(function):
+            if isinstance(node, ast.Return):
+                returned.append(node.value)
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                    if isinstance(target, ast.Name):
+                        fields[target.id].append(("object", node.value))
+                    elif isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name) and text_of(target.slice) == "ironflock_route":
+                        fields[target.value.id].append(("route", node.value))
+            elif isinstance(node, ast.Call) and getattr(node.func, "attr", None) == "update" and isinstance(node.func.value, ast.Name):
+                fields[node.func.value.id].append(("object", node))
+        values += [v for result in returned for v in route_fields(result, fields)]
+    values = [found for v in values for found in (names[v.id] if isinstance(v, ast.Name) else [v])]
+    return {text for text in map(text_of, values) if text}
+
+
+def page_at(layout, route: str):
+    """The page a route opens in a board's layout, or None."""
+    page = layout
+    for segment in (s for s in route.partition("?")[0].split("/") if s):
+        below = page.get("subRoutes") if isinstance(page, dict) and isinstance(page.get("subRoutes"), dict) else {}
+        page = below.get(segment, below.get("*"))
+    return page if isinstance(page, dict) else None
+
+
+def reads_address(widget, route: str) -> bool:
+    """Whether a binding of the widget takes its record from this route: from a parameter, or from the path."""
+    params = {pair.partition("=")[0] for pair in route.partition("?")[2].split("&") if pair}
+    return any(
+        (f.get("useFilter") and f.get("value") in params) or (f.get("useRoute") and "*" in route.partition("?")[0])
+        for _, ref in refs(widget) for f in filters(ref)
+    )
+
+
+def grade_guided_check(app: Path, errors, warnings):
+    """A phone page where an agent leads through a task: a chat tile in talk mode, two
+    answers as buttons, and a tool that moves the board on to the page of its result."""
+    board = load(app / ".ironflock/mobile-board-template.yml") or {}
+    ai = load(app / ".ironflock/ai-template.yml") or {}
+    layout = board.get("layout") if isinstance(board.get("layout"), dict) else {}
+    widgets = [w for w in board.get("widgets") or [] if isinstance(w, dict)]
+    agents = {k: v for k, v in ai.items() if isinstance(v, dict)}
+
+    def agent_of(widget):
+        name = (widget.get("chartconfig") or {}).get("agent")
+        return agents.get(name.removeprefix("$str:")) if isinstance(name, str) else None
+
+    chats = [w for w in widgets if w.get("package_name") == "widget-aichat" and agent_of(w)]
+    config = chats[0]["chartconfig"] if chats else {}
+    agent = agent_of(chats[0]) if chats else {}
+    opening = config.get("openingPrompt")
+    told = [str(agent.get("system_prompt") or "")] + [
+        file.read_text(errors="ignore") for name in agent.get("skills") or []
+        for file in (app / ".ironflock/skills" / str(name)).glob("**/*.md")
+    ]
+    source = "\n".join(p.read_text(errors="ignore") for p in sorted(app.rglob("*.py")) if ".ironflock" not in p.parts)
+    tools = [t for t in (agent.get("tools") or {}).values() if isinstance(t, dict) and isinstance(t.get("topic"), str)]
+    registered = [t for t in tools if re.search(rf"register_device_function\(\s*[\"']{re.escape(t['topic'])}[\"']", source)]
+    adding = [t for t in registered if isinstance(t.get("annotations"), dict) and t["annotations"].get("readOnlyHint") is False
+              and t["annotations"].get("destructiveHint") is False]
+    routes = tool_routes(source)
+    pages = {route: page_at(layout, route) for route in routes if route.startswith("/")}
+    by_id = {w.get("layout_id"): w for w in widgets}
+    reading = [
+        route for route, page in pages.items() if page
+        for pos in page.get("gridLayout") or [] if isinstance(pos, dict) and reads_address(by_id.get(pos.get("id")) or {}, route)
+    ]
+    return [
+        check("validate.py reports no errors", not errors, f"{len(errors)} error(s)" + (f": {errors[0][:160]}" if errors else "")),
+        check("the board for phones has a chat tile with an agent of the app", chats, f"{len(chats)} chat tile(s), agents {sorted(agents)}"),
+        check("the tile is in talk mode", chats and (config.get("talkMode") is True or config.get("talkMode") == "$bool:true"), f"talkMode: {config.get('talkMode')!r}"),
+        check("the agent speaks first", isinstance(opening, str) and opening.removeprefix("$str:").strip(), f"openingPrompt: {opening!r}"[:160]),
+        check("the agent is told to offer the answers with ask_user", any("ask_user" in text for text in told), f"read {len(told)} text(s) of the agent"),
+        check("a tool that only adds, so that nobody has to confirm it, calls a function of main.py", adding,
+              f"tools {[t['topic'] for t in tools]}, registered {[t['topic'] for t in registered]}"),
+        check("the tile follows routes", chats and (config.get("followRoutes") is True or config.get("followRoutes") == "$bool:true"), f"followRoutes: {config.get('followRoutes')!r}"),
+        check("the function names a page the board for phones has", pages and all(pages.values()), f"routes {sorted(routes)}"),
+        check("a widget on that page reads the check from the address", reading, f"pages with one: {sorted(set(reading))}"),
+    ]
+
+
 GRADERS = {
     "overview-board": grade_overview,
     "multi-page-navigation": grade_multipage,
@@ -664,6 +811,7 @@ GRADERS = {
     "app-skill": grade_app_skill,
     "tool-markings": grade_tool_markings,
     "app-with-users": grade_app_users,
+    "guided-check": grade_guided_check,
 }
 
 
