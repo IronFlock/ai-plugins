@@ -15,19 +15,20 @@ starter app in `assets/app-template/` follows all of them; scaffold it with
 5. [The entities](#the-entities)
 6. [Where each kind of data goes](#where-each-kind-of-data-goes)
 7. [Reading and writing state with the SDK](#reading-and-writing-state-with-the-sdk)
-8. [Entity tables: current state, updates and deletes](#entity-tables-current-state-updates-and-deletes)
-9. [Following what the board writes](#following-what-the-board-writes)
-10. [Answering what the board writes](#answering-what-the-board-writes)
-11. [Reading another app's data](#reading-another-apps-data)
-12. [Commands, device functions and topics](#commands-device-functions-and-topics)
-13. [AI conversations](#ai-conversations)
-14. [Text from a recording](#text-from-a-recording)
-15. [The container on the device](#the-container-on-the-device)
-16. [Docker Compose](#docker-compose)
-17. [Web UIs on the device](#web-uis-on-the-device)
-18. [Several devices](#several-devices)
-19. [Devices that register themselves](#devices-that-register-themselves)
-20. [Checklist](#checklist)
+8. [Storing files](#storing-files)
+9. [Entity tables: current state, updates and deletes](#entity-tables-current-state-updates-and-deletes)
+10. [Following what the board writes](#following-what-the-board-writes)
+11. [Answering what the board writes](#answering-what-the-board-writes)
+12. [Reading another app's data](#reading-another-apps-data)
+13. [Commands, device functions and topics](#commands-device-functions-and-topics)
+14. [AI conversations](#ai-conversations)
+15. [Text from a recording](#text-from-a-recording)
+16. [The container on the device](#the-container-on-the-device)
+17. [Docker Compose](#docker-compose)
+18. [Web UIs on the device](#web-uis-on-the-device)
+19. [Several devices](#several-devices)
+20. [Devices that register themselves](#devices-that-register-themselves)
+21. [Checklist](#checklist)
 
 ## The parts of an app
 
@@ -335,7 +336,7 @@ window, filtered by the entity's key.
 | Limits, setpoints, recipes people set for the app | a table the board's widget-form writes | the form | every device, as in [Following what the board writes](#following-what-the-board-writes) |
 | Records people create, edit and delete | an entity table with a `deleted` column | the forms; a delete form writes `deleted: true` | the `{latest: true}` filter plus a filter on `deleted`, live; see [Entity tables](#entity-tables-current-state-updates-and-deletes) |
 | Errors and notices for operators, for all or for one line or person | the `error-logs` table | `report_error(error, user_message=...)` | widget-toast |
-| Images, documents, recordings | the app's file storage (`flock.files`) | `files.put` | the file's URL in a column, shown by a widget; what is said in a recording as text: [Text from a recording](#text-from-a-recording) |
+| Images, documents, recordings | the app's file storage (`flock.files`); see [Storing files](#storing-files) | `files.put`, a form's file or photo field | the file's URL in a column, shown by a widget; `files.get` in the code; what is said in a recording as text: [Text from a recording](#text-from-a-recording) |
 | Passwords, API keys | a `secret: true` column | any table write | `reveal_secrets`, `verify_secret`, in the app's own containers only |
 | One device's installation: a machine's address, a serial port | `env-template.yml` | the device's or group's app settings | the environment |
 | Messages between parts that nobody needs later | the app's own topics | `publish` | `subscribe` |
@@ -409,7 +410,7 @@ the connection, so a program that runs until it is stopped never returns from
   the data backend alike, returns once the row is stored, and raises
   `RuntimeError` when the platform does not come back or refuses the row. Catch
   `RuntimeError` in a loop that must keep running, and buffer the rows if none
-  may be lost. Send high-rate readings in batches with `append_rows_to_table`.
+  may be lost. File calls raise `FileStoreError` instead ([Storing files](#storing-files)). Send high-rate readings in batches with `append_rows_to_table`.
 - **Refresh a board's calculated values after writing their inputs.** Once the
   SDK confirms the write or batch, call `await ironflock.refresh_transform("station_state")`
   in Python (`ironflock` 1.11.0 and later), `await ironflock.refreshTransform("station_state")`
@@ -435,6 +436,95 @@ the connection, so a program that runs until it is stopped never returns from
 - **A table's columns are its contract.** A key the code writes that no column
   declares is dropped, and a column nobody writes stays empty; neither raises.
   Keep data-template.yml and the code in step.
+
+## Storing files
+
+Every app has private file storage beside its tables, `flock.files`. A file has a key, which is
+its path in the storage (`photos/press-1/0001.jpg`), and lies in a namespace. Store the file, and
+write its key into a column, and its `url` too when a widget shows the file:
+
+```python
+from ironflock.filestore import FileStoreError
+
+try:
+    info = await flock.files.put(f"photos/{photo_id}.jpg", jpeg, content_type="image/jpeg")
+except FileStoreError as err:
+    print(f"Not stored: {err.code} {err.reason}")
+else:
+    await flock.append_to_table("photos", {"tsp": now(), "photo_id": photo_id, "file_key": info.key, "photo_url": info.url})
+```
+
+| Python (`flock.files`) | What it does |
+|---|---|
+| `put(key, data, namespace="default", content_type=None)` | Stores `bytes` and returns the file's info: `key`, `namespace`, `size`, `content_type`, `etag`, `last_modified`, `checksum_sha256`, `url`. Without `content_type` the file is `application/octet-stream`, which a namespace with `contentTypes` may refuse |
+| `put_file(key, path, namespace="default", content_type=None)` | Stores a local file and returns its info |
+| `get(key, namespace="default")` | Returns the content as `bytes` |
+| `get_to_file(key, path, namespace="default")` | Writes the content to a local file, creates missing folders, and returns the info |
+| `stat(key, namespace="default")` | Returns the info without the content; `NO_SUCH_OBJECT` when there is no such file |
+| `exists(key, namespace="default")` | True or False; any other failure raises |
+| `list(prefix="", namespace="default", limit=200, cursor="", delimiter=None)` | One page: `objects`, `prefixes` (the folders below), `is_truncated`, `cursor`. `delimiter=""` lists the files in subfolders too |
+| `iter(prefix="", namespace="default")` | `async for` over every file under a prefix, in subfolders too. `iter("photos/")` takes a folder by its name; `list` refuses a prefix that ends in `/` |
+| `delete(key, namespace="default")` | Deletes the file |
+| `copy(key, to, namespace="default", to_namespace=None)`, `move(...)` | Copies or moves the file and returns the info of the new one. `move` copies and then deletes, so a failed delete leaves both |
+| `url(key, namespace="default")` | The permanent address. Only people who are signed in and may read the app's data can open it. None on an appliance without HTTPS: read the file with `get` there |
+
+| SDK | Calls | Error |
+|---|---|---|
+| JavaScript | `flock.files`: `put(key, data, {namespace, contentType})`, `get`, `stat`, `exists`, `delete`, `url` (each `(key, namespace)`), `list` and `iterate` (`{prefix, namespace}`), `copy`, `move`. No calls for local files: read and write them in the code | `FileStoreError` from `ironflock`, with `code` |
+| Go | `flock.Files()`: `Put`, `PutReader`, `PutFile`, `Get`, `GetTo`, `GetToFile`, `Stat`, `Exists`, `List`, `Iter`, `Delete`, `Copy`, `Move`, `URL`, with options such as `filestore.Namespace("photos")` and `filestore.ContentType("image/jpeg")` | `*filestore.Error` with `Code`; constants such as `filestore.CodeNoSuchObject` |
+| .NET | `flock.Files`: `PutAsync`, `PutStreamAsync`, `PutFileAsync`, `GetAsync`, `GetToAsync`, `GetToFileAsync`, `StatAsync`, `ExistsAsync`, `ListAsync`, `IterAsync`, `DeleteAsync`, `CopyAsync`, `MoveAsync`, `UrlAsync`, with `new ObjectOptions { Namespace, ContentType }` | `FileStoreException` with `Code`; constants in `FileStoreErrorCodes` |
+
+- **`FileStoreError` is not a `RuntimeError`.** A loop that must keep running catches both:
+  `except (RuntimeError, FileStoreError)`. Decide by `err.code`, never by the text in `err.reason`.
+- **File calls are not repeated for you**, unlike table writes: a call waits up to 10 seconds
+  for the connection. During a restart of the platform it can fail with `NOT_AVAILABLE`. Such a
+  call did nothing, so try it again after a few seconds.
+- **Size.** A file up to 6 MiB goes through the platform's router in one call. The SDK sends and
+  reads a larger one directly at the object store, over HTTPS, by itself. The device has to reach
+  that address too. Where it cannot, and on an appliance, reading still works in pieces, but
+  storing a file over 6 MiB fails (`PRESIGN_UNREACHABLE`, on an appliance `TOO_LARGE`). A
+  namespace takes files up to 100 MiB, or up to its `maxObjectBytes`, at most 5 GiB. For large
+  files use `put_file` and `get_to_file`, which do not hold them in memory.
+- **A key is a path inside the storage and cannot leave it.** It has no `/` at the start or the
+  end, no empty, `.` or `..` segment, no segment that starts or ends with a space or ends with a
+  dot, none of `\ : * ? " < > | ^ ~`, at most 900 bytes and at most 20 segments. So an ISO time
+  with its colons is no key. Any call with another key fails with `INVALID_KEY`, or with
+  `INTERNAL`, depending on the version of the platform. Build keys from IDs, not from what a
+  person typed.
+
+| `err.code` | What it means |
+|---|---|
+| `NO_SUCH_OBJECT` | no file with this key |
+| `NO_SUCH_NAMESPACE` | data-template.yml does not declare the namespace; see below |
+| `INVALID_KEY`, `INTERNAL` | a key that is not allowed, see above. `INTERNAL` is any other failure as well |
+| `CONTENT_TYPE_NOT_ALLOWED` | the namespace does not take this `content_type` |
+| `OBJECT_TOO_LARGE` | larger than the namespace's `maxObjectBytes` |
+| `TOO_LARGE` | too large for the way it has to go, see "Size" |
+| `QUOTA_EXCEEDED` | the app's storage is full: delete files, and tell the user |
+| `NOT_AUTHORIZED` | the app may not do this |
+| `NOT_AVAILABLE` | the file storage does not answer now: try again later |
+| `PRESIGN_UNREACHABLE` | the device cannot reach the object store, for example behind a proxy |
+| `CLOCK_SKEW` | the device's clock is more than 15 minutes wrong |
+
+**Namespaces.** Without a `files:` section the app has one namespace, `default`, and every call
+without `namespace` uses it. Declare namespaces in data-template.yml, next to `data:`, only when
+files need rules of their own:
+
+```yaml
+files:
+  namespaces:
+    - name: default                    # keep it: see below
+    - name: photos
+      description: Photos of defects, one JPEG each.
+      contentTypes: [image/jpeg]
+      maxObjectBytes: 20971520         # 20 MiB
+      retention: {deleteAfter: 90 days}
+```
+
+**`default` is gone as soon as the template declares a namespace of its own.** Then every call
+without `namespace` fails with `NO_SUCH_NAMESPACE`, and `transcribe_file` with
+`ironflock.ai.file_not_found`. Declare `default` as well, as above, or name the namespace in every
+call.
 
 ## Entity tables: current state, updates and deletes
 
@@ -784,10 +874,14 @@ project member:
 
 | Python | What it does |
 |---|---|
-| `create_conversation(user, agent=None, scope=None, context=None)` | Starts a conversation and returns its ID. `user` is the account key of a member of the project; any other account is refused. `agent` is the name of one of the app's own agents and is required: the IronFlock assistant and other apps' agents are refused. `scope` is stored in the `scope` column. |
+| `create_conversation(user, agent, scope=None, context=None)` | Starts a conversation and returns its ID. `user` is the account key of a member of the project, as an `int`; any other account is refused. `agent` is the name of one of the app's own agents and has no default: the IronFlock assistant and other apps' agents are refused. `scope` is stored in the `scope` column. |
 | `send_prompt(conversation_id, text, wait=True)` | Sends a prompt. With `wait=True` it returns when the agent's turn ends (`{"success": True, "response": ...}`); with `wait=False`, or while a turn runs, it answers `{"queued": True}`. Check `success`. |
 | `cancel_conversation(conversation_id)` | Stops the agent's running turn. The conversation takes further prompts. |
 
+- **`user` is a number, but the platform gives account ids as text**: `account_id` of the
+  call context, `authid` on the rows and `get_signed_in_account` are texts, and a text as
+  `user` raises `TypeError`. Write `user=int(ctx["account_id"])`. A parameter arrives as text
+  too.
 - Only the app that started a conversation, in the same stage, can send to
   it or cancel it. It cannot write into a conversation a person started in a
   chat tile.
@@ -795,6 +889,12 @@ project member:
   with that person's rights. Somebody who was only given the app is refused. A
   development run needs the developer who runs it. Nothing proves that the
   person is there or knows of the run. The project's owner pays its AI credits.
+- **An app that takes `user` from a parameter** of env-template.yml needs one more step
+  for its development run: that run gets only the parameter's `defaultValue`, and only the
+  developer who runs it may be the `user`. So write the developer's own account key into
+  `defaultValue` for the test, and take it out before the release. The key is the `authid`
+  of a row they saved on the development board. With an empty parameter, let the app start
+  no run and say so in its log.
 - An agent may ask here too, with `ask_user`: the turn ends with a `question`
   row, and the app answers with `send_prompt`. In the agent's instructions, say
   what it does without an answer.
@@ -805,8 +905,8 @@ project member:
   prompts a minute and run 5 of them at once. A call beyond that fails with the
   error `ironflock.ai.rate_limited` (a `RuntimeError` in Python); wait and try
   again later.
-- The three calls need `ironflock` 1.12.0. The starter app names an older one in
-  its requirements.txt, so raise it there first.
+- The three calls need `ironflock` 1.12.0 or later. An older app may name an older one in
+  its requirements.txt: raise it there first.
 - From IronFlock 1.7.58 on they also need the app's own
   credential (`APP_AUTH_ID`), as `transcribe_file` does. The device agent gives it
   to the container from version 0.20.14 on, and the SDK uses it by itself, so there
@@ -874,8 +974,8 @@ await flock.register_device_function("create_report", create_report)
 
 The call context, `attachments` and the role `opening` need IronFlock 1.7.58 or
 later. The call context also needs version 1.14.0 or later of the SDK. With an
-older one the import fails, so raise the version in requirements.txt first (the
-starter app names an older one).
+older one the import fails, so raise the version in requirements.txt first when an
+older app names one.
 
 ## Text from a recording
 
@@ -997,10 +1097,10 @@ and each call is paid. A recording that people attach in a chat tile is in `atta
 
 | Error name | What it means |
 |---|---|
-| `ironflock.ai.file_not_found` | no such file or namespace |
+| `ironflock.ai.file_not_found` | no such file or namespace. Without `namespace` also: the app declares namespaces, but not `default` ([Storing files](#storing-files)) |
 | `ironflock.ai.not_audio` | no audio file, or none of the formats above |
 | `ironflock.ai.file_too_large`, `ironflock.ai.audio_too_long` | over 60 MiB, over 60 minutes |
-| `wamp.error.invalid_argument` | a wrong path, namespace or `speakers`, or a language the platform does not know |
+| `wamp.error.invalid_argument` | a `path` that cannot be a key, such as one with `../` or with a `/` at the start ("The path has to name a file in the app's own storage, …"); a `namespace` that cannot be a name; a wrong `speakers`; or a language the platform does not know |
 | `wamp.error.not_authorized` | one of three: the app may not read the file; the IronFlock version has no speech to text yet; or the app's container has no credential of its own, because the device agent is older than 0.20.14 and has to be updated |
 | `ironflock.ai.rate_limited` | over one of the limits above, or the platform is busy: try again in a minute, or later when the 600 minutes are used up |
 | `ironflock.ai.no_credits` | the project has no AI credits left |
@@ -1039,7 +1139,8 @@ What the device agent gives a container and expects from it:
   when it is stopped and started.
 - **Parameters.** A production install gets the values users set, and the
   template's `defaultValue` for the rest. A development run gets only the
-  defaults.
+  defaults. For a parameter that names the `user` of a run nobody attends, see
+  [AI conversations](#ai-conversations).
 - **Files.** A single-image app gets `/data`, private to the app and kept across
   restarts and updates (deleted with the app), and `/shared`, shared by all apps
   on the device. Keep the app's state in tables anyway, and use these for files

@@ -186,7 +186,7 @@ as a string, the same value as `authid` on the rows this person saves on the boa
 `None` / `null` when nobody is signed in.
 
 **Needs `ironflock` 1.13.0 and IronFlock 1.7.56, both or later.** Raise the version in
-`requirements.txt` or `package.json`; the starter app has an older one. Go and .NET do not have
+`requirements.txt` or `package.json` when an older app names an older one. Go and .NET do not have
 this function: let a Python or JavaScript service of the app serve such a page.
 
 **Nobody is signed in** for a visitor from the plant network, on a port that is switched

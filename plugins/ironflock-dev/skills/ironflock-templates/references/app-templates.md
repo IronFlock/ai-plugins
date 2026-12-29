@@ -137,6 +137,11 @@ read them.
     board needs only part of the table, add a private transform that holds just
     that part, and bind the widget to the transform.
 - Add `downsample` to tables that will back charts spanning weeks or months.
+- **Files are not in a table.** The app stores them in its file storage, and a column holds
+  their key or address. `files.namespaces`, next to `data:`, gives groups of files rules of
+  their own (types, size, how long they are kept). Once it declares a namespace, the
+  namespace `default` exists only if it is declared too, and calls without a `namespace`
+  fail with `NO_SUCH_NAMESPACE` (app-architecture.md, "Storing files").
 - To read another app's tables, list it under `consumes:`. Board widgets that bind
   to those tables then need `provider_app` on their data reference (see
   board-bindings.md).
@@ -195,7 +200,8 @@ Parameters the user can set per device or per device group without a custom UI.
   Parse them in code, and fall back to the same default as `defaultValue`. Every
   value is also written to `/data/env/<NAME>.txt`, and a value over 20 KB exists
   only there.
-- `defaultValue` is what the app gets while running in development.
+- `defaultValue` is what the app gets while running in development, also for a parameter
+  that names the `user` of a run nobody attends (app-architecture.md, "AI conversations").
 - The platform always sets `DEVICE_KEY`, `DEVICE_NAME`, `DEVICE_SERIAL_NUMBER`,
   `DEVICE_TIME_ZONE`, `SWARM_KEY`, `APP_KEY`, `APP_NAME`, `ENV` and the other variables listed in
   app-architecture.md ("The container on the device"). Don't declare them, and
@@ -262,14 +268,16 @@ Docs: <https://ironflock.com/docs/app-development/ai-template>
 
 AI agents the app contributes to the IronFlock assistant.
 
-- Top-level keys are agent names. Exactly one agent should be `main: true`. That is
-  the one the IronFlock assistant can call, and its `tool_description` tells the
-  assistant when to call it. The others are sub-agents, reached through a
-  `delegate:` tool.
+- Top-level keys are agent names. `main: true` marks an agent the IronFlock assistant
+  can call, and its `tool_description` tells the assistant when to call it. Mark one
+  agent when people should reach the app through the assistant, normally not more:
+  the assistant gets every marked one as a tool of its own. An agent without it is
+  reached through a `delegate:` tool of another agent, from a chat tile, or from the
+  app's code.
 - A widget-aichat on the app's board talks to the agent its `agent` setting
   names, by this key (board-template.md, "AI chat tiles"). That agent needs no
-  `main: true`, and an app whose agents are only reached from its board needs
-  no main agent. Boards show no assistant in view mode, so the chat tile is
+  `main: true`, and an app whose agents are only reached from its board or its
+  code needs no main agent. Boards show no assistant in view mode, so the chat tile is
   how board users reach an agent.
 - Conversations the chat tile or the app's code starts belong to the app: the
   platform records them in the app's private tables `ai-conversations` and

@@ -374,8 +374,10 @@ the same save as the rest of the row (widget-form 1.0.38 and later):
   `<YYYY-MM-DD>/<random>/<file name>`: the last segment is the original file name,
   extension included. The app's code reads the file with the SDK's files API under
   that key and namespace.
-- `fileNamespace` must be in the app's `files.namespaces` in data-template.yml
-  (with none declared, only `default` exists). Keep `acceptedFileTypes` within the
+- `fileNamespace` must be in the app's `files.namespaces` in data-template.yml.
+  With none declared, only `default` exists; once one is declared, `default` is gone
+  unless it is declared too, and the app's file calls without a `namespace` fail
+  (app-architecture.md, "Storing files"). Keep `acceptedFileTypes` within the
   namespace's `contentTypes` and `maxFileSizeMB` within its `maxObjectBytes`. The
   validator checks all three.
 - Files up to 6 MB upload on every installation. Larger ones need a presigned

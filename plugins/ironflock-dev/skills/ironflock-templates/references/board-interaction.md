@@ -49,7 +49,8 @@ board-assets.md, colours and presets in board-design.md.
   widget-label, widget-table (1.6.0), widget-sidenav (1.1.1), widget-image
   (1.2.1) and widget-linechart (1.10.0). Only widget-label shows it while the data loads too, so word it to fit
   both. An empty text (`'$str:'`) shows nothing. widget-table's `emptyCellText`
-  stands in cells without a value, a dash by default. A tile that means
+  stands in cells without a value, a dash by default. A widget-markdown has
+  `missingRecord` for it ("One record at a time" below). A tile that means
   nothing without data can be hidden instead (`hideWhenEmpty`,
   board-layout-style.md).
 
@@ -101,10 +102,36 @@ tools:
     - {label: $str:Reject, buttonValue: $str:rejected, targetColumn: {tablename: requests, column: state, dataType: string}}
 ```
 
-The saved record no longer passes the filter, so the next one takes its place at once. A
-second tap right after that is dropped, so nobody decides on a record they have not seen.
-After the last one the buttons are grey; give the card a text for that. Up to IronFlock 1.7.57
-the card can stay empty, or show the old record, for some seconds after a tap.
+The saved record no longer passes the filter, so the next one takes its place at once. A tap
+counts for the next record only when it has been on the screen for 0.7 seconds, so nobody
+decides on a record they have not seen. Up to IronFlock 1.7.57 the card can stay empty, or show
+the old record, for some seconds after a tap.
+
+**Build no guard of your own against fast taps.** From widget-toolbar 1.3.1 on, a press within a
+second after another press on the same button does nothing, so a double tap writes once. Another
+button of the toolbar is not held back: a "Stop" right after a "Start" counts. The row buttons of
+a widget-table rest for a second after a write.
+
+**After the last record** the buttons are grey, and the card needs a text. In a widget-markdown
+that is `missingRecord` (1.3.0): its `text` takes the card's place while its `value` is empty.
+Bind `value` to the record's key, with the same query as the rest of the card:
+
+```yaml
+missingRecord:
+    text: $str:Nothing is waiting for your approval.
+    value:
+        valueRef:
+            tablename: requests
+            column: request_id
+            queryParams:
+                limit: 1
+                filterAnd:
+                    - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                    - {column: state, operator: '=', value: open, dataType: string}
+```
+
+Where the queue is a list, `emptyText` of the widget-table says it. A widget-markdown has no
+`emptyText`, and a widget-table no `missingRecord`.
 
 ## Sizes on a board people touch
 

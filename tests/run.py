@@ -694,6 +694,11 @@ AI_MUTATIONS: dict[str, tuple[SkillMutation, list[tuple[str, str, str, str]]]] =
         lambda a: edit(a, AI, lambda t: t.replace("      title: Current reading\n", '      title: ""\n', 1)),
         [("ERROR", "ai-template.yml", f"{TOOL}.title", "should be non-empty")],
     ),
+    # An agent only the app's code starts needs no main: true, so no error.
+    "no main agent": (
+        lambda a: edit(a, AI, lambda t: t.replace("  main: true\n", "", 1)),
+        [("WARN", "ai-template.yml", "(root)", "no agent has main: true")],
+    ),
 }
 
 AI_ACCEPTED: dict[str, SkillMutation] = {
