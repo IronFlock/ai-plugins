@@ -229,6 +229,11 @@ dispatch with `bubbles: true, composed: true` anyway.
 
 - `nav-submit` and `param-submit` only work on boards. In the Widget Editor and the
   AI chat nothing handles them.
+- Neither can set a parameter Studio keeps for itself: `editor`, `chrome`, `testerview`,
+  `ticket`, `share`, `ownertransfer`, `install`, `ailayout`, `ph_distinct_id`,
+  `ph_session_id`, `ph_ts`, `_ga` and `_gl`. Studio drops them, also from a link the widget
+  draws, and does not send a form that would set one. So a widget needs another name for a
+  parameter of its own.
 - `action-submit`, `data-submit`, `form-data-submit`, `file-data-submit` and `media-data-submit` work everywhere,
   **including the Widget Editor's preview and the AI chat**: a click there switches
   a real device, writes a real row or stores a real file.

@@ -284,8 +284,70 @@ widget, stretched to its tile:
 A board shows no AI assistant in view mode. To let its users talk to an AI
 agent, place a widget-aichat: a chat in the tile, with the list of the
 viewer's own conversations of this tile, a "New" button and a microphone for
-dictation. IronFlock draws the chat. Anyone who may read the project can use
-it; anyone else sees it disabled.
+dictation. IronFlock draws the chat.
+
+**Who can chat:** the members of the project, in every chat tile. Somebody who
+was only given the app ("Use App") can chat on the app's own board, with the
+app's own agents: not with the IronFlock assistant or another app's agent, and
+not on a custom or a development board. Anyone else sees the tile disabled. The
+project's owner pays the AI credits, whoever chats.
+
+**Limits for people who are not members of the project.** They count for each person
+in a project, over all its chat tiles, and an hour and a day are any 60 minutes and
+any 24 hours:
+
+| Somebody who was only given the app | a minute | an hour | 24 hours |
+|---|---|---|---|
+| Conversations started | 10 | 60 | 200 |
+| Messages sent | 20 | 400 | 3,000 |
+| Openings (`openingPrompt`, below) | 20 | 60 | 200 |
+| PDF files sent | no limit | 20 | 60 |
+
+- At most 5 answers run at once, all text files of one message together have at most
+  150 x 1024 characters, and all its PDF files together at most 5 MB.
+- Beyond a limit the chat says so in a sentence and when to try again. Beyond the one
+  for openings the tile shows its `greeting` instead, without an error.
+- **Members have none of these limits but one:** 20 openings a minute. A message, and
+  each text file attached to it, has at most 150 x 1024 characters, whoever sends it.
+- **The microphone** starts at most 30 times a minute and 600 times an hour for each
+  account, members too. An hour in talk mode uses about 80, so people do not meet it.
+
+An app for many people who are not members is designed for these limits:
+
+- **No opening on a page that people look at often or only pass through.** Each one counts,
+  and the owner pays for it. Give the tile a `greeting`, which costs nothing, and use an
+  `openingPrompt` only on a page people open to do the task.
+- **One conversation for a round, not one for each record.** With a scope column for the
+  record (`extraColumns`), every new record starts a new conversation. Who checks more
+  than 60 machines in an hour reaches the limit, so scope the tile to the round or the
+  shift there, and let the agent ask for the machine.
+- **Large numbers of entries belong in a form**, not in a chat (board-forms.md).
+- **Give each person an account of their own.** People who share one share its limits, too.
+
+**The agent's tools run with the rights of the person who chats.** For somebody
+who was only given the app, the agent gets no list of the project's devices, no
+SQL (`data_access`) and no logs. The app's own functions work, but each call
+needs the key of the device it goes to.
+
+**The device key.** For a member, the agent looks the device up in the project's
+list. For somebody who was only given the app, it has the key only from one of
+these, so choose one before you plan a chat for such people:
+
+- **The address of the page**, the best one for most apps. With each message of the
+  person, the agent also gets the address of the page they look at, its path and its
+  parameters. So put the key into the address, as in `/machine?device_key=11` or
+  `/devices/11`, and say in `system_prompt` where it stands: "The parameter
+  `device_key` in the address of the page is the device to use." A list that links to
+  the page takes the key from the row's `device_key`, which is the device that wrote
+  the row.
+- **The agent's instructions**, only for an app made for one project whose devices do
+  not change. An app that is installed in several projects cannot know the keys.
+- **The conversation**, when people know the key and can say it.
+
+The run of an `openingPrompt` gets no address, because the person has not said
+anything yet. For such a person it can call a function only with a key from the
+instructions. So let the agent greet and ask first, and call functions from the
+person's first message on.
 
 - **`agent`**: the name of an agent in the app's `ai-template.yml` (its key,
   such as `$str:maintenance`). Leave it out, or empty, for the IronFlock
@@ -298,8 +360,8 @@ it; anyone else sees it disabled.
   platform writes one row with its ID into a table of the app, so the app can
   follow the conversation (app-architecture.md, "AI conversations"). The
   platform writes it from the settings stored with the board, not the
-  browser, so viewers who may only read the board can chat too. It writes
-  the row only when the person who last saved the tile in the board editor
+  browser, so viewers who may only read the board can chat too. On a custom
+  board it writes the row only when the person who last saved the tile
   may write the app's data; otherwise the chat cannot start. Each column
   is written like widget-form's `targetColumn`
   (`{tablename, column, dataType}`):
@@ -312,7 +374,10 @@ it; anyone else sees it disabled.
     constant or bound, such as the record the page shows (a `valueRef`
     filtered with `useRoute`). These values are the conversation's **scope**:
     the tile lists only the conversations started with the same values, and
-    the app finds them in the `scope` column of `ai-conversations`.
+    the app finds them in the `scope` column of `ai-conversations`. It opens
+    the viewer's latest one with its messages, so **to let people continue a
+    conversation**, bind a scope column to the ID of the thing they come back
+    to, such as a session. The agent is not told the scope.
   - All of them are columns of **one table of the app's own
     data-template.yml**, the table of `conversationIdColumn`: no
     `provider_app`, no transform, no system table, and no `device_key` or
@@ -320,6 +385,17 @@ it; anyone else sees it disabled.
   - That table is a plain log of conversations, **not an entity table**
     (no `maintainLatestFlagFor`): there, the scope columns would write a new
     latest row of the entity the page shows and overwrite its state.
+- **`fileNamespace`**: a namespace from `files.namespaces` in data-template.yml
+  (`default` when none are declared). The files people attach are then stored
+  there, the app finds them in `attachments` of `ai-messages`, and phones and
+  tablets show a camera button. For photos the namespace has to take image
+  types, such as `image/jpeg`. Only people who may write the app's data can
+  store a file. Without the setting the agent sees the files and nothing keeps
+  them. The agent cannot listen to a recording: the app's code turns it into text
+  (app-architecture.md, "Text from a recording").
+- **`talkMode`**, **`talkPause`**, **`followRoutes`**, **`openingPrompt`**: see
+  [A chat that leads people through a
+  task](#a-chat-that-leads-people-through-a-task).
 - **No column can be named `user`**: it is an SQL reserved word, and the
   platform refuses the table. Name it `user_key`.
 - **A chat is not a list of messages.** To show conversations or messages
@@ -357,7 +433,150 @@ the conversations of each machine apart:
 The validator checks that the agent is in `ai-template.yml`, that
 `conversationIdColumn` is set and a string column, that every handle
 column is a declared column of that one table, and warns when that table
-has an entity key.
+has an entity key. It refuses values of the wrong type in the four settings
+below.
+
+### A chat that leads people through a task
+
+For a task with fixed steps, such as a check at a machine with a phone in one
+hand, the agent can speak first, listen and read its answers aloud, offer
+answers as buttons, and open the next page. Four parts work together.
+
+**1. The agent** (ai-template.yml). `ask_user` is a tool the platform gives the
+agent of a chat tile, so do not declare it, but say when to use it:
+
+```yaml
+check:
+  system_prompt: >-
+    You lead a technician through the check of one machine. Ask one question at a
+    time, in one short sentence, because it is read aloud. When you need a choice
+    between a few fixed answers, ask with ask_user and short labels, such as "OK"
+    and "Not OK". Ask for the machine first, then whether it is OK. Then call
+    finish_check, say in one short sentence that the check is saved, and ask nothing more.
+  tools:
+    finish_check:
+      title: Finish the check
+      topic: finish_check
+      description: Saves the result of a check and opens its page. Call it once per check, with the answer the technician gave.
+      parameters:
+        type: object
+        properties:
+          machine_id: {type: string, description: "The machine, such as press-1"}
+          result: {type: string, enum: [OK, Not OK], description: The technician's answer}
+        required: [machine_id, result]
+      annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false}
+  max_context_tokens: 32000
+  messages_after_summary: 10
+  max_iterations: 12
+```
+
+**2. The function in the app's code.** It returns an object. The field
+`ironflock_route` names the page to open, and the agent never sees it: what the
+agent has to know stands in another field. The field counts only at the top level
+of the one object the function returns. In a list, in an object inside it or in
+JSON text it opens nothing, and the agent reads it as data.
+
+```python
+from urllib.parse import urlencode
+
+async def finish_check(machine_id: str, result: str):
+    check_id = str(uuid4())
+    await flock.append_to_table("machine_checks", {
+        "tsp": datetime.now(timezone.utc).isoformat(),
+        "check_id": check_id, "machine_id": machine_id, "result": result,
+    })
+    return {"saved": f"{machine_id}: {result}", "ironflock_route": "/check/result?" + urlencode({"check": check_id})}
+
+await flock.register_device_function("finish_check", finish_check)
+```
+
+**3. The tile**, on the page `/check` of the board for phones:
+
+```yaml
+- layout_id: check-chat
+  package_name: widget-aichat
+  chartconfig:
+      agent: $str:check
+      talkMode: $bool:true
+      talkPause: $num:3
+      followRoutes: $bool:true
+      openingPrompt: $str:Greet the technician and ask which machine they are at.
+      handle:
+          conversationIdColumn: {tablename: check_conversations, column: conversation_id, dataType: string}
+```
+
+**4. The page `/check/result`** on the same board, with widgets that read the
+parameter: `{column: check_id, operator: '=', value: check, dataType: string, useFilter: true}`.
+
+- **Answers as buttons.** A question with one answer to choose, 2 to 12 of them,
+  stands in the tile as large buttons, and one tap sends the label. A question
+  with several answers to tick, and a confirmation, keep a Send button. People
+  can always say or type something else, so the agent's instructions must not
+  count on the exact label. There is no setting for it.
+- **Mark a tool that only adds a row `destructiveHint: false`.** With `true`, or
+  with `readOnlyHint: false` alone, the platform asks the person to confirm each
+  call before it runs.
+- **`talkMode`** shows a large microphone button. One tap starts the
+  conversation, a pause sends what was said, and the answer is read aloud and
+  stands in large type. It is read in English, German, Spanish, French, Italian,
+  Dutch and Japanese; in other languages it is only shown. `talkPause` is that
+  pause in seconds, 1 to 5 (1.2 without it): give people who think while they
+  speak 3. The speech is billed to the AI credits of the project's owner. The
+  button is missing, and people type, without a connection to the speech service,
+  on a board that is not opened over HTTPS, and in a browser that cannot record. So
+  give the tile a `placeholder` as well.
+- **`followRoutes`** opens the page a tool names in `ironflock_route`, after the
+  agent has answered, and in talk mode after the answer was read aloud. The route
+  is written like a link of a widget: it starts with one `/`, without `//`, `..`,
+  `#`, a backslash or a control character. Encode its values with `urlencode`, as above:
+  `quote` leaves a `/` as it is, and a route with `//` anywhere is dropped. So is one with
+  an encoded slash (`%2F`) in its path: a value that can hold a slash belongs in a
+  parameter. Studio leaves its own parameters, such as `editor` and `share`, out of a
+  route (the list is in board-bindings.md, "Names Studio keeps for itself"). When a turn has several routes, the last one counts. A spoken conversation ends
+  when the page opens.
+- **What it does not open:** `/close`, `/invite`, another app's board or a web
+  address; a page the board does not have, and on a phone that is the board for
+  phones; and a route from a tool that the agent did not call itself but through
+  a `delegate:` tool. The browser's console says why only when the board refused a
+  page, such as one it does not have. Every other route is dropped before it
+  reaches the browser. The app is told in neither case, so try each route in the tile.
+- **When it does not open one:** in a turn that ends with an open `ask_user`
+  question or a confirmation, and not later either, so the agent must not ask one after
+  such a tool; as long as the person has said nothing in the conversation, so an
+  opening alone moves nobody; and in a browser tab nobody looks at.
+- **A tool that ends a step does two things:** it returns the route, and it tells the
+  agent in another field what happened, so that the agent says so in its turn. A person
+  whose page stays where it is then still knows that the step is done. **No step may
+  depend on a route from the opening:** put the tile on the page where the task starts.
+- **Link the page elsewhere, too**, for example from a list of the checks. People
+  want to go back to it, and the validator counts only pages that can be reached by
+  clicking.
+- **`openingPrompt`** lets the agent speak first: when a person opens the tile and
+  has no conversation in it yet, the agent runs with this text and its answer is
+  the first thing on the screen. It runs only once the tile is on the screen and every
+  scope column (`extraColumns`) has a value, and once for each person, tile and scope:
+  whoever has a conversation goes on with it. The person does not see the text, but
+  it is no secret: every browser loads it with the board, and the app's `ai-messages`
+  has it under the role `opening`. So no password, key or internal remark in it. How many
+  openings a person can have is in the table above; after that the tile shows its `greeting`.
+  `{{variables}}` in it are not filled in. The language of the text sets the language of
+  the agent's first turn, so write it in the one people use IronFlock in: talk mode reads
+  the opening aloud in that one. Each opening is an agent run the project's owner pays,
+  also when nobody answers, so do not put it on a page that people only pass through.
+  "New" shows the `greeting` instead, so give the tile one as well.
+- **All of this works on the app's own board and its development board, with one of
+  the app's own agents**, except talk mode, which every chat tile can have. On a
+  custom board the tile shows its greeting and stays on its page.
+- **For people who are not members of the project**, give the agent the key of the
+  device as "The device key" above says. In the example, `finish_check` runs on a
+  device that the agent looks up, and only for a member can it do that.
+- **The function learns who is asking** from the call context, never from a
+  parameter (app-architecture.md, "Knowing who is asking").
+
+The four settings, large buttons for answers, the camera button, `attachments`
+and chatting without being a member of the project need IronFlock 1.7.58 or
+later, and the four settings widget-aichat 1.2.0 or later.
+`scripts/widget.py widget-aichat` lists them.
 
 ## Left to the board editor
 

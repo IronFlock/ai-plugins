@@ -51,6 +51,38 @@ that these users never see the board.
   board, such as a person's role, is a request in a table of its own ("Answering what the
   board writes"): the code checks the row's `authid` against the roles, and only then
   changes them.
+
+  The `{latest: true}` filter does not work on a transform, so its SQL picks each person's
+  newest row with `DISTINCT ON`. Everybody who can open the board can read the transform's
+  rows, so it holds the account id and the role, and nothing else:
+
+  ```yaml
+  tables:
+    - tablename: member_roles            # only the app's code writes it
+      description: The role of each person in the app.
+      private: true
+      maintainLatestFlagFor: [account_id]
+      columns:
+        - {id: tsp, name: Timestamp, description: Time of the change (UTC), dataType: timestamp}
+        - {id: account_id, name: Account, description: Account id of the person, dataType: string}
+        - {id: role, name: Role, description: Role of the person in the app, dataType: string}
+  transforms:
+    - tablename: current_roles           # the board binds this one
+      description: The current role of each person.
+      private: true
+      materialize: true
+      schedule: "*/5 * * * *"
+      sql: >
+        SELECT DISTINCT ON (account_id) account_id, role
+        FROM member_roles
+        ORDER BY account_id, tsp DESC
+      columns:
+        - {id: account_id, name: Account, description: Account id of the person, dataType: string}
+        - {id: role, name: Role, description: Current role of the person, dataType: string}
+  ```
+
+  With it, a menu shows an entry to some roles only (board-navigation.md, "Entries for some
+  people only").
 - **The app may still ask for more**, for example a PIN on a shared terminal. The way
   in stays the IronFlock sign-in.
 - **No account without an e-mail address.** People who have none work with a shared
@@ -88,6 +120,8 @@ It opens a dialog in which a person types an e-mail address:
 - **What an invited person can open:** without being a member of the project, this board
   and nothing else. Where the app serves pages of its own, tell its admins, on the
   board or in the README, to invite the person into the project instead.
+- **They can chat with the app's own agents** on this board, but only so many messages and
+  conversations an hour and a day (board-template.md, "AI chat tiles").
 - **Never name a page or route of the board `/invite`.** With a page of that name at its
   root, the board opens the page, and the link invites nobody.
 - Write exactly `/invite` or `/invite?table=<table>`; `/invite/` is no such link.
@@ -309,7 +343,7 @@ IronFlock 1.7.56 on:
   all its devices together. One call can ask for many ids.
 - **The call can fail**, for example at that limit, or on a platform or with a device agent that
   is too old for it. Go on without the name and ask again later.
-- In the explore project of the IronFlock cloud, which every new user can open, the answer is
+- In the Playground project of the IronFlock cloud, which every new user can open, the answer is
   always empty. An app that is shown there has to work without names.
 
 ## The app's own sign-in

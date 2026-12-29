@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# The other names Studio keeps for itself in an address, beside the four of
+# reserved-params.yml, each in one of the settings that name a parameter, and the
+# parameters of links: in buttons, forms, cells and text cards, also written
+# encoded, and in links to another app's board.
+# offline: checks the names of parameters, not the widgets' settings
+# expect: ERROR widgets[0].chartconfig.parameterKey :: 'testerview' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[1].chartconfig.startKey :: 'ph_session_id' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[1].chartconfig.endKey :: 'ph_ts' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[2].chartconfig.dataseries[0].parameterKey :: 'ownertransfer' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[3].chartconfig.tools[0].parameterKey :: 'install' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[4].chartconfig.columns[1].styling.parameterKey :: 'ailayout' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[4].chartconfig.columns[0].values.tableRef.queryParams.filterAnd[1].value :: 'ph_distinct_id' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[5].chartconfig.openParameter :: '_ga' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[5].chartconfig.submitNavigationRoute :: 'chrome' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[6].chartconfig.route :: '_gl' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[7].chartconfig.route :: 'editor' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[4].chartconfig.columns[2].values.tableRef.format.link :: 'install' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[8].chartconfig.markdown :: line 1: 'share' is a URL parameter Studio keeps for itself
+# expect: ERROR widgets[8].chartconfig.markdown :: line 2: 'ticket' is a URL parameter Studio keeps for itself
+# Names that only look like them, the name in capitals, a web address, a value in
+# a parameter and a value to compare with are fine:
+# expect-none: widgets[3].chartconfig.tools[1].parameterKey
+# expect-none: widgets[3].chartconfig.tools[2].parameterKey
+# expect-none: widgets[4].chartconfig.columns[0].values.tableRef.queryParams.filterAnd[2].value
+# expect-none: widgets[4].chartconfig.columns[3].values.tableRef.format.link
+# expect-none: widgets[9].chartconfig.markdown
+# expect-none: widgets[10].chartconfig.route
+name: reserved-names
+widgets:
+    - layout_id: machine-filter
+      package_name: widget-filter-dropdown
+      chartconfig: {label: $str:Machine, parameterKey: $str:testerview}
+    - layout_id: period
+      package_name: widget-filter-calendar
+      chartconfig: {startKey: $str:ph_session_id, endKey: $str:ph_ts}
+    - layout_id: view-switch
+      package_name: widget-switch
+      chartconfig:
+          title: $str:View
+          dataseries: [{label: $str:Only faults, parameterKey: $str:ownertransfer, parameterValue: $str:FAULT}]
+    - layout_id: view-bar
+      package_name: widget-toolbar
+      chartconfig:
+          tools:
+              - {label: $str:Installed, control: $str:switch, parameterKey: $str:install, onValue: $str:yes}
+              - {label: $str:Installed, control: $str:switch, parameterKey: $str:installed, onValue: $str:yes}
+              - {label: $str:Shared, control: $str:switch, parameterKey: $str:Share, onValue: $str:yes}
+    - layout_id: machines
+      package_name: widget-table
+      version: 1.4.0
+      chartconfig:
+          title: $str:Machines
+          columns:
+              - header: $str:Machine
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                                - {column: machine_id, operator: '=', value: ph_distinct_id, dataType: string, useFilter: true}
+                                - {column: state, operator: '!=', value: install, dataType: string}
+              - header: $str:Edit
+                type: $str:edit
+                values:
+                    tableRef:
+                        tablename: machine_status
+                        format: {value: machine_id}
+                        queryParams:
+                            limit: 50
+                            filterAnd:
+                                - {column: state, operator: '=', value: installed, dataType: string, useFilter: true}
+                                - {column: state, operator: '=', value: Share, dataType: string, useFilter: true}
+                styling: {parameterKey: $str:ailayout}
+              - header: $str:App
+                type: $str:button
+                values:
+                    tableRef: {tablename: machine_status, format: {value: machine_id, link: '$str:/list?install=1'}, queryParams: {limit: 50}}
+              - header: $str:Site
+                type: $str:button
+                values:
+                    tableRef: {tablename: machine_status, format: {value: machine_id, link: '$str:https://example.com/x?install=1'}, queryParams: {limit: 50}}
+    - layout_id: edit-form
+      package_name: widget-form
+      chartconfig:
+          title: $str:Edit machine
+          formButton: $bool:true
+          openParameter: $str:_ga
+          submitNavigationRoute: $str:/list?chrome=off
+          formFields:
+              - label: $str:Target speed
+                type: $str:numberfield
+                targetColumn: {tablename: machine_status, column: target_rpm, dataType: numeric}
+    - layout_id: open-list
+      package_name: widget-navbutton
+      chartconfig: {title: $str:List, route: '$str:/list?_gl=1'}
+    - layout_id: open-encoded
+      package_name: widget-navbutton
+      chartconfig: {title: $str:Settings, route: '$str:/list?state=FAULT&%65ditor=settings'}
+    - layout_id: card
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              [Shared list](/list?share=abc)
+              <a href="/@other_app/line/1?ticket=abc">Line 1</a>
+    - layout_id: good-card
+      package_name: widget-markdown
+      version: 1.1.5
+      chartconfig:
+          markdown: |
+              [List](/list?state=share), [a site](https://example.com/x?share=abc)
+    - layout_id: open-good
+      package_name: widget-navbutton
+      chartconfig: {title: $str:Faults, route: '$str:/list?state=install&shared=1#share'}
+layout:
+    gridLayout:
+        - {id: machine-filter, x: 0, y: 0, w: 24, h: 5}
+        - {id: period, x: 24, y: 0, w: 24, h: 5}
+        - {id: view-switch, x: 48, y: 0, w: 24, h: 5}
+        - {id: view-bar, x: 72, y: 0, w: 24, h: 5}
+        - {id: machines, x: 0, y: 5, w: 48, h: 59}
+        - {id: edit-form, x: 48, y: 5, w: 6, h: 6}
+        - {id: open-list, x: 54, y: 5, w: 12, h: 5}
+        - {id: open-encoded, x: 66, y: 5, w: 12, h: 5}
+        - {id: open-good, x: 78, y: 5, w: 12, h: 5}
+        - {id: card, x: 48, y: 11, w: 24, h: 53}
+        - {id: good-card, x: 72, y: 11, w: 24, h: 53}
+    subRoutes:
+        list:
+            gridLayout: [{id: machines, x: 0, y: 0, w: 96, h: 64}]

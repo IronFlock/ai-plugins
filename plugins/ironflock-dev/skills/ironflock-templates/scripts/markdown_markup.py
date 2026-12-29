@@ -30,10 +30,20 @@ from __future__ import annotations
 import bisect
 import html
 import re
+from collections import Counter
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
+#: A placeholder in an address of links(), for the board checks that fill it in.
 PLACEHOLDER = re.compile(r"\{\{([^}]+)\}\}")
+# A pattern for something that opens and closes must not begin again inside an
+# opening that never closes: it would read "[[[[..." to its end from every
+# bracket, which takes far too long for a long text. So these patterns also match
+# what stays open, up to where it cannot close any more. No other opening in
+# there can close either. The last group is set only when it closed: use
+# _closed(), never the pattern alone.
+_PLACEHOLDER = re.compile(r"\{\{([^}]+)(?:(\}\})|\}?)")
 
 #: The first widget-markdown release that fills placeholders outside plain text
 #: and sanitises the markup.
@@ -65,16 +75,22 @@ _LONE_TAG = re.compile(
     rf"^ {{0,3}}(?:<{_NOT_RAW}[A-Za-z][\w-]*{_ATTRIBUTE}*\s*/?>|</{_NOT_RAW}[A-Za-z][\w-]*\s*>)[ \t]*$", re.I
 )
 
-# Any tag in the text; quoted attribute values may hold '>' and line breaks.
-_TAG = re.compile(r"""<(/?)([A-Za-z][\w:-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>""")
-_COMMENT = re.compile(r"<!--.*?-->", re.S)
-# Elements whose content is text, not HTML.
-_RAW_TEXT = re.compile(r"<(style|script|textarea|title)\b[^>]*>(.*?)(?:</\1\s*>|$)", re.I | re.S)
-_LINK = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]*)\)")
-_ATTRIBUTE_BEFORE = re.compile(r"""([A-Za-z_:][\w.:-]*)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]*)$""")
+# Any tag in the text; quoted attribute values may hold '>' and line breaks. The
+# name is always the whole word, so a tag that never closes is read once.
+_TAG = re.compile(r"""<(/?)([A-Za-z][\w:-]*)(?![\w:-])((?:[^<>"']|"[^"]*"|'[^']*')*)>""")
+_COMMENT = re.compile(r"<!--.*?(?:(-->)|\Z)", re.S)  # for _closed()
+# Elements whose content is text, not HTML. For _closed(): the content is the last group.
+_RAW_TEXT = re.compile(r"<(style|script|textarea|title)\b[^>]*(?:>(.*?)(?:</\1\s*>|$)|\Z)", re.I | re.S)
+_LINK = re.compile(r"!?\[[^\]\n]*(?:\]\(([^)\n]*)(\))?|\]?)")  # for _closed()
+# What _attributes_before() reads: a word and the "=" after it, and what ends a
+# value without quotes.
+_WORD = re.compile(r"([\w.:-]+)(\s*=\s*)?")
+_NAME_START = re.compile(r"[A-Za-z_:]")
+_VALUE_END = re.compile(r"""[\s"'>]""")
 _HANDLER = re.compile(r"""(?:^|\s)(on[a-z]+|srcdoc)\s*=""", re.I)
-_SCRIPT_URL = re.compile(r"""(?:^|\s)(?:href|src|action|formaction|xlink:href)\s*=\s*["']?\s*javascript:""", re.I)
-_INLINE_MARKDOWN = re.compile(r"\*\*[^\s*](?:[^*\n]*[^\s*])?\*\*|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]*\)")
+_SCRIPT_URL = re.compile(r"""(?:^|\s)(?:href|src|action|formaction|xlink:href)\s*=\s*(?:["']\s*)?javascript:""", re.I)
+_BOLD_OR_CODE = re.compile(r"\*\*[^\s*](?:[^*\n]*[^\s*])?\*\*|`[^`\n]+`")
+_ADDRESS_END = re.compile(r"[)\s]")
 _BLOCK_MARKDOWN = re.compile(r"^ {0,3}(#{1,6}|[-+*]|\d{1,9}[.)])[ \t]+\S")
 _MARKUP = re.compile(r"<[A-Za-z/!]")
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
@@ -133,6 +149,9 @@ def links(markdown: str) -> list[Link]:
     def blank(m: re.Match) -> str:
         return re.sub(r"[^\n]", " ", m.group())
 
+    def blank_closed(m: re.Match) -> str:  # see _closed()
+        return blank(m) if m.group(m.re.groups) is not None else m.group()
+
     prose, markup = [], []  # the body with everything else blanked out, by what may hold a link
     for kind, first, last in _runs(_line_kinds(lines)):
         part = text[starts[first] : starts[last + 1]]
@@ -142,7 +161,7 @@ def links(markdown: str) -> list[Link]:
                 part = part[:start] + empty[start:end] + part[end:]
         prose.append(part if kind == "text" else empty)
         markup.append(empty if kind in ("code", "fence") else part)
-    body = _RAW_TEXT.sub(blank, _COMMENT.sub(blank, "".join(markup)))
+    body = _RAW_TEXT.sub(blank_closed, _COMMENT.sub(blank_closed, "".join(markup)))
     written = "".join(prose)
     found = [(m.start(), _ESCAPED.sub(r"\1", m.group(2))) for m in _TEXT_LINK.finditer(written)]
     definitions: dict[str, str] = {}
@@ -183,6 +202,87 @@ def fills_attributes(version: str | None) -> bool:
 def is_css_value(value: str) -> bool:
     """Whether the widget puts this value into CSS rather than leaving it out."""
     return bool(_CSS_VALUE.match(value) or _CSS_COLOR.match(value))
+
+
+def _finder(regions: list) -> Callable[[int], Any]:
+    """A function that gives the one of the ascending, separate *regions* that
+    holds an offset, or None."""
+    starts = [r[0] for r in regions]
+
+    def find(offset: int) -> Any:
+        k = bisect.bisect_right(starts, offset) - 1
+        return regions[k] if k >= 0 and offset < regions[k][1] else None
+
+    return find
+
+
+def _closed(pattern: re.Pattern[str], text: str, start: int = 0, end: int | None = None) -> Iterator[re.Match[str]]:
+    """The matches of a *pattern* that also matches what stays open, without those."""
+    return (m for m in pattern.finditer(text, start, len(text) if end is None else end) if m.group(pattern.groups) is not None)
+
+
+def _first_link(line: str) -> tuple[int, int] | None:
+    r"""Where the first link with an address without spaces stands in a line:
+    ``\[[^\]]+\]\([^)\s]*\)``. Each character is read once, see _closed()."""
+    start, end = line.find("["), 0
+    while start >= 0:
+        close = line.find("]", start + 1)
+        if close < 0:
+            return None
+        if close > start + 1 and line.startswith("(", close + 1):
+            if end < close + 2:
+                m = _ADDRESS_END.search(line, close + 2)
+                end = m.start() if m else len(line)
+            if line.startswith(")", end):
+                return start, end + 1
+        # What opens before this bracket ends at it, too: no link either.
+        start = line.find("[", close + 1)
+    return None
+
+
+def _inline_markdown(line: str) -> str | None:
+    """The first bold text, code or link of a line."""
+    other = _BOLD_OR_CODE.search(line)
+    found = min((span for span in (other and other.span(), _first_link(line)) if span), default=None)
+    return line[slice(*found)] if found else None
+
+
+def _attributes_before(text: str, start: int, offsets: list[int]) -> list[str | None]:
+    r"""For each of the ascending *offsets* in a tag, whose attributes begin at
+    *start*: the attribute in whose value it stands, or None. In one reading of
+    the tag, what this pattern finds in the text from *start* to the offset:
+    ([A-Za-z_:][\w.:-]*)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]*)$
+    """
+    end = offsets[-1]
+    names: list[str] = []
+    equals: list[int] = []  # where the "=" of each ends
+    values: list[int] = []  # where the value of each begins
+    for m in _WORD.finditer(text, start, end):
+        name = _NAME_START.search(m.group(1)) if m.group(2) else None
+        if name:
+            names.append(m.group(1)[name.start():].lower())
+            equals.append(text.index("=", m.end(1)) + 1)
+            values.append(m.end())
+    quotes = [[m.start() for m in re.compile(q).finditer(text, start, end)] for q in "\"'"]
+    ends = [m.start() for m in _VALUE_END.finditer(text, start, end)]
+
+    found: list[str | None] = []
+    for offset in offsets:
+        # The value begins with the last quote of its kind, which is still open,
+        candidates = []
+        for places in quotes:
+            last = bisect.bisect_left(places, offset) - 1
+            k = bisect.bisect_left(values, places[last]) if last >= 0 else len(values)
+            if k < len(values) and values[k] == places[last]:
+                candidates.append(k)
+        # or has no quotes, and nothing has ended it ("$" also matches before a
+        # last line break).
+        before = offset - 1 if offset > start and text[offset - 1] == "\n" else offset
+        last = bisect.bisect_left(ends, before) - 1
+        candidates.append(bisect.bisect_left(values, ends[last] + 1 if last >= 0 else start))
+        first = min(candidates)
+        found.append(names[first] if first < len(names) and equals[first] <= offset else None)
+    return found
 
 
 def check(markdown: str, data: Any = None, version: str | None = None) -> list[Finding]:
@@ -236,12 +336,12 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
             code += [(start + s, start + e, "a code span") for s, e in _code_spans(text[start:end])]
     for start, end, _ in code:
         mask(start, end)
-    hidden = [(m.start(), m.end()) for m in _COMMENT.finditer("".join(masked))]
+    hidden = [(m.start(), m.end()) for m in _closed(_COMMENT, "".join(masked))]
     for start, end in hidden:
         mask(start, end)
 
     raw: list[tuple[int, int, str]] = []
-    for m in _RAW_TEXT.finditer("".join(masked)):
+    for m in _closed(_RAW_TEXT, "".join(masked)):
         name = m.group(1).lower()
         raw.append((m.start(2), m.end(2), name))
         if name == "script":
@@ -266,16 +366,16 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
             )
     for kind, first, last in _runs(kinds):
         if kind == "text":
-            for link in _LINK.finditer(body, starts[first], line_end(last)):
+            for link in _closed(_LINK, body, starts[first], line_end(last)):
                 if link.group(1).strip().lower().startswith("javascript:"):
                     report(link.start(), "a javascript: link never runs: from 1.0.14 on widget-markdown removes it.")
 
     # Indented runs that hold HTML, or sit inside an open element: HTML shown as text.
     html_as_code: set[tuple[int, int]] = set()
-    for first, last in indented_runs:
+    open_elements = _open_elements(tags, [starts[first] for first, _ in indented_runs])
+    for (first, last), open_element in zip(indented_runs, open_elements):
         start, end = starts[first], line_end(last)
-        open_element = _open_element(tags, start)
-        if lines[first].lstrip().startswith("<") or (open_element and PLACEHOLDER.search(text, start, end)):
+        if lines[first].lstrip().startswith("<") or (open_element and any(_closed(_PLACEHOLDER, text, start, end))):
             html_as_code.add((start, end))
             inside = f", inside the <{open_element}> opened before it" if open_element else ""
             report(
@@ -285,19 +385,18 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
                 "indent by less than 4 spaces.",
             )
 
-    def region(offset: int, regions: list) -> Any:
-        return next((r for r in regions if r[0] <= offset < r[1]), None)
+    hidden_at, code_at, raw_at = _finder(hidden), _finder(code), _finder(raw)
 
     live: list[re.Match] = []  # placeholders that show a value
     named: set[str] = set()  # every name a placeholder outside comments uses
     css: set[str] = set()  # names whose value lands in CSS
-    for m in PLACEHOLDER.finditer(text):
-        if region(m.start(), hidden):
+    for m in _closed(_PLACEHOLDER, text):
+        if hidden_at(m.start()):
             continue
         named.add(m.group(1).strip())
-        in_code = region(m.start(), code)
+        in_code = code_at(m.start())
         if in_code and not fills:
-            if not any(s <= m.start() < e for s, e in html_as_code):
+            if in_code[:2] not in html_as_code:
                 report(
                     m.start(),
                     f"{placeholder(m)} is inside {in_code[2]}. Up to widget-markdown 1.0.13 every {{{{…}}}} becomes a "
@@ -306,7 +405,7 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
                 )
             continue
         live.append(m)
-        in_raw = region(m.start(), raw)
+        in_raw = raw_at(m.start())
         if not in_raw or in_raw[2] == "script":  # the script itself is reported
             continue
         if fills:
@@ -320,16 +419,18 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
             )
             report(m.start(), f"{placeholder(m)} is inside a <{in_raw[2]}> element, {effect}. {_newer_fills(version)}")
 
+    live_starts = [m.start() for m in live]
+
+    def live_in(start: int, end: int) -> list[re.Match]:
+        return live[bisect.bisect_left(live_starts, start) : bisect.bisect_left(live_starts, end)]
+
     # Placeholders inside tags.
     explained = color_hint = False
     for tag in tags:
-        inside = [m for m in live if tag.start(3) <= m.start() < tag.end(3)]
+        inside = live_in(tag.start(3), tag.end(3))
         if not inside:
             continue
-        attributes = []
-        for m in inside:
-            before = _ATTRIBUTE_BEFORE.search(text[tag.start(3) : m.start()])
-            attributes.append(before.group(1).lower() if before else None)
+        attributes = _attributes_before(text, tag.start(3), [m.start() for m in inside])
         if fills:
             for m, attribute in zip(inside, attributes):
                 if attribute is None:
@@ -365,8 +466,8 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
     for kind, first, last in _runs(kinds):
         if kind != "text" or fills:
             continue
-        for link in _LINK.finditer(body, starts[first], line_end(last)):
-            inside = [m for m in live if link.start(1) <= m.start() < link.end(1)]
+        for link in _closed(_LINK, body, starts[first], line_end(last)):
+            inside = live_in(link.start(1), link.end(1))
             if inside:
                 report(
                     inside[0].start(),
@@ -391,9 +492,9 @@ def check(markdown: str, data: Any = None, version: str | None = None) -> list[F
             syntax = markers.get(i)
             if syntax and syntax[0] != "#" and i - 1 not in markers and i + 1 not in markers:
                 syntax = None
-            inline = _INLINE_MARKDOWN.search(bare[starts[i] : line_end(i)])
+            inline = _inline_markdown(bare[starts[i] : line_end(i)])
             if syntax or inline:
-                shown = f"'{syntax} '" if syntax else f"`{inline.group()}`"
+                shown = f"'{syntax} '" if syntax else f"`{inline}`"
                 report(
                     starts[i],
                     f"{shown} is Markdown inside an HTML block, which Markdown does not parse, so it shows literally. "
@@ -541,16 +642,25 @@ def _code_spans(paragraph: str) -> list[tuple[int, int]]:
     return spans
 
 
-def _open_element(tags: list, offset: int) -> str | None:
-    """The innermost element still open at `offset`, if any."""
+def _open_elements(tags: list, offsets: list[int]) -> list[str | None]:
+    """For each of the ascending *offsets*: the innermost element still open there, if any."""
+    found: list[str | None] = []
     stack: list[str] = []
-    for tag in tags:
-        if tag.start() >= offset:
-            break
-        name = tag.group(2).lower()
-        if tag.group(1):
-            if name in stack:
-                del stack[len(stack) - 1 - stack[::-1].index(name):]
-        elif name not in _VOID and not tag.group(3).rstrip().endswith("/"):
-            stack.append(name)
-    return stack[-1] if stack else None
+    count: Counter[str] = Counter()  # of the names on the stack
+    read = 0
+    for offset in offsets:
+        while read < len(tags) and tags[read].start() < offset:
+            tag = tags[read]
+            read += 1
+            name = tag.group(2).lower()
+            if tag.group(1):
+                closes = count[name] > 0
+                while closes:
+                    last = stack.pop()
+                    count[last] -= 1
+                    closes = last != name
+            elif name not in _VOID and not tag.group(3).rstrip().endswith("/"):
+                stack.append(name)
+                count[name] += 1
+        found.append(stack[-1] if stack else None)
+    return found

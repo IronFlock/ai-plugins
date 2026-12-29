@@ -21,12 +21,13 @@ starter app in `assets/app-template/` follows all of them; scaffold it with
 11. [Reading another app's data](#reading-another-apps-data)
 12. [Commands, device functions and topics](#commands-device-functions-and-topics)
 13. [AI conversations](#ai-conversations)
-14. [The container on the device](#the-container-on-the-device)
-15. [Docker Compose](#docker-compose)
-16. [Web UIs on the device](#web-uis-on-the-device)
-17. [Several devices](#several-devices)
-18. [Devices that register themselves](#devices-that-register-themselves)
-19. [Checklist](#checklist)
+14. [Text from a recording](#text-from-a-recording)
+15. [The container on the device](#the-container-on-the-device)
+16. [Docker Compose](#docker-compose)
+17. [Web UIs on the device](#web-uis-on-the-device)
+18. [Several devices](#several-devices)
+19. [Devices that register themselves](#devices-that-register-themselves)
+20. [Checklist](#checklist)
 
 ## The parts of an app
 
@@ -334,7 +335,7 @@ window, filtered by the entity's key.
 | Limits, setpoints, recipes people set for the app | a table the board's widget-form writes | the form | every device, as in [Following what the board writes](#following-what-the-board-writes) |
 | Records people create, edit and delete | an entity table with a `deleted` column | the forms; a delete form writes `deleted: true` | the `{latest: true}` filter plus a filter on `deleted`, live; see [Entity tables](#entity-tables-current-state-updates-and-deletes) |
 | Errors and notices for operators, for all or for one line or person | the `error-logs` table | `report_error(error, user_message=...)` | widget-toast |
-| Images, documents, recordings | the app's file storage (`flock.files`) | `files.put` | the file's URL in a column, shown by a widget |
+| Images, documents, recordings | the app's file storage (`flock.files`) | `files.put` | the file's URL in a column, shown by a widget; what is said in a recording as text: [Text from a recording](#text-from-a-recording) |
 | Passwords, API keys | a `secret: true` column | any table write | `reveal_secrets`, `verify_secret`, in the app's own containers only |
 | One device's installation: a machine's address, a serial port | `env-template.yml` | the device's or group's app settings | the environment |
 | Messages between parts that nobody needs later | the app's own topics | `publish` | `subscribe` |
@@ -355,7 +356,8 @@ for the board, alarms and AI agents.
 Install `ironflock` from PyPI or npm, or `github.com/ironflock/sdk-go`. The three
 SDKs have the same functions; Python names are used here. JavaScript uses
 camelCase (`publishToTable`), Go capitalises (`PublishToTable`) and takes a
-`context.Context` first.
+`context.Context` first. In JavaScript a row stands in an array:
+`appendToTable("readings", [{tsp: new Date().toISOString(), value: 4.2}])`.
 
 ```python
 from ironflock import IronFlock
@@ -461,6 +463,12 @@ current state at read time:
   other conditions afterwards, so an entity whose newest row is deleted drops
   out of the widget as soon as that row arrives, and an older, undeleted row
   never takes its place.
+- **A column left out of a new row keeps its value.** The platform takes it from
+  the entity's row before, so a change writes only the key, `tsp` and what
+  changed. To empty a column, write it as null. A row with only the key and
+  `deleted: true` therefore still holds the record's old values: where a value
+  has to go with the record, such as a person's name, write that column as null
+  in the same row. The earlier rows keep it, because the table is a history.
 - **Never build a transform for this.** A view that deduplicates an entity table
   by key or hides its deleted rows reproduces what the two filters do, but a
   transform reaches the board only on its `schedule` tick or when the app's
@@ -685,7 +693,7 @@ tables:
 | Table | One row per | Columns |
 |---|---|---|
 | `ai-conversations` | version of a conversation, a new row on every change; `{"latest": True}` gives the current state of each (entity key `conversation_id`), and a filter on `deleted` leaves out the deleted ones | `tsp`, `conversation_id`, `state` (`THINKING`, `WAITING` for an answer or a confirmation, `IDLE`), `title`, `agent`, `agent_app_key`, `user_account_key`, `user_name`, `origin` (`widget` or `sdk`), `widget_key`, `scope` (json: the chat tile's extra column values, or the SDK's `scope`), `started_by_device_key`, `deleted` |
-| `ai-messages` | finished message or tool call | `tsp`, `conversation_id`, `message_id`, `role` (`user`, `assistant`, `tool`, `question` or `confirmation`), `text`, `agent`, `tool_name`, `tool_args` (json), `tool_status` |
+| `ai-messages` | finished message or tool call | `tsp`, `conversation_id`, `message_id`, `role` (`user`, `assistant`, `tool`, `question`, `confirmation` or `opening`), `text`, `agent`, `tool_name`, `tool_args` (json), `tool_status`, `attachments` (json) |
 
 - Both also have `device_key` and `authid`, like every table. In
   `ai-messages`, `device_key` is the device a tool call ran on.
@@ -703,6 +711,25 @@ tables:
   who can open the board.** The chat tile lists only each viewer's own
   conversations; a widget-table bound to `ai-messages` lists all of them. Bind
   them on a board only when that is intended.
+- **What people attached** is in `attachments` of their `user` row: a list with
+  one `{path, namespace, name, type}` per file the tile stored (its
+  `fileNamespace`; board-template.md, "AI chat tiles"), `[]` without one, and
+  null in rows from before the column existed. A turn that is only a photo has
+  the text `""`:
+
+  ```python
+  for a in row["attachments"] or []:
+      photo = await flock.files.get(a["path"], namespace=a["namespace"])
+  ```
+
+- **A question with answers to choose from** is a row with the role `question`:
+  the question in `text`, `tool_name` `ask_user`, and the labels in `tool_args`
+  (`{"options": ["OK", "Not OK"]}`). The answer is the next `user` row of the
+  conversation. Its `text` is the chosen label, or what the person said instead.
+- **What the agent spoke first on** is a row with the role `opening` and the
+  tile's `openingPrompt` in `text`. No person wrote it, so leave it out wherever
+  `user` rows are read as what people said. The chat hides the prompt, but it is
+  not secret.
 - **Streamed text is not stored.** A message appears once it is finished;
   progress shows as `state` changes. A conversation the user deletes gets a
   last version with `deleted` true, and its messages stay.
@@ -712,10 +739,10 @@ tables:
 **The conversation row.** A chat tile writes one row per new conversation
 into a table of the app, the handle table its `handle` settings name. The
 platform writes it before the conversation starts, with the ID and the
-columns the tile binds, but only when the person who last saved the tile in
-the board editor may write the app's data. Anyone who may read the project
-can chat. Declare the table in data-template.yml as a plain log of
-conversations, one column per handle setting, **without an entity key**
+columns the tile binds; on a custom board only when the person who last saved
+the tile may write the app's data. Who can chat is in
+board-template.md ("AI chat tiles"). Declare the table in data-template.yml
+as a plain log of conversations, one column per handle setting, **without an entity key**
 (`maintainLatestFlagFor`): in an entity table, the scope columns a chat binds
 would write a new latest row of an entity, such as the machine the page
 shows, and so overwrite its state. `user` is an SQL reserved word and cannot
@@ -750,9 +777,10 @@ async def on_conversation(row, *args, **kwargs):
 await flock.subscribe_to_table("ai-conversations", on_conversation)
 ```
 
-**Starting a conversation from the code.** The SDK starts conversations that
-belong to the app, with one of the app's own agents, on behalf of a project
-member:
+**Starting a conversation from the code: a run nobody attends**, such as a
+report every night or a check of each new row. The SDK starts conversations
+that belong to the app, with one of the app's own agents, on behalf of a
+project member:
 
 | Python | What it does |
 |---|---|
@@ -763,42 +791,233 @@ member:
 - Only the app that started a conversation, in the same stage, can send to
   it or cancel it. It cannot write into a conversation a person started in a
   chat tile.
+- `user` owns the project or has the Read right on it, and the agent's tools run
+  with that person's rights. Somebody who was only given the app is refused. A
+  development run needs the developer who runs it. Nothing proves that the
+  person is there or knows of the run. The project's owner pays its AI credits.
+- An agent may ask here too, with `ask_user`: the turn ends with a `question`
+  row, and the app answers with `send_prompt`. In the agent's instructions, say
+  what it does without an answer.
 - No person sees such a conversation, so nothing in it can be confirmed: a
   tool that needs a person's confirmation is refused, also in the agents it
   delegates to, and the agent is told that the tool needs a person.
-- Each app and stage may send at most 30 prompts a minute and run at most 5
-  such conversations at once. A call beyond that fails with the error
-  `ironflock.ai.rate_limited` (a `RuntimeError` in Python); wait and try
+- Each app and stage may start at most 10 such conversations a minute, send 30
+  prompts a minute and run 5 of them at once. A call beyond that fails with the
+  error `ironflock.ai.rate_limited` (a `RuntimeError` in Python); wait and try
   again later.
+- The three calls need `ironflock` 1.12.0. The starter app names an older one in
+  its requirements.txt, so raise it there first.
+- From IronFlock 1.7.58 on they also need the app's own
+  credential (`APP_AUTH_ID`), as `transcribe_file` does. The device agent gives it
+  to the container from version 0.20.14 on, and the SDK uses it by itself, so there
+  is nothing to configure in the app.
+- When the platform refuses one of them, the error's name tells what to do. In
+  Python it is a `RuntimeError`, and `wamp_error_uri(err)` gives the name; the table
+  of SDKs in "Text from a recording" has the other languages:
 
-**Knowing which conversation called a tool.** When an agent's tool call
-invokes a device function, `call_context()` inside the handler returns
-`{"conversation_id": ..., "agent": ...}`, and `None` when no agent called it.
-The ID is that of the conversation the user started, also when a sub-agent
-made the call, so it matches `conversation_id` in both tables and in the
-conversation row. Store it with what the tool creates, so the app can link
-the two:
+  | Error name | What it means |
+  |---|---|
+  | `wamp.error.not_authorized` | one of two: the IronFlock version has no conversations from code yet; or the app's container has no credential of its own. Then update the device agent to 0.20.14 or later, build the app with a current SDK and start it again. Everything else in such an app works, so do not look for the fault in its rights |
+  | `wamp.error.authorization_failed` | the platform could not check the credential just now: try again a little later |
+  | `ironflock.ai.rate_limited` | over one of the limits above |
+
+### Knowing who is asking
+
+When an agent's tool calls a device function, the SDK's call context tells the
+handler, in three texts, who the call is for:
+
+| Value | What it is |
+|---|---|
+| `conversation_id` | the conversation the person started, also when a sub-agent made the call: the ID in `ai-conversations`, in `ai-messages` and in the conversation row |
+| `agent` | the name in ai-template.yml of the agent that has the tool, also when the IronFlock assistant asked it |
+| `account_id` | the person of the conversation: the same ID as `authid` on the rows they save, and as `get_signed_in_account` returns |
+
+`call_context()` returns a dictionary, or None when no agent called:
 
 ```python
 from ironflock import call_context
 
 async def create_report(machine_id: str, text: str):
-    ctx = call_context()
+    ctx = call_context() or {}
     await flock.append_to_table("reports", {
         "tsp": datetime.now(timezone.utc).isoformat(),
         "report_id": str(uuid4()),
         "machine_id": machine_id,
         "text": text,
-        "conversation_id": ctx["conversation_id"] if ctx else None,
+        "conversation_id": ctx.get("conversation_id"),
+        "reported_by": ctx.get("account_id"),
     })
     return "The report is filed."
 
 await flock.register_device_function("create_report", create_report)
 ```
 
-The handler's arguments do not change; the platform sets the context, and a
-caller cannot. `create_conversation`, `send_prompt`, `cancel_conversation`
-and `call_context` need an `ironflock` release that has them.
+| SDK | Call | Outside a tool call |
+|---|---|---|
+| JavaScript | `callContext()`, before the first `await`: only Node 22.3 or later keeps it across one | `null` |
+| Go | `ironflock.CallContextFrom(ctx)`: `ConversationID`, `Agent`, `AccountID`, `""` for a missing one | `nil` |
+| .NET | `IronFlockClient.CurrentCallContext`, or `CallContext` of the invocation: `ConversationId`, `Agent`, `AccountId` | `null` |
+
+- **Take the person from `account_id`, never from a tool's parameter.** A model
+  writes the parameters, and a person can talk it into any name. The platform
+  sets the context, and no other caller can. It says who the person is; what
+  they may do is still the app's to check (app-users.md).
+- **The conversation need not be one of the app's.** The IronFlock assistant and
+  the chat tiles of other apps call the function too, and then
+  `ai-conversations` has no such row. Do not refuse a call because of it.
+- **In a run nobody attends**, `account_id` is the person the app named.
+- Without a context, or without `account_id` (None or `null`, in Go `""`), treat the
+  caller as unknown, and refuse what only certain people may do. None does not prove
+  that no agent called: an older platform sends no context.
+- In Python, read it in the handler itself, not in a thread that
+  `run_in_executor` starts.
+
+The call context, `attachments` and the role `opening` need IronFlock 1.7.58 or
+later. The call context also needs version 1.14.0 or later of the SDK. With an
+older one the import fails, so raise the version in requirements.txt first (the
+starter app names an older one).
+
+## Text from a recording
+
+`transcribe_file` turns the speech in an audio file into text: a voice note, the recording
+of a shift handover. The file is in the app's own file storage (`flock.files`), and the
+platform reads it there. **An app that needs a recording as text uses this call**, with no
+speech service and no key of its own. Do not give the recording to an AI agent instead: the
+agents' models read images, PDFs and text, but no sound. An agent can work with the text.
+
+```python
+result = await flock.transcribe_file(path, namespace="default", language=None, speakers=False)
+```
+
+The answer is `{text, language, duration, segments: [{start, end, speaker, text}]}`:
+
+- `duration`, `start` and `end` are seconds. A segment is what is said between two pauses.
+- `language` is the one you named or the one the platform found, and None when nobody speaks.
+  Name it when you know it (`"en"`, `"de"`, `"de-CH"`).
+- `speaker` is there only with `speakers=True`: a whole number from 0, no name. It means the
+  same voice within one file only. Without it a segment in Python has no such key, so read it
+  with `segment.get("speaker")`.
+
+**What to know before you build on it:**
+
+- **Formats:** MP3, MP2, M4A, MP4, AAC (ADTS), WAV, FLAC, Ogg (Opus, Vorbis) and WebM. The
+  content of the file counts, not its name. Raw PCM without a header does not work.
+- **A file** has at most 60 MiB and 60 minutes. An hour of MP3 at 128 kbit/s fits. An uncompressed
+  WAV file (16 kHz, 16 bit, mono) reaches 60 MiB after about 32 minutes, so compress long recordings.
+- **How much at once:** for each app and stage in a project 10 calls a minute, 3 at the same time,
+  and 600 minutes of recordings in any 60 minutes. All apps in all projects of one owner have 4
+  calls at the same time together, so another app can take the places. All devices of the app count
+  together. An appliance has limits of its own on top, for all its apps together: 3 files at the
+  same time, 20 files a minute and 1,200 minutes of recordings in any 60 minutes.
+- **Put the files in a queue and plan with these limits.** Send one after the other, never all at
+  once, such as after a night offline. An app whose machines record more than 600 minutes an hour
+  cannot turn all of it into text: tell the user before you build it.
+- **Price:** 0.33 AI credits for each started minute, rounded up to whole credits once per
+  file: 1 credit for 3 minutes, 20 for an hour. The project's owner pays. A call the platform
+  refuses costs nothing. Tell the user before you build it in.
+- **It can take minutes.** The platform gives up after 4 minutes, and the SDK waits up to 300
+  seconds. So let the code that stores or follows the recordings make the call, not a device
+  function that a person or an agent waits for.
+- **Never send it again after a timeout, a cancelled call or a lost connection without checking.**
+  The platform may still have finished the text, and every text it finishes is paid. The SDK does
+  not repeat such a call either. Write down in a table what was sent, before you send it.
+- **On an appliance it needs the connection to the IronFlock cloud.** The app's code, the answer
+  and the price are the same. The appliance hands the recording to the cloud, which has it turned
+  into text by the speech service Deepgram, keeps it only until then and does not store the text.
+  So the recording leaves the plant: tell the user before you build it in. Without the
+  connection the call fails with `ironflock.ai.unavailable`. An app that also runs on appliances
+  without it needs a way that works without the text. Agree on it with the user.
+
+**Example.** A form on the board uploads a recording into the namespace `recordings`, whose
+`contentTypes` take audio, and writes its key into the table `recordings` (board-forms.md,
+"Uploading files with a form"). The app writes the text into a table of its own, which the
+board shows:
+
+```yaml
+- tablename: transcripts
+  description: The text of each recording, written by the app.
+  maintainLatestFlagFor: [recording_id]
+  columns:
+    - {id: tsp, name: Timestamp, description: Time of the change (UTC), dataType: timestamp}
+    - {id: recording_id, name: Recording, description: ID of the recording, dataType: string}
+    - {id: state, name: State, description: "sent, waiting, done or failed", dataType: string}
+    - {id: text, name: Text, description: What is said in the recording, dataType: string}
+    - {id: language, name: Language, description: "Language of the text, such as en", dataType: string}
+    - {id: seconds, name: Length, description: Length of the recording in seconds, dataType: numeric}
+    - {id: problem, name: Problem, description: Why there is no text, dataType: string}
+```
+
+```python
+from ironflock import wamp_error_uri
+
+one_at_a_time = asyncio.Lock()  # the queue; a row can also come from the read and the subscription at once
+
+async def on_recording(row, *args, **kwargs):
+    recording = {"recording_id": row["recording_id"]}
+    async with one_at_a_time:
+        known = await find("transcripts", "recording_id", row["recording_id"])
+        if known and known[0]["state"] != "waiting":
+            return  # sent before: a second call would be paid again
+        while True:
+            await flock.append_to_table("transcripts", {"tsp": now(), **recording, "state": "sent"})
+            try:
+                result = await flock.transcribe_file(row["file_key"], namespace="recordings")
+                break
+            except RuntimeError as err:
+                if wamp_error_uri(err) != "ironflock.ai.rate_limited":
+                    await flock.append_to_table("transcripts", {"tsp": now(), **recording, "state": "failed", "problem": str(err)})
+                    return
+            # over a limit: the platform did not start, so the same file may be sent again
+            await flock.append_to_table("transcripts", {"tsp": now(), **recording, "state": "waiting"})
+            await asyncio.sleep(300)
+        await flock.append_to_table("transcripts", {
+            "tsp": now(), **recording, "state": "done", "text": result["text"],
+            "language": result["language"], "seconds": result["duration"],
+        })
+```
+
+`now()` and `find()` are those of [Answering what the board writes](#answering-what-the-board-writes),
+and the app follows `recordings` as `follow_requests()` does there. A row that is still `sent` after
+a restart has an unknown end, so a person decides about it. **With several devices, exactly one sends
+a recording**, such as the one that made it or the one the row names. Otherwise each device sends it,
+and each call is paid. A recording that people attach in a chat tile is in `attachments` of
+`ai-messages` ([AI conversations](#ai-conversations)).
+
+| SDK | Call | Error |
+|---|---|---|
+| Python | `transcribe_file(path, namespace=, language=, speakers=)` | `RuntimeError`; `wamp_error_uri(err)` gives the name |
+| JavaScript | `transcribeFile(path, {namespace, language, speakers})` | `WampError` with the name in `error`; no answer in time: an `Error` with the `name` `TimeoutError` |
+| Go | `TranscribeFile(ctx, path, &ironflock.TranscribeOptions{Namespace, Language, Speakers})`, or `nil`; `Speaker` is a pointer, nil without `Speakers` | `ironflock.WampURI(err)`; constants such as `URIAINotAudio` |
+| .NET | `TranscribeFileAsync(path, new TranscribeOptions { Namespace, Language, Speakers })` | `OperationFailedException` with `WampErrorUri`; constants in `AiConversationErrors` |
+
+- **No language found** is None or `null`, and in Go `""`.
+- **To stop waiting earlier**, end the `ctx` in Go or pass a `cancellationToken` in .NET. JavaScript
+  has no way to stop before the 300 seconds. In no language does this stop the transcription: it may
+  still be made and paid.
+
+| Error name | What it means |
+|---|---|
+| `ironflock.ai.file_not_found` | no such file or namespace |
+| `ironflock.ai.not_audio` | no audio file, or none of the formats above |
+| `ironflock.ai.file_too_large`, `ironflock.ai.audio_too_long` | over 60 MiB, over 60 minutes |
+| `wamp.error.invalid_argument` | a wrong path, namespace or `speakers`, or a language the platform does not know |
+| `wamp.error.not_authorized` | one of three: the app may not read the file; the IronFlock version has no speech to text yet; or the app's container has no credential of its own, because the device agent is older than 0.20.14 and has to be updated |
+| `ironflock.ai.rate_limited` | over one of the limits above, or the platform is busy: try again in a minute, or later when the 600 minutes are used up |
+| `ironflock.ai.no_credits` | the project has no AI credits left |
+| `wamp.error.authorization_failed` | the platform could not check the app's credential just now: try again a little later |
+| `ironflock.ai.unavailable` | the speech service or the storage does not answer now; the text was not ready within 4 minutes; or the recording gave more text than one call takes, so split it. On an appliance also: it has no connection to the IronFlock cloud, or the recording could not be read from it. The message says which, so keep it (`problem` in the example) |
+| `wamp.error.no_such_procedure` | the platform's service or the app's data backend does not run, or does not know the call yet. The SDK has tried for 60 seconds. In JavaScript it is an `Error` without the name, and its message says that the procedure is not registered |
+
+None of these is paid. A call that failed after the whole file was sent (it ran into the 4 minutes,
+lost the connection, or the speech service failed) can still count 60 of the 600 minutes. A recording
+that gave too much text counts by the size of its file, at least 60 minutes, and a large one uses up
+the 600. So split a long recording before you send it again. Any other error without a
+name, and `wamp.error.canceled`, say nothing about whether the text was made, so let a person decide
+whether to send the recording again.
+
+It needs IronFlock 1.7.58 or later, version 1.14.0 or later of the SDK, and on the device an
+agent of version 0.20.14 or later, which gives the app its own credential. On an older IronFlock
+version, tell the user, and leave the call out.
 
 ## The container on the device
 
@@ -1076,7 +1295,8 @@ network or scrapped, so neither the device nor the app can tell "offline" from
    returns.
 5. Table writes in long-running loops catch `RuntimeError`; expected failures
    are handled in the program and reported with `report_error` and a
-   `user_message`.
+   `user_message`. Recordings go to `transcribe_file` through one queue, each
+   marked as sent before the call.
 6. The program exits on SIGTERM, starts in exec form and logs unbuffered.
 7. Nothing polls: the board binds, devices subscribe, web UIs push.
 8. Each served port is declared in port-template.yml, its URL comes from
@@ -1093,8 +1313,8 @@ network or scrapped, so neither the device nor the app can tell "offline" from
     starter's `TODO:` comments are gone.
 11. Where board users talk to an agent, a widget-aichat writes its
     conversation row into a table of the app; the code follows the
-    conversations in `ai-conversations` and `ai-messages`, and tools store
-    `call_context()`'s conversation ID with what they create. No board widget
+    conversations in `ai-conversations` and `ai-messages`, and tools take the
+    conversation and the person from `call_context()`. No board widget
     binds those two tables unless every viewer may see every conversation.
 12. No flow makes users work around the code (rule 8): every intent takes one
     step, no value is entered twice, no field shows a concept users do not

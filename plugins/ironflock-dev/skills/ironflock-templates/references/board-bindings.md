@@ -347,9 +347,10 @@ always holds.
 | widget-table (1.6.0): columns of type `action`, `button`, `edit`, `switch` | the row's `format` | a column of the same table |
 | widget-toolbar (1.2.0) | the entry of `tools` | a valueRef |
 | widget-form (2.6.0): the button that opens it, not with `openParameter` | the top level | a valueRef |
+| widget-navbar (after 1.3.0) and widget-sidenav (after 1.2.0): an entry of the menu, `visibleWhen` only | the entry of `navItems`, or `format` when a table fills the menu | a valueRef; in `format` a column of the same table |
 
-- **In a row's `format`, `oneOf` needs `$str:`.** Without it the list is read as
-  the name of a column, and the whole table does not load.
+- **In a `format`, `oneOf` needs `$str:`.** Without it the list is read as
+  the name of a column, and the whole table or menu does not load.
 - **A rule is display only.** The app's code still refuses what is not allowed in
   a state: somebody else may have changed it a second before.
 
@@ -468,9 +469,24 @@ only to make it shorter.
 A field of a form can filter the list of another field the same way
 (`parameterKey`, board-forms.md, "Lists and fields that follow another field").
 
-Studio keeps four URL parameter names for itself in a board's address: `editor`
-(what the board editor has open), `chrome`, `share` and `ticket`. No widget
-may read or set a parameter of those names; the validator refuses them.
+### Names Studio keeps for itself
+
+Studio keeps these 13 URL parameter names for itself in a board's address:
+`editor`, `chrome`, `testerview`, `ticket`, `share`, `ownertransfer`, `install`,
+`ailayout`, `ph_distinct_id`, `ph_session_id`, `ph_ts`, `_ga` and `_gl`. Studio
+takes them out of everything a board supplies: a filter, a link of any widget, also
+one from a column of a table, and the page a tool of an agent names. A form in a
+widget that would send one of them is not sent.
+
+- **Never name a parameter like one of them:** a filter's `parameterKey`, a calendar's
+  `startKey` or `endKey`, a switch or a tool of a toolbar, the `parameterKey` of a
+  table's edit column, a form's `openParameter`, a field's `parameterKey`, or a
+  parameter in a link. The filter would never get its value. The validator refuses
+  them. A column of a table may have such a name; only the parameter may not.
+- **A link of a widget cannot act on Studio.** It cannot open a shared board with its
+  `share` token, hide Studio's frame with `chrome=off`, open an editor, or open the
+  install dialog of an app: the app's page opens, the dialog does not. So write no
+  such link, and tell the user when they ask for one.
 
 ## Embedding a web UI the app serves
 

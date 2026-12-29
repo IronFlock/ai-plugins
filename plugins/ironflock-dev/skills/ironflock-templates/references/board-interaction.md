@@ -42,7 +42,9 @@ board-assets.md, colours and presets in board-design.md.
   `greeting` says what to tell the agent and what it does with it ("Describe
   what you see at the machine, and the assistant files a report."), its
   `placeholder` the task ("Describe the problem"), its `title` the agent's
-  job ("Maintenance assistant"), never the agent's key.
+  job ("Maintenance assistant"), never the agent's key. For people with no hand
+  free it can listen, read its answers aloud and offer them as buttons
+  (board-template.md, "A chat that leads people through a task").
 - **An empty tile says why and what to do**: `emptyText` ("No open alarms") on
   widget-label, widget-table (1.6.0), widget-sidenav (1.1.1), widget-image
   (1.2.1) and widget-linechart (1.10.0). Only widget-label shows it while the data loads too, so word it to fit
@@ -66,6 +68,43 @@ board-assets.md, colours and presets in board-design.md.
   code still refuses what is not allowed.
 
 The YAML of both is in board-bindings.md ("Buttons that follow the data").
+
+## One record at a time
+
+For a queue that people work off one by one, such as approvals on a phone, no list is
+needed: a card (widget-markdown) shows the newest open record, a widget-toolbar below it has
+large buttons for the answers, and after a tap both show the next record.
+
+- **The table is an entity table** (`maintainLatestFlagFor`), with a column for the state.
+- **Every binding of the card and of the toolbar reads the same rows**: the same table, `limit: 1`
+  and the same filters, `{latest: true}` and the state that is still open, and
+  `IS CURRENT USER` where everybody has a queue of their own. Then the card and the buttons
+  always mean the same record.
+- **The toolbar's `sharedColumns` carry the record's key**, bound with that query. Each
+  button writes the new state through its `targetColumn`:
+
+```yaml
+size: $str:big
+sharedColumns:
+    - targetColumn: {tablename: requests, column: request_id, dataType: string}
+      value:
+          valueRef:
+              tablename: requests
+              column: request_id
+              queryParams:
+                  limit: 1
+                  filterAnd:
+                      - {latest: true, column: '', operator: '=', value: '', dataType: boolean}
+                      - {column: state, operator: '=', value: open, dataType: string}
+tools:
+    - {label: $str:Approve, buttonValue: $str:approved, targetColumn: {tablename: requests, column: state, dataType: string}}
+    - {label: $str:Reject, buttonValue: $str:rejected, targetColumn: {tablename: requests, column: state, dataType: string}}
+```
+
+The saved record no longer passes the filter, so the next one takes its place at once. A
+second tap right after that is dropped, so nobody decides on a record they have not seen.
+After the last one the buttons are grey; give the card a text for that. Up to IronFlock 1.7.57
+the card can stay empty, or show the old record, for some seconds after a tap.
 
 ## Sizes on a board people touch
 

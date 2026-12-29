@@ -18,7 +18,7 @@
 # expect: WARN  widgets[7].chartconfig.dataseries[0].multiChart :: write $bool:false
 # expect: ERROR widgets[8].chartconfig.columns[0].values.tableRef.format.val :: have no property 'val'
 # expect: ERROR widgets[9].chartconfig.dataseries[0].data.tableRef.queryParams.windowPeriod :: no effect on a transform
-# expect: ERROR widgets[9].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[0] :: latest filter does not work on a transform
+# expect: ERROR widgets[9].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[0] :: latest filter does not work on a transform: let its SQL pick the newest row per key, with SELECT DISTINCT ON
 # expect: ERROR widgets[10].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[0].value :: index of a route segment
 # expect: WARN  widgets[10].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[1].dataType :: column 'temperature' is numeric, but the filter says string
 # expect: WARN  widgets[10].chartconfig.dataseries[0].data.tableRef.queryParams.filterAnd[2].value :: no widget on this board sets the URL parameter 'site'

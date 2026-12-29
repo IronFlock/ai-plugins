@@ -43,6 +43,9 @@ declare `privileged`, nothing when it does, and the declaration itself when the
 compose file requests no privileged settings. `include` and `extends` with a
 file are reported either way, as files to merge into docker-compose.yml.
 
+Then text that never closes: scripts/markdown_markup.py must read a long text of
+links, placeholders, tags or comments that open and never close in a moment.
+
 Then app skills: the starter app's skill must pass, every mutation in
 SKILL_MUTATIONS plants one mistake the release build refuses (or one the
 validator warns about) into a copy of the starter, and validate.py must report
@@ -68,6 +71,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -748,6 +752,30 @@ def check_cases(
     return cases, problems
 
 
+#: What opens and never closes, one after the other.
+NEVER_CLOSED = {
+    "links": "[", "images": "![", "link addresses": "[a](", "placeholders": "{{", "comments": "x <!-- ", "styles": "x <style ",
+    "tags": "<a", "attributes": "<a b ", "links in HTML": "<div>[a](",
+}
+
+
+def check_never_closed() -> tuple[int, list[str]]:
+    """The cases, and those over which markdown_markup.py takes long."""
+    sys.path.insert(0, str(SKILL / "scripts"))
+    import markdown_markup
+
+    problems = []
+    for name, opening in NEVER_CLOSED.items():
+        text = opening * (100_000 // len(opening))
+        start = time.process_time()
+        markdown_markup.check(text, None, "1.0.13")
+        markdown_markup.links(text)
+        seconds = time.process_time() - start
+        if seconds > 3:
+            problems.append(f"{name}: {len(text)} characters took {seconds:.1f} s")
+    return len(NEVER_CLOSED), problems
+
+
 def main() -> int:
     failed = 0
     examples = [(EXAMPLE, False, EXAMPLE.name), (MOBILE_EXAMPLE, False, MOBILE_EXAMPLE.name),
@@ -794,6 +822,7 @@ def main() -> int:
         print(f"     {problem}")
     failed += bool(problems)
     for label, (cases, problems) in (
+        ("text that never closes", check_never_closed()),
         ("app skills", check_cases(SKILL_MUTATIONS, SKILL_ACCEPTED)),
         ("tool annotations", check_cases(AI_MUTATIONS, AI_ACCEPTED, exact=True)),
     ):
