@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.52 - 2026-12-29
 
 - `ironflock-templates` describes how an agent in a chat tile leads people through a task, in `board-template.md` ("A chat that leads people through a task"), with an example of the agent, the function, the tile and the page. The agent can speak first (`openingPrompt`), people can talk with it and hear its answers (`talkMode`, `talkPause`), a question with a few fixed answers stands in the tile as large buttons, and a tool can open a page of the board (`followRoutes`, and `ironflock_route` in what the tool returns). IronFlock 1.7.58 and widget-aichat 1.2.0, or later versions, are needed.
 - It says who can chat: the members of the project, and on the app's own board, with the app's own agents, also people who were only given the app. It also says what the agent's tools cannot do for such a person: without the list of devices, the agent needs a device's key from the address of the page, such as `/machine?device_key=11`, from its instructions or from the conversation. IronFlock 1.7.58 or later is needed.

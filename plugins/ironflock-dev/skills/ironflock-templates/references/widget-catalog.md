@@ -388,7 +388,7 @@ A bar of controls that users click to change things: buttons, switches, sliders,
 
 ### widget-aichat
 
-A chat tile in which project members talk to one AI agent: an app's own agent from its ai-template.yml, or the IronFlock assistant. Every new conversation writes a row with its ID into a table of the app, so the app can follow it, and the tile lists the viewer's own conversations of this tile and its scope.
+A chat tile in which people talk to one AI agent: an app's own agent from its ai-template.yml, or the IronFlock assistant. The members of the project can chat in it on every board; on the app's own board, everyone who may use the app can as well, but only when the tile talks to one of that app's own agents, not to the IronFlock assistant or to another app's agent.
 
 **Data shape:** No rows to show. handle.conversationIdColumn names the app table and string column that get one row per new conversation; the other handle columns of that table take the user, the agent, the first prompt and the extraColumns values. An extraColumns value may be bound, such as a record id from the route, and the values also narrow the tile's list of conversations. fileNamespace names the app's file namespace that stores what users attach.
 
