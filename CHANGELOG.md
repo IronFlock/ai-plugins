@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.55 - 2026-12-30
 
 - `ironflock-templates` knows that a bound list can hold more rows than its limit, and that a binding sets how exact a viewer's search of it is (`search.minScore`, beside `queryParams`): 1 for serial numbers and IDs, the default for names. The validator checks the setting. An IronFlock release and widget versions that search lists are needed.
 - `ironflock-widgets` describes how a widget asks Studio for further rows of a bound list: the property `dataMore` and the event `data-query`, for searching, sorting and reading past the limit.
