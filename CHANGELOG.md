@@ -6,7 +6,7 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
-## Unreleased
+## 1.1.54 - 2026-12-30
 
 - `ironflock-templates` knows when to give a record one conversation per user in a chat tile, such as an interview or a guided check that the user leaves and comes back to, also on another device (`singleConversation`, with an `extraColumns` entry bound to the record's id). It also knows when to hide the agent's tool steps, such as on a phone (`showTools`). widget-aichat 1.3.0 and an IronFlock release that has these settings are needed.
 - It knows that items of a navigation bar that look like buttons can have their own colour (`style.buttonColor`) and can fill the width of a phone (`style.fillWidth`). widget-navbar 1.5.0 or later is needed.
