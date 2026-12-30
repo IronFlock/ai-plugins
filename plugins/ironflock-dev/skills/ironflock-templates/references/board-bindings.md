@@ -71,6 +71,33 @@ data:
   nested rings; bind the same pivot column on every slice of its format.
 - **`limit` is required.** Charts usually want 500 to 3000; a list of entities as
   many as you expect.
+- **A list can hold more rows than its `limit`.** The widget is handed the newest
+  `limit` rows. A widget with a search field (a dropdown of widget-form, a
+  widget-table or widget-sidenav with `searchField`) then lets the database
+  search all rows the binding's filters leave, and a widget-table or
+  widget-sidenav with `loadOnScroll` reads the rows after the limit as the
+  viewer scrolls (the side navigation only with a `sortValue` bound to a column,
+  which then orders the whole table). So a list of 5000 assets needs no
+  `limit: 3000`: keep it at what the widget shows at first, such as 100. This
+  needs an IronFlock release and widget versions that search lists; older ones
+  search and show only the loaded rows.
+- **`search.minScore` sets how exact that search is**, beside `queryParams`:
+
+  ```yaml
+  tableRef:
+      tablename: assets
+      format: {value: asset_id, displayLabel: name}
+      queryParams: {limit: 100, filterAnd: [{latest: true}]}
+      search: {minScore: 1}
+  ```
+
+  A row is always found when it contains the typed text, without regard to case
+  and accents. A row with a similar text, such as a typing mistake ("pumb" for
+  "Pump"), is found too when its similarity, from 0 to 1, is at least
+  `minScore`. Leave `search` out for names and descriptions (the default is
+  0.45). Set `minScore: 1` where only a row that contains the text is right:
+  serial numbers, article numbers, IDs. A table sets it per column, since each
+  column has its own binding. An aggregated list (`series`) is not searched.
 
 ### JSON columns
 
@@ -113,7 +140,8 @@ turns it into rows or into a text, and bind the widget to that. This one gives a
 
 The order of application is: time window, then filters, then aggregation, then
 limit. Never write `timeRange`, `columns` or `swarm_app_databackend_key`; the
-platform derives or sets them.
+platform derives or sets them. `search` is not a query parameter: it stands
+beside `queryParams` in the `tableRef` ("tableRef: a list" above).
 
 ### Filters
 

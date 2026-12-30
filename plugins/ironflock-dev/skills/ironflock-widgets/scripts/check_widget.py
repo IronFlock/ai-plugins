@@ -95,7 +95,10 @@ MUST_BE_EXTERNAL = ("@material/web", "@vaadin/", "lit-flatpickr", "flatpickr", "
 SHOULD_BE_EXTERNAL = ("lit", "lit-html", "lit-element", "@lit/reactive-element")
 
 # The events Studio listens for on a widget element.
-HOST_EVENTS = {"nav-submit", "param-submit", "action-submit", "data-submit", "file-data-submit", "media-data-submit", "widget-defaults", "ai-connect"}
+HOST_EVENTS = {
+    "nav-submit", "param-submit", "action-submit", "data-submit", "form-data-submit", "file-data-submit",
+    "media-data-submit", "data-query", "widget-defaults", "ai-connect",
+}
 
 # Widgets the platform registers (for aiSelection's notFor routing).
 KNOWN_WIDGETS = {
@@ -135,7 +138,7 @@ INERT = {
 }
 
 AI_SCHEMA_BUDGET = 60_000  # characters of the schema + default config the AI gets in full (ai: MAX_WIDGET_SCHEMA_CHARS)
-AI_ROUTING_BUDGET = 2_500  # characters of description + aiSelection, a share of the list of all widgets (ai: MAX_TOOL_RESULT_CHARS, 60,000)
+AI_ROUTING_BUDGET = 3_000  # characters of description + aiSelection, a share of the list of all widgets (ai: MAX_TOOL_RESULT_CHARS, 70,000)
 
 
 @dataclass
@@ -863,7 +866,7 @@ class WidgetCheck:
                         self.warn(file, f"{widget} is not a widget the platform registers", f"aiSelection.notFor.{i}")
         routing = len(description) + len(json.dumps(selection, ensure_ascii=False))
         if routing > AI_ROUTING_BUDGET:
-            self.warn(file, f"description and aiSelection are {routing:,} characters; all widgets share one prompt budget that is nearly full, so aim for under 2,000", "aiSelection")
+            self.warn(file, f"description and aiSelection are {routing:,} characters; all widgets share one prompt budget, so keep them under {AI_ROUTING_BUDGET:,}", "aiSelection")
 
     def check_properties(self, file: str, props: dict, spath: list[str], cpath: list[str]) -> None:
         orders: dict[float, str] = {}

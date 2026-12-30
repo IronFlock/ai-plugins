@@ -77,6 +77,7 @@ update:
 | `timeRange` | `{ start?, end? }`: the URL parameters a calendar filter set, as strings of epoch milliseconds. |
 | `dataReady` | `boolean`. `false` until every bound table was read once with all its columns, and again after a page change or an edit that gives the tile other bindings. A failed read leaves it `false`. `undefined` in an older Studio: treat it as `true`. |
 | `dataFailed` | `string[] \| undefined`: the settings whose tables could not be read, as paths into `inputData` such as `formFields.2.values`. Set only when every read was answered. Studio tries again by itself; when that works, both properties change in one update. |
+| `dataMore` | `string[] \| undefined`: the lists that may hold more rows in the database than `inputData` brings, as paths like those of `dataFailed`. A binding's read was filled up to its `limit`. The widget can ask for further rows of these with `data-query`. The same array stays while it names the same lists. `undefined` in an older Studio, and when every list came whole. |
 | `baseUrl` | widget-scada only: where its symbol SVGs are. |
 | `accessToken` | widget-mapbox only: the Mapbox token. |
 
@@ -224,6 +225,7 @@ dispatch with `bubbles: true, composed: true` anyway.
 | `form-data-submit` | `{ items, waitUntil, answer? }`: `data-submit` items | Claims the event by calling `waitUntil(promise)` during the dispatch and writes the rows as for `data-submit`. The promise resolves once they are stored and rejects with an `Error` whose message (localized) says why; `column` (`{ swarm_app_databackend_key, table_name, column_name }`) names the refused column where the database did. An older Studio does not claim it: send `data-submit` then. |
 | `file-data-submit` | `{ items, waitUntil }`: `data-submit` items plus file items `{ swarm_app_databackend_key, table_name, column_name, file: File, namespace, contentType }` | Studio after 3.5.8 only. Claims the event by calling `waitUntil(promise)` during the dispatch. Uploads each file into the FleetFiles namespace of the item's app under a key of its own (`<YYYY-MM-DD>/<random>/<file name>`), puts the key in as the item's value, then writes the rows as for `data-submit`. If an upload fails, no row is written. The promise resolves once the rows are written and rejects with an `Error` whose message (localized) says why, which the widget shows. |
 | `media-data-submit` | `{ items, waitUntil, progress }`: `data-submit` items and file items as for `file-data-submit`, each with an optional `row` (the index of its row within its table; absent: the table's one row), and on a file item `id` (the same on every retry), an optional `key` (stored by an earlier attempt) and an optional `urlColumn` (`{ swarm_app_databackend_key, table_name, column_name }`, same table and row) | Studio with media support only (widget-form's media field). Claims the event by calling `waitUntil(promise)` during the dispatch. Stores each file item without a `key`, one after another, calling `progress(id, 'uploading')` before and `progress(id, 'stored', key)` after; an item with a `key` is not uploaded again and is reported `stored` at once. A failed upload is reported `failed` and rejects the promise; no row is written. Then it puts each key in as its item's value and the object's URL (or `null`) into `urlColumn`, groups the items into rows by databackend, table and `row`, each with `tsp`, a later item for a column winning, and writes the tables in the order their first item appears. A table with several rows goes out as one acknowledged publish on `bulk.<swarm_key>.<app_key>.<table>` (rows in `args[0]`), which fleetdb inserts all or none; where the router refuses that topic to board sessions (`not_authorized`, a router before the `board_writer` bulk rule) Studio publishes the rows one by one, leaving the earlier ones written if one fails. It stops at the first table that fails; the promise then rejects. A widget that retries sends the same row values (ids, stored keys), so entity tables keyed by those ids take the retry as an update. |
+| `data-query` | `{ paths, search?, where?, orderBy?, offset?, limit?, count?, before?, respondWith }` | Studio with list search only. Claims the event by calling `respondWith(promise)` during the dispatch and reads rows of the lists at `paths` from the database: the ones that match a search, the ones after those in `inputData`, or the ones that hold a value. See "Rows beyond the ones in inputData". |
 | `ai-connect` | `{ settings, provide }`: `settings` is the tile's `inputData`; `provide(el: HTMLElement)` hands the widget an element | Studio with AI chat tiles only (widget-aichat). On a board tile, Studio answers during the dispatch with `provide(<its chat element>)`: the list of the viewer's conversations of this tile, the messages, the message field and the microphone. The widget mounts that element and keeps it until a later dispatch is answered; an answer to an older dispatch is ignored. Dispatch it once in `firstUpdated()` and again when the settings change, with `bubbles: true, composed: true`. Studio takes the agent and the conversation row from the widget's stored settings and the scope from the tile's resolved data, not from `detail.settings`. Nobody answers outside a board tile (the demo, the AI chat, an older Studio): show a static preview with one sentence saying the chat works on a board. |
 | `widget-defaults` | A config object | Widget Editor only: replaces the defaults the form fills in (widget-scada sends the selected symbol's defaults). Needs `bubbles: true, composed: true`. |
 
@@ -237,15 +239,83 @@ dispatch with `bubbles: true, composed: true` anyway.
 - `action-submit`, `data-submit`, `form-data-submit`, `file-data-submit` and `media-data-submit` work everywhere,
   **including the Widget Editor's preview and the AI chat**: a click there switches
   a real device, writes a real row or stores a real file.
+- `data-query` only reads, and reads what the tile's own bindings read: the
+  widget names settings, never a table or a column, and the viewer's session
+  does the read. It works wherever the tile has data.
 - `ai-connect` is the only way a widget offers AI chat. The host mounts its own
   chat element; a widget never calls the AI, writes a conversation or reads
   one.
 - Any other event name is ignored. That is what makes a new event safe to add: a
   widget that sends one must check that a host handled it (`form-data-submit`,
   `file-data-submit`, `media-data-submit`: nobody called `waitUntil`) and tell the user when none did, because an older
-  Studio, or an appliance build that bundles one, silently drops it.
+  Studio, or an appliance build that bundles one, silently drops it. For
+  `data-query` nobody called `respondWith`: the widget then goes on with the rows
+  it has and tells nobody.
 - Never put a `File`, `Blob` or other object into a `data-submit` value: Studio
   publishes it as JSON (`{}`), which lands in the column as garbage.
+
+### Rows beyond the ones in inputData
+
+A list bound with a `tableRef` arrives as the newest rows up to the binding's
+`limit`. The table may hold thousands more. `dataMore` names the lists for which
+that may be so, and `data-query` reads further rows of them:
+
+```js
+const detail = {
+    paths: ['formFields.2.values'],
+    search: { term: 'pump', in: [{ path: 'formFields.2.values', key: 'displayLabel' }] },
+    limit: 50,
+    respondWith: (promise) => (answer = promise)
+}
+let answer
+this.dispatchEvent(new CustomEvent('data-query', { detail, bubbles: true, composed: true }))
+if (!answer) return searchTheRowsIHave()   // an older Studio, the demo
+const { items, more, at, total } = await answer
+```
+
+| Member of `detail` | Meaning |
+|---|---|
+| `paths` | The settings to get rows for, as in `dataMore`. Several paths must be bindings of one table with the same filters, limit and window, as the columns of a table are. |
+| `search` | `{ term, in: [{ path, key }] }`: what the viewer typed, and where to look for it. `key` is the key of the list's items that holds the text, such as `displayLabel`; leave it out for a list of plain values. An entry whose key holds no text (a timestamp, a constant) is left out. An empty term searches nothing. |
+| `where` | `{ path, key, values }`: only the rows whose `key` holds one of the values. For the label of a stored choice that is not among the loaded rows, and to check whether a value exists. |
+| `orderBy` | `[{ path, key, direction }]`, `'asc'` (default) or `'desc'`. The database orders by the stored value: text without case and accents and with numbers by size ("Line 2" before "Line 10"), empty values last. |
+| `offset`, `limit` | Which rows of the result: leave out `offset` rows, then at most `limit` (default 50, at most 3000). |
+| `count` | `true`: also answer with `total`, the number of rows of the whole result. It costs a second query: ask for it on the first page only. |
+| `before` | The `at` of the first page's answer, on every later page. Rows written since then do not count, so the pages do not shift. |
+
+The promise resolves with `{ items, more, at, total? }`. `items` has one array per
+path, shaped like that list in `inputData`, and all in the same order, so the
+entries at one index are one row. `more` says whether rows follow. The rows come
+**first row first** in the order asked for, not oldest first as in `inputData`:
+with a term the rows that contain it, then the similar ones, best first; then
+`orderBy`; without both, the newest first. The binding's filters apply, with the
+page's parameters and route segments as for `inputData`, so a dependent dropdown
+is searched within its parent's choice.
+
+The promise rejects with an `Error` that has a `reason`:
+
+| `reason` | Meaning | What the widget does |
+|---|---|---|
+| `'unsupported'` | This list cannot be asked that: the project's data backend is older (an appliance that was not updated), the path is no bound list, or a column holds nothing to search or order by. | Goes on with the rows it has, for this list. |
+| `'mixed'` | The paths are bindings of more than one table or query. | The same. It is a mistake of the board or the widget. |
+| `'failed'` | The read went wrong this time, or the tile got other bindings meanwhile (a page change). | Keeps what it shows and asks again when the person goes on. |
+
+Rules for a widget that uses it:
+
+- **Ask only for lists in `dataMore`.** A list that came whole is searched and
+  sorted in the browser, at once and without a request.
+- **Wait until the person stops typing** (250 ms) and ignore an answer to an
+  older question: answers can overtake each other.
+- **A row can come twice** when rows are written while the person scrolls. A
+  widget that lists records leaves out the ones it has, by their key.
+- **Keep `inputData` as the truth for what is stored.** Rows from `data-query`
+  are a snapshot: they do not update when the table changes. A table that shows
+  them reads its pages again when a new `inputData` arrives, at most every few
+  seconds.
+- **Without an answer the widget still works**: nobody claimed the event, or the
+  promise rejected. It searches and shows the rows of `inputData`, as before.
+- How similar a text must be to count as found is the board author's setting on
+  the binding (`search.minScore`), not the widget's.
 
 ### The app's answer to a save
 

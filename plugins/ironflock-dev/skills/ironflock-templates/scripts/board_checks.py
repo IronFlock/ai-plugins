@@ -901,6 +901,9 @@ class Walker:
             if fmt is not None:
                 self.check_format(fmt, items, rpath + ["format"], columns, ref.get("tablename"), top=True)
             self.check_series(ref, rpath, columns, kind="tableRef", roles=format_roles(fmt))
+            qp = ref.get("queryParams") if isinstance(ref.get("queryParams"), dict) else {}
+            if "search" in ref and isinstance(qp.get("series"), dict):
+                self.board.warn(rpath + ["search"], "an aggregated list is not searched; remove search, or the aggregation")
         else:
             ref = value["valueRef"] if isinstance(value["valueRef"], dict) else {}
             rpath = path + ["valueRef"]
