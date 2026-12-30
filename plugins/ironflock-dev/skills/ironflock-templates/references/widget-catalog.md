@@ -399,6 +399,7 @@ A chat tile in which people talk to one AI agent: an app's own agent from its ai
 - Users talk with the agent hands-free and hear its answers, such as on a phone in the field: set talkMode.
 - An app's tool ends a step, such as a finished check, and the board should then show its result page: set followRoutes.
 - The app's agent should speak first instead of waiting for a question, such as on the page of a session that just began: set openingPrompt.
+- A record has one conversation per user, such as an interview or a guided check that the user leaves and comes back to, also on another device: bind an extraColumns entry to the record's id and set singleConversation. For people to whom the agent's tool steps mean nothing, such as on a phone, also set showTools to false.
 
 **Not for:**
 - Showing stored texts or messages of a table — use widget-table or widget-markdown.
@@ -457,12 +458,12 @@ A horizontal navigation bar widget for creating top-level dashboard navigation. 
 - A header combining branding (the title) with links to the main sections is wanted.
 - Route parameters should be carried along per item (variables[]).
 - A tab bar of icons across the top or bottom of a phone board: labels 'below' (small labels under the icons) or 'none' (icons only); items that do not fit move into a 'More' menu; pinned to the bottom edge of a phone screen, indicator 'top' or 'pill'.
-- One or two items of the bar do something, such as a report or a stop, and should look like buttons among the pages: look 'outlined' or 'filled' on the item.
+- One or two items of the bar do something, such as a report or a stop, and should look like buttons among the pages: look 'outlined' or 'filled' on the item, with style.buttonColor and, for wide buttons across a phone, style.fillWidth.
 - Some pages belong in the menu of some people only, such as a lead: visibleWhen on the item, bound to the person's role. It hides the item and does not protect the page.
 
 **Not for:**
 - Navigation down the side of the page — use widget-sidenav.
-- A single link or call to action — use widget-navbutton.
+- A single link, button or call to action, also one that shows only while the data says so — use widget-navbutton.
 - Switching what data the page shows rather than which page is shown — that is filtering. Use widget-filter-dropdown, or widget-toolbar for a bar of buttons, switches and choices that set filters or write values on the same page.
 - A heading that is only text and does not navigate — use widget-label.
 
@@ -501,6 +502,7 @@ A navigation button widget for in-dashboard navigation between pages or sections
 - One clickable element should take the user somewhere — a detail page, an external site, or back.
 - A call to action belongs next to specific content rather than in a navigation menu.
 - A grid of big tiles on a phone's start page, each one opening a page: one widget-navbutton per tile with style.fillTile true, an icon and a short label.
+- A button that belongs to a state of the data, such as 'Finish' only while a job runs: visibleWhen hides it at other times.
 
 **Not for:**
 - Several destinations that belong together as a menu — use widget-navbar or widget-sidenav.

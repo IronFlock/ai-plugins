@@ -6,6 +6,13 @@ version and its date. Versions follow semantic versioning: a major version
 when people have to change their setup, a minor one for new skills or
 abilities, a patch for fixes.
 
+## 1.1.54 - 2026-12-30
+
+- `ironflock-templates` knows when to give a record one conversation per user in a chat tile, such as an interview or a guided check that the user leaves and comes back to, also on another device (`singleConversation`, with an `extraColumns` entry bound to the record's id). It also knows when to hide the agent's tool steps, such as on a phone (`showTools`). widget-aichat 1.3.0 and an IronFlock release that has these settings are needed.
+- It knows that items of a navigation bar that look like buttons can have their own colour (`style.buttonColor`) and can fill the width of a phone (`style.fillWidth`). widget-navbar 1.5.0 or later is needed.
+- It knows that a navigation button can show only while the data says so (`visibleWhen`), such as "Finish" only while a job runs, and picks widget-navbutton for such a button. widget-navbutton 1.2.0 or later is needed.
+- The tool catalogue the skills are checked against is the one of IronFlock API 2.2.24, which lets a look at a dashboard open a form's dialog first (`open_dialog`).
+
 ## 1.1.53 - 2026-12-29
 
 - `ironflock-templates` describes the calls of the app's own file storage, in the new section "Storing files" of `app-architecture.md`: every call in Python, the names in JavaScript, Go and .NET, the errors, the sizes and which keys are allowed. `FileStoreError` is not a `RuntimeError`, so code that has to keep running catches both.
