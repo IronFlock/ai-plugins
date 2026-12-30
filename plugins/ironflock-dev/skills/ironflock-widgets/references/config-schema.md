@@ -275,11 +275,11 @@ widget for a request. It is not JSON Schema; every other reader ignores it.
   looks.
 - **Keep it short.** The AI gets the descriptions and `aiSelection` blocks of all
   widgets as one list, sorted by package name. They use about 53,000 of the
-  60,000 characters available for it (December 2026); beyond that, the AI
-  service cuts the end of the list off for the agent that plans a board. Aim for
-  under 2,000 characters for `description` and `aiSelection` combined; the
-  checker warns above 2,500. Leave out what the settings' own descriptions say:
-  the AI reads those before it configures the widget.
+  70,000 characters available for it (December 2026); beyond that, the AI
+  service cuts the end of the list off for the agent that plans a board. Keep
+  `description` and `aiSelection` together under 3,000 characters; the checker
+  warns above that. Leave out what the settings' own descriptions say: the AI
+  reads those before it configures the widget.
 
 ## layout
 
@@ -329,8 +329,8 @@ differs.
   widget-form, the largest of the others, is about 40,000 with its media field.
   Whitespace and nesting depth cost nothing there; titles, descriptions, enum
   lists and `condition`s do.
-- 60,000 is also the most any AI tool result can hold. When the AI fetches several
-  widgets' schemas in one call, a schema that would push the result past it is
-  left out with a note to fetch it alone.
+- 70,000 characters is the most any AI tool result can hold. When the AI fetches
+  several widgets' schemas in one call, a schema that would push the result past
+  it is left out with a note to fetch it alone.
 - Keep descriptions informative but not repetitive. Don't paste the same paragraph
   into every item of a list.

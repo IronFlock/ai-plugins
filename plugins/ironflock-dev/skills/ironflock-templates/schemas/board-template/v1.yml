@@ -242,6 +242,26 @@ $defs:
               $ref: "#/$defs/formatValue"
       queryParams:
         $ref: "#/$defs/queryParams"
+      search:
+        type: object
+        description: >-
+          How a viewer's search of this list finds rows. A widget with a search
+          field (a form's dropdown, a table) searches a list that holds more
+          rows than queryParams.limit in the database, over all rows the
+          binding's filters leave, not only the ones loaded. Leave it out for
+          the default.
+        additionalProperties: false
+        properties:
+          minScore:
+            type: number
+            minimum: 0
+            maximum: 1
+            description: >-
+              A row is found when it contains the typed text, whatever this
+              value. A row with a similar text, such as a typing mistake, is
+              found too when its similarity (0 to 1) is at least this value.
+              Default 0.45. Use 1 for serial numbers, article numbers and IDs,
+              where only a row that contains the text is the right one.
       provider_app:
         $ref: "#/$defs/providerApp"
       provider_stage:

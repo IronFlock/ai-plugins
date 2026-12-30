@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://ironflock.com/schemas/board-template/v1.yml
+# A tableRef's search member says how a viewer's search of the list finds rows:
+# minScore, from 0 to 1. Widget 0 sets it per column of a table, as a list of
+# names and a list of IDs want it. The others hold what it must not: a cutoff
+# above 1 (widget 1), a key that is not there (widget 2), the member on a
+# valueRef (widget 3), and the member on an aggregated list, which nobody
+# searches (widget 4).
+#
+# expect-none: widgets[0].chartconfig.columns[0].values.tableRef.search
+# expect-none: widgets[0].chartconfig.columns[1].values.tableRef.search
+# expect: ERROR widgets[1].chartconfig.columns[0].values.tableRef.search.minScore :: 1.5
+# expect: ERROR widgets[2].chartconfig.columns[0].values.tableRef.search :: cutoff
+# expect: ERROR widgets[3].chartconfig.dataseries[0].value.valueRef :: search
+# expect: WARN  widgets[4].chartconfig.dataseries[0].data.tableRef.search :: an aggregated list is not searched
+name: list-search
+widgets:
+    - layout_id: assets
+      package_name: widget-table
+      chartconfig:
+          columns:
+              - header: $str:Note
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {value: note}
+                        queryParams: {limit: 100}
+                        search: {minScore: 0.6}
+              - header: $str:Machine
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {value: machine_id}
+                        queryParams: {limit: 100}
+                        search: {minScore: 1}
+    - layout_id: wrong
+      package_name: widget-table
+      chartconfig:
+          columns:
+              - header: $str:Note
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {value: note}
+                        queryParams: {limit: 100}
+                        search: {minScore: 1.5}
+    - layout_id: misnamed
+      package_name: widget-table
+      chartconfig:
+          columns:
+              - header: $str:Machine
+                type: $str:string
+                values:
+                    tableRef:
+                        tablename: machine_reports
+                        format: {value: machine_id}
+                        queryParams: {limit: 100}
+                        search: {cutoff: 0.5}
+    - layout_id: one-value
+      package_name: widget-value
+      chartconfig:
+          dataseries:
+              - label: $str:Temperature
+                value:
+                    valueRef:
+                        tablename: measurements
+                        column: temperature
+                        search: {minScore: 1}
+    - layout_id: aggregated
+      package_name: widget-linechart
+      chartconfig:
+          dataseries:
+              - label: $str:Temperature
+                data:
+                    tableRef:
+                        tablename: measurements
+                        format: {x: tsp, y: temperature}
+                        queryParams:
+                            limit: 500
+                            windowPeriod: hour
+                            windowLength: 24
+                            nowMinusPeriods: 0
+                            series: {method: AVG}
+                        search: {minScore: 0.5}
